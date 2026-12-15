@@ -33,14 +33,8 @@ pub struct Agent {
     pub navn: String,
     pub trinn: String,
     pub grupper: Vec<Value>,
-    /// MCP-tjenerne modusen ser. Uten lista ser den alle.
-    #[serde(default)]
-    pub mcp: Option<Vec<String>>,
     pub gjor: String,
     pub rolle: String,
-    /// Modusen i Zoo Code agenten svarer til (Orchestrator, Code, …).
-    #[serde(default)]
-    pub tilsvarer: String,
 }
 
 #[derive(Clone, Deserialize)]
@@ -85,20 +79,15 @@ pub fn les_fasit(app: &App) -> Result<Fasit> {
 /// Valgene i Innstillinger.
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Innstillinger {
-    /// Hvem Jørn snakker med: «dirigent» (bare Dirigent) eller «velg»
-    /// (agenten velges i stripen).
+    /// Hvem brukeren snakker med: «dirigent» (alltid hovedagenten) eller
+    /// «velg» (agenten velges i linjen over samtalen).
     pub samtale: String,
-    /// «fast»: plan, kode, sjekk for alle oppdrag. «dirigent»: Dirigent
-    /// avgjør når en plan trengs.
-    pub rekkefolge: String,
     /// Modellen og tenkenivået for hvert trinn.
     pub trinn: BTreeMap<String, Trinn>,
     /// Lista Jørn velger modell fra: id-ene hos Opper. Modellen til
     /// hvert trinn står alltid i den.
     #[serde(default)]
     pub modeller: Vec<String>,
-    /// Sikkerhetsvakten for kommandoer.
-    pub vakt: bool,
     /// Tak per oppdrag. Når taket nås, spør Zoo Code. Tomt: ikke noe tak.
     pub tak_kall: Option<u32>,
     pub tak_kostnad: Option<f64>,
@@ -118,22 +107,10 @@ fn startliste(f: &Fasit) -> Vec<String> {
 fn standard(f: &Fasit) -> Innstillinger {
     Innstillinger {
         samtale: "dirigent".into(),
-        rekkefolge: "dirigent".into(),
         trinn: f.standard.clone(),
         modeller: startliste(f),
-        vakt: true,
-        tak_kall: Some(150),
-        tak_kostnad: Some(20.0),
-    }
-}
-
-/// Dirigent het «toppen» til 6.12.2026. Innstillinger som er lagret før
-/// det, og sider som er lastet før det, sier fortsatt «toppen».
-fn nytt_navn(i: &mut Innstillinger) {
-    for verdi in [&mut i.samtale, &mut i.rekkefolge] {
-        if verdi == "toppen" {
-            *verdi = "dirigent".into();
-        }
+        tak_kall: Some(60),
+        tak_kostnad: Some(5.0),
     }
 }
 
@@ -142,7 +119,6 @@ pub fn les(app: &App, f: &Fasit) -> Innstillinger {
         .ok()
         .and_then(|t| serde_json::from_str::<Innstillinger>(&t).ok())
         .unwrap_or_else(|| standard(f));
-    nytt_navn(&mut i);
     // Et trinn som er nytt i fasiten, får standarden. Et som er borte, fjernes.
     i.trinn.retain(|k, _| f.trinn.contains(k));
     for t in &f.trinn {
@@ -176,7 +152,6 @@ fn uten_liste(f: &Fasit, trinn: &BTreeMap<String, Trinn>) -> Vec<String> {
 /// eller tom når Opper ikke svarte: da kontrolleres ikke modellnavnene.
 pub fn lagre(app: &App, f: &Fasit, i: &Innstillinger, modeller: &[Modell]) -> Result<()> {
     let mut i = i.clone();
-    nytt_navn(&mut i);
     // En side som ble lastet før lista kom, sender ingen liste.
     if i.modeller.is_empty() {
         i.modeller = uten_liste(f, &i.trinn);
@@ -184,9 +159,6 @@ pub fn lagre(app: &App, f: &Fasit, i: &Innstillinger, modeller: &[Modell]) -> Re
     let i = &i;
     if !["dirigent", "velg"].contains(&i.samtale.as_str()) {
         bail!("«samtale» må være «dirigent» eller «velg»");
-    }
-    if !["fast", "dirigent"].contains(&i.rekkefolge.as_str()) {
-        bail!("«rekkefolge» må være «fast» eller «dirigent»");
     }
     for t in &f.trinn {
         let valgt = i.trinn.get(t).ok_or_else(|| anyhow!("trinnet «{t}» mangler"))?;
@@ -359,7 +331,7 @@ fn sperring(policy: &Value) -> Option<String> {
 /// Katalogen hos Opper, med hva reglene for modelltilgang sier om hver
 /// modell. Den ligger ved siden av adressen agentene kaller, og er ikke
 /// der når `OPPER_BASE` peker et annet sted.
-async fn hent_detaljer(app: &App) -> Result<HashMap<String, Detalj>> {
+async fn hent_detaljer(app: &App, nokkel: &str) -> Result<HashMap<String, Detalj>> {
     let rot = app.o.opper_base.trim_end_matches('/').strip_suffix("/compat").ok_or_else(|| anyhow!("OPPER_BASE slutter ikke på /compat"))?;
     let mut ut = HashMap::new();
     let mut fra = 0u64;
@@ -367,7 +339,7 @@ async fn hent_detaljer(app: &App) -> Result<HashMap<String, Detalj>> {
         let v: Value = app
             .http
             .get(format!("{rot}/models?include=policy&type=llm&limit=2000&offset={fra}"))
-            .bearer_auth(&app.o.opper_nokkel)
+            .bearer_auth(&nokkel)
             .timeout(Duration::from_secs(40))
             .send()
             .await?
@@ -411,17 +383,18 @@ fn er_egen(forstavelse: &str, produsent_id: &str, utgave: &str) -> bool {
 }
 
 async fn hent_modeller(app: &App) -> Result<Vec<Modell>> {
+    let nokkel = app.o.opper_nokkel().ok_or_else(|| anyhow!("nøkkelen til Opper er ikke levert"))?;
     let v: Value = app
         .http
         .get(format!("{}/models", app.o.opper_base))
-        .bearer_auth(&app.o.opper_nokkel)
+        .bearer_auth(&nokkel)
         .send()
         .await?
         .error_for_status()?
         .json()
         .await?;
     // Uten katalogen vises modellene likevel, med det lista selv sier.
-    let detaljer = hent_detaljer(app).await.unwrap_or_else(|e| {
+    let detaljer = hent_detaljer(app, &nokkel).await.unwrap_or_else(|e| {
         eprintln!("Katalogen fra Opper: {e}");
         HashMap::new()
     });
@@ -529,19 +502,6 @@ mod prover {
     fn startlista_har_standardmodellene() {
         assert_eq!(startliste(&fasit()), vec!["a/stor", "b/annen", "a/liten"]);
         assert_eq!(standard(&fasit()).modeller.len(), 3);
-    }
-
-    #[test]
-    fn det_gamle_navnet_paa_dirigent_leses() {
-        let mut i = standard(&fasit());
-        i.samtale = "toppen".into();
-        i.rekkefolge = "toppen".into();
-        nytt_navn(&mut i);
-        assert_eq!((i.samtale.as_str(), i.rekkefolge.as_str()), ("dirigent", "dirigent"));
-        i.samtale = "velg".into();
-        i.rekkefolge = "fast".into();
-        nytt_navn(&mut i);
-        assert_eq!((i.samtale.as_str(), i.rekkefolge.as_str()), ("velg", "fast"));
     }
 
     #[test]

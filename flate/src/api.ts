@@ -1,14 +1,5 @@
-// Kallene til tjeneren i Ravnkodr.
+// Kallene til tjeneren i Blogeditor.
 
-export type Container = {
-  /** ingen, bygger, kjorer, stoppet eller feilet */
-  tilstand: string
-  melding: string
-  /** Prosjektet har en Compose-fil i roten, og kan startes herfra. */
-  compose: boolean
-  /** Hvor mange containere som kjører. */
-  antall: number
-}
 export type Agent = {
   modus: string
   navn: string
@@ -16,18 +7,11 @@ export type Agent = {
   trinn: string
   modell: string
   tenkenivaa: string
-  /** Modusen i Zoo Code agenten svarer til, når den har en. */
-  tilsvarer: string
   /** Det agenten kan gjøre, i klartekst. */
   verktoy: string[]
   rolle: string
 }
-/**
- * Σ-en til en samtale som fortsatt ligger på raven. `fersk`: samtalen
- * har ikke fortsatt etter at den ble skrevet, så bare slettingen gjenstår.
- */
-export type SigmaKort = { sti: string; nr: number | null; fersk: boolean }
-/** En samtale i Prosjektet, med deloppgavene regnet inn. */
+/** En samtale med agentene, med deloppgavene regnet inn. */
 export type Samtale = {
   id: string
   tittel: string
@@ -39,91 +23,29 @@ export type Samtale = {
   kostnad: number
   agenter: string[]
   deloppgaver: number
-  sigma: SigmaKort | null
   /** Samtalen står i ruten nå. */
   vises: boolean
 }
-/**
- * En datert fil i Prosjektets repo som kan settes inn i en samtale: en Σ
- * (docs/sigma-historikk/), en plan (docs/planer-fremover/) eller en
- * overlevering (handover/).
- */
-export type Sigma = {
-  /** Stien i repoet. Den er navnet på fila overalt. */
-  sti: string
-  fil: string
-  slag: 'sigma' | 'plan' | 'overlevering'
-  /** ÅÅÅÅ-MM-DD */
-  dato: string
-  /** Nummeret på en Σ. */
-  nr: number | null
-  /** «N til N+1» for en overlevering. */
-  fra: number | null
-  til: number | null
-  tittel: string
-  /** Fila er ikke hos GitHub slik den står i arbeidskopien. */
-  ulagret: boolean
-  /** Σ-en handler om et emne, og er skrevet av en agent på forespørsel. */
-  emne: boolean
-  samtale: string | null
-  bygger_paa: string[]
-  /** Det samtalen kostet, i dollar, og agentene som var med. Samtalen selv er slettet. */
-  kostnad: number | null
-  agenter: string[]
-}
-/** Svaret på Σ-ut. Samtalen slettes bare når Σ-en er hos GitHub. */
-export type SigmaSvar = { fil: string; pushet: boolean; slettet: boolean; melding: string }
-export type Lenke = { hva: string; tilgang: string; url: string }
 export type Tilstand = {
-  /** Mappen i ~/dev til Prosjektet som er åpent. */
-  aapent: string | null
-  /** Prosjektgruppen og repoet hos GitHub. */
-  gruppe: string | null
-  repo: string | null
-  sist_gruppe: string
+  /** Adressen til samtalen med Zoo Code. */
   ide: string
   agent: string
   samtale: 'dirigent' | 'velg'
   agenter: Agent[]
-  container: Container
-  /** Prosjektet er Ravnkodr selv, og kan ikke bygges eller stoppes herfra. */
-  selv: boolean
-  /** Containeren kjørte da Prosjektet ble åpnet. Ravnkodr stopper den ikke. */
-  i_drift: boolean
-  /** Containeren er startet herfra, og stoppes når Prosjektet forlates. */
-  stoppes_ved_bytte: boolean
-  /** En agent venter på ja til å bygge og sette Prosjektet i drift. */
-  bygg_venter: boolean
-  /** Websiden til Prosjektet, når containeren er startet herfra. `start` endrer seg når den er startet på nytt. */
-  web: { adresse: string; egen: string; start: string } | null
-  /** Lenkene i README til Prosjektet. */
-  lenker: Lenke[]
-  /** Commitene hos GitHub som arbeidskopien mangler. */
-  bak: number | null
-  varsel: string
   opptatt: boolean
   /** Samtalen som står i ruten. `null` når ruten viser en tom samtale. */
   denne: Samtale | null
-}
-/** En Prosjektgruppe: en konto hos GitHub, enten KODE15AS eller en av orgene. */
-export type Gruppe = { navn: string; bruker: boolean }
-export type Prosjekt = {
-  navn: string
-  beskrivelse: string
-  endret: string
-  /** Mappen i ~/dev, når arbeidskopien finnes. */
-  mappe: string | null
-  /** Containere startet fra arbeidskopien kjører nå. */
-  kjorer: boolean
+  /** Bitvordr har levert nøkkelen til Opper. Uten den svarer ikke agentene. */
+  opper: boolean
+  /** Brukeren Tailscale oppgir. */
+  bruker: string
 }
 export type Trinn = { modell: string; tenkenivaa: string }
 export type Innstillinger = {
   samtale: 'dirigent' | 'velg'
-  rekkefolge: 'fast' | 'dirigent'
   trinn: Record<string, Trinn>
   /** Lista modellen for hvert trinn velges fra: id-ene hos Opper. */
   modeller: string[]
-  vakt: boolean
   tak_kall: number | null
   tak_kostnad: number | null
 }
@@ -156,8 +78,8 @@ export type Modell = {
 }
 
 /**
- * En fil brukeren har lastet opp til samtalen. Den ligger hos Ravnkodr,
- * i data/innboks/, og ikke i Prosjektets repo.
+ * En fil brukeren har lastet opp til samtalen. Den ligger hos Blogeditor,
+ * i data/innboks/.
  */
 export type Opplastet = {
   /** Navnet på mappen fila ligger i. */
@@ -167,7 +89,7 @@ export type Opplastet = {
   /** Navnet originalen har i mappen. */
   fil: string
   slag: 'pdf' | 'dokument' | 'bilde' | 'tekst' | 'annet'
-  /** Tekstutgaven i Markdown, når Ravnkodr har laget en. */
+  /** Tekstutgaven i Markdown, når Blogeditor har laget en. */
   tekst: string | null
   bytes: number
   /** ÅÅÅÅ-MM-DD TT:MM */
@@ -181,7 +103,7 @@ export type Opplastet = {
   sti: string
 }
 export type OpplastSvar = { fil: Opplastet; satt_inn: boolean; grunn: string }
-/** Den største fila Ravnkodr tar imot (`innboks::MAKS_BYTES`). */
+/** Den største fila Blogeditor tar imot (`innboks::MAKS_BYTES`). */
 export const MAKS_OPPLAST = 50 * 1024 * 1024
 
 /** Forbindelsen falt før svaret kom. Tjeneren gjør likevel ferdig det den ble bedt om. */
@@ -192,7 +114,7 @@ export async function kall<T>(metode: string, sti: string, kropp?: unknown): Pro
   // En fil sendes som den er. Alt annet er JSON.
   const fil = kropp instanceof Blob
   // Forbindelsen kan falle etter at tjeneren har tatt imot kallet.
-  const brudd = () => new Brudd(metode === 'GET' ? 'Fikk ikke kontakt med Ravnkodr.' : 'Mistet kontakten med Ravnkodr før svaret kom. Det du ba om, kan likevel være gjort.')
+  const brudd = () => new Brudd(metode === 'GET' ? 'Fikk ikke kontakt med Blogeditor.' : 'Mistet kontakten med Blogeditor før svaret kom. Det du ba om, kan likevel være gjort.')
   let svar: Response
   try {
     svar = await fetch(sti, {

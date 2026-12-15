@@ -1,11 +1,9 @@
 <script lang="ts">
-  // Innstillingene for agentene. Fanen «Valg» er det Jørn bestemmer:
-  // hvem han snakker med, rekkefølgen i et oppdrag, modellen for hvert
-  // trinn og bremsene. Fanen «Modeller» er lista hans: Opper har over
-  // tusen modeller, og modellen for et trinn velges blant dem han har
-  // lagt i lista. Fanen «Agenter» viser det som gjelder for hver agent:
-  // modusen i Zoo Code den svarer til, modellen fra Opper, verktøyene
-  // og rollen. Den kan bare leses.
+  // Innstillingene for agentene. Fanen «Valg» er det brukeren bestemmer:
+  // hvem samtalen går til, modellen for hvert trinn og takene. Fanen
+  // «Modeller» er lista: Opper har over tusen modeller, og modellen for
+  // et trinn velges blant dem som ligger i lista. Fanen «Agenter» viser
+  // det som gjelder for hver agent. Den kan bare leses.
   import { onMount } from 'svelte'
   import { kall, type Agent, type Innstillinger, type InnstillingerSvar, type Modell } from './api'
 
@@ -128,8 +126,8 @@
       <p class="dempet">{feil || 'Henter …'}</p>
     {:else if fane === 'agenter'}
       <p class="dempet">
-        Det som gjelder for hver agent nå. Agentene er modusene i Zoo Code, og Dirigent er den som deler ut arbeidet (Orchestrator). Modellen og tenkenivået følger trinnet og velges
-        under «Valg». Verktøyene og rollene står i hugr/agenter.json i Ravnkodr.
+        Det som gjelder for hver agent nå. Agentene hjelper bare med innholdet i innlegget, gjennom verktøyene i Blogeditor. Modellen og tenkenivået følger trinnet og velges under
+        «Valg».
       </p>
       {#each agenter as a}
         {@const valg = i.trinn[a.trinn]}
@@ -137,7 +135,6 @@
         <section class="agent" data-test={`agent-${a.modus}`}>
           <div class="navn">
             <strong>{a.navn}</strong>
-            {#if a.tilsvarer}<span class="dempet">{a.tilsvarer} i Zoo Code</span>{:else}<span class="dempet">egen i Ravnkodr</span>{/if}
             <span class="luft"></span>
             <span class="merke">{trinnnavn[a.trinn] ?? a.trinn}</span>
           </div>
@@ -261,26 +258,16 @@
       <h3>Hvem snakker du med?</h3>
       <label class="rad">
         <input type="radio" bind:group={i.samtale} value="dirigent" data-test="samtale-dirigent" />
-        <span><strong>Bare Dirigent.</strong> Dirigent deler oppdraget ut til de andre agentene.</span>
+        <span><strong>Redaktør.</strong> Redaktør hjelper deg med hele innlegget. Det enkleste, og det som gjelder til du velger noe annet.</span>
       </label>
       <label class="rad">
         <input type="radio" bind:group={i.samtale} value="velg" data-test="samtale-velg" />
-        <span><strong>Jeg velger agent selv.</strong> Agenten velges i linjen over samtalen, og neste samtale starter hos den.</span>
-      </label>
-
-      <h3>Rekkefølgen i et oppdrag</h3>
-      <label class="rad">
-        <input type="radio" bind:group={i.rekkefolge} value="fast" data-test="rekkefolge-fast" />
-        <span><strong>Alltid plan, kode, sjekk og kontroll.</strong> Hvert oppdrag som endrer kode, starter med en plan fra Arkitekt og slutter med at Kontrollør prøver resultatet.</span>
-      </label>
-      <label class="rad">
-        <input type="radio" bind:group={i.rekkefolge} value="dirigent" data-test="rekkefolge-dirigent" />
-        <span><strong>Dirigent avgjør.</strong> Små endringer går rett til Koder, uten plan og kontroll. Sjekken kjøres uansett.</span>
+        <span><strong>Jeg velger agent selv.</strong> Redaktør, Skribent, Språkvask eller Kontrollør velges i linjen over samtalen, og neste samtale starter hos den.</span>
       </label>
 
       <h3>Modeller</h3>
       <p class="dempet">
-        Hver agent bruker modellen til trinnet sitt. Du velger blant modellene i lista di. Trinnet Kontroll bør ha en modell fra en annen produsent enn den som skriver koden: den ser
+        Hver agent bruker modellen til trinnet sitt. Du velger blant modellene i lista di. Trinnet Kontroll bør ha en modell fra en annen produsent enn den som skriver: den ser
         andre feil.
         <button type="button" class="lenke" onclick={() => (fane = 'modeller')} data-test="endre-lista">Endre lista</button>
       </p>
@@ -322,11 +309,7 @@
         </div>
       {/each}
 
-      <h3>Bremser</h3>
-      <label class="rad">
-        <input type="checkbox" bind:checked={i.vakt} data-test="vakt" />
-        <span><strong>Sikkerhetsvakten.</strong> Stopper kommandoer som ødelegger, og sier grunnen til agenten.</span>
-      </label>
+      <h3>Tak</h3>
       <div class="tak">
         <label>
           <span>Tak på antall kall per oppdrag</span>
@@ -337,7 +320,7 @@
           <input class="felt" type="number" min="0.1" step="0.1" bind:value={i.tak_kostnad} placeholder="Ikke noe tak" data-test="tak-kostnad" />
         </label>
       </div>
-      <p class="dempet">Når et tak nås, stopper Zoo Code og spør deg.</p>
+      <p class="dempet">Når et tak nås, stopper agenten og spør deg.</p>
     {/if}
     {#if i && feil}<p class="feil" data-test="innstillinger-feil">{feil}</p>{/if}
     <div class="knapper">

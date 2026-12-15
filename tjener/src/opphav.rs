@@ -1,4 +1,4 @@
-//! Vern mot kall fra andre sider enn Ravnkodr selv.
+//! Vern mot kall fra andre sider enn Blogeditor selv.
 //!
 //! Adgangen følger nettleseren til brukeren. Da kan en hvilken som helst
 //! side brukeren har åpen, sende et kall hit i brukerens navn: en fremmed
@@ -10,19 +10,19 @@
 //! ikke endre den. Regelen:
 //!
 //! - Kall som bare leser (`GET`, `HEAD`, `OPTIONS`), slipper inn. Ingen
-//!   av dem endrer noe i Ravnkodr.
+//!   av dem endrer noe i Blogeditor.
 //! - Kall som endrer noe, og WebSocket, slipper bare inn når `Origin` er
 //!   adressen kallet selv kom til (`Host`, eller `X-Forwarded-Host` bak
 //!   en proxy).
 //! - Uten `Origin` er det ikke en side i en nettleser som kaller, men
 //!   `curl`, Zoo Code eller en prøve. De slipper inn som før.
 //!
-//! Websiden til Prosjektet under `/web/` har samme adresse som Ravnkodr.
+//! Websiden til Prosjektet under `/web/` har samme adresse som Blogeditor.
 //! Den stoppes ikke av dette.
 
 use axum::http::{header, HeaderMap, Method};
 
-/// Sant når kallet kommer fra en annen side enn Ravnkodr selv, og
+/// Sant når kallet kommer fra en annen side enn Blogeditor selv, og
 /// skal avvises.
 pub fn fremmed(metode: &Method, h: &HeaderMap) -> bool {
     let websocket = h.get(header::UPGRADE).is_some_and(|v| v.as_bytes().eq_ignore_ascii_case(b"websocket"));
@@ -81,7 +81,7 @@ fn egne_verter(h: &HeaderMap) -> impl Iterator<Item = String> + '_ {
 mod prover {
     use super::*;
 
-    const RAVNKODR: &str = "cadify104raven.tail14de1b.ts.net:8445";
+    const BLOGEDITOR: &str = "cadify104raven.tail14de1b.ts.net:8445";
 
     fn hode(par: &[(&str, &str)]) -> HeaderMap {
         let mut h = HeaderMap::new();
@@ -93,7 +93,7 @@ mod prover {
 
     #[test]
     fn egen_side_slipper_inn() {
-        let h = hode(&[("host", RAVNKODR), ("origin", "https://cadify104raven.tail14de1b.ts.net:8445")]);
+        let h = hode(&[("host", BLOGEDITOR), ("origin", "https://cadify104raven.tail14de1b.ts.net:8445")]);
         assert!(!fremmed(&Method::POST, &h));
         assert!(!fremmed(&Method::DELETE, &h));
         assert!(!fremmed(&Method::PUT, &h));
@@ -101,7 +101,7 @@ mod prover {
 
     #[test]
     fn fremmed_side_avvises() {
-        let h = hode(&[("host", RAVNKODR), ("origin", "https://eksempel.no")]);
+        let h = hode(&[("host", BLOGEDITOR), ("origin", "https://eksempel.no")]);
         assert!(fremmed(&Method::POST, &h));
         assert!(fremmed(&Method::DELETE, &h));
     }
@@ -109,7 +109,7 @@ mod prover {
     #[test]
     fn websiden_paa_egen_port_avvises() {
         // Samme vert, annen port: websiden til Prosjektet (8446).
-        let h = hode(&[("host", RAVNKODR), ("origin", "https://cadify104raven.tail14de1b.ts.net:8446")]);
+        let h = hode(&[("host", BLOGEDITOR), ("origin", "https://cadify104raven.tail14de1b.ts.net:8446")]);
         assert!(fremmed(&Method::POST, &h));
         // Nettleseren til agentene, inne i containeren.
         let h = hode(&[("host", "127.0.0.1:8500"), ("origin", "http://127.0.0.1:8501")]);
@@ -118,22 +118,22 @@ mod prover {
 
     #[test]
     fn fil_i_sandkasse_avvises() {
-        let h = hode(&[("host", RAVNKODR), ("origin", "null")]);
+        let h = hode(&[("host", BLOGEDITOR), ("origin", "null")]);
         assert!(fremmed(&Method::POST, &h));
     }
 
     #[test]
     fn lesing_slipper_inn_uansett() {
-        let h = hode(&[("host", RAVNKODR), ("origin", "https://eksempel.no"), ("sec-fetch-site", "cross-site")]);
+        let h = hode(&[("host", BLOGEDITOR), ("origin", "https://eksempel.no"), ("sec-fetch-site", "cross-site")]);
         assert!(!fremmed(&Method::GET, &h));
         assert!(!fremmed(&Method::HEAD, &h));
     }
 
     #[test]
     fn websocket_fra_fremmed_side_avvises() {
-        let h = hode(&[("host", RAVNKODR), ("upgrade", "WebSocket"), ("origin", "https://eksempel.no")]);
+        let h = hode(&[("host", BLOGEDITOR), ("upgrade", "WebSocket"), ("origin", "https://eksempel.no")]);
         assert!(fremmed(&Method::GET, &h));
-        let h = hode(&[("host", RAVNKODR), ("upgrade", "websocket"), ("origin", "https://cadify104raven.tail14de1b.ts.net:8445")]);
+        let h = hode(&[("host", BLOGEDITOR), ("upgrade", "websocket"), ("origin", "https://cadify104raven.tail14de1b.ts.net:8445")]);
         assert!(!fremmed(&Method::GET, &h));
     }
 
@@ -142,35 +142,35 @@ mod prover {
         // curl, Zoo Code og prøvene.
         assert!(!fremmed(&Method::POST, &hode(&[("host", "127.0.0.1:8500")])));
         // En nettleser som lar Origin være, sier likevel fra.
-        assert!(fremmed(&Method::POST, &hode(&[("host", RAVNKODR), ("sec-fetch-site", "cross-site")])));
-        assert!(!fremmed(&Method::POST, &hode(&[("host", RAVNKODR), ("sec-fetch-site", "same-origin")])));
+        assert!(fremmed(&Method::POST, &hode(&[("host", BLOGEDITOR), ("sec-fetch-site", "cross-site")])));
+        assert!(!fremmed(&Method::POST, &hode(&[("host", BLOGEDITOR), ("sec-fetch-site", "same-origin")])));
     }
 
     #[test]
     fn bak_proxy_gjelder_adressen_utenfra() {
-        let h = hode(&[("host", "ravnkodr:8500"), ("x-forwarded-host", "ravnkodr.kode15.app"), ("origin", "https://ravnkodr.kode15.app")]);
+        let h = hode(&[("host", "blogeditor:8500"), ("x-forwarded-host", "blogeditor.kode15.app"), ("origin", "https://blogeditor.kode15.app")]);
         assert!(!fremmed(&Method::POST, &h));
-        let h = hode(&[("host", "ravnkodr:8500"), ("x-forwarded-host", "ravnkodr.kode15.app"), ("origin", "https://kontakter.kode15.app")]);
+        let h = hode(&[("host", "blogeditor:8500"), ("x-forwarded-host", "blogeditor.kode15.app"), ("origin", "https://kontakter.kode15.app")]);
         assert!(fremmed(&Method::POST, &h));
     }
 
     #[test]
     fn standardporten_kan_staa_eller_mangle() {
-        let h = hode(&[("host", "ravnkodr.kode15.app:443"), ("origin", "https://ravnkodr.kode15.app")]);
+        let h = hode(&[("host", "blogeditor.kode15.app:443"), ("origin", "https://blogeditor.kode15.app")]);
         assert!(!fremmed(&Method::POST, &h));
-        let h = hode(&[("host", "ravnkodr.kode15.app"), ("origin", "https://ravnkodr.kode15.app:443")]);
+        let h = hode(&[("host", "blogeditor.kode15.app"), ("origin", "https://blogeditor.kode15.app:443")]);
         assert!(!fremmed(&Method::POST, &h));
-        let h = hode(&[("host", "RAVNKODR.kode15.app"), ("origin", "https://ravnkodr.KODE15.app")]);
+        let h = hode(&[("host", "BLOGEDITOR.kode15.app"), ("origin", "https://blogeditor.KODE15.app")]);
         assert!(!fremmed(&Method::POST, &h));
         // http på 443 er ikke standardporten for http.
-        let h = hode(&[("host", "ravnkodr.kode15.app"), ("origin", "http://ravnkodr.kode15.app:443")]);
+        let h = hode(&[("host", "blogeditor.kode15.app"), ("origin", "http://blogeditor.kode15.app:443")]);
         assert!(fremmed(&Method::POST, &h));
     }
 
     #[test]
     fn rar_origin_avvises() {
-        for o in ["", "ravnkodr.kode15.app", "file://", "chrome-extension://abc", "https://", "https://a@ravnkodr.kode15.app"] {
-            let h = hode(&[("host", "ravnkodr.kode15.app"), ("origin", o)]);
+        for o in ["", "blogeditor.kode15.app", "file://", "chrome-extension://abc", "https://", "https://a@blogeditor.kode15.app"] {
+            let h = hode(&[("host", "blogeditor.kode15.app"), ("origin", o)]);
             assert!(fremmed(&Method::POST, &h), "{o} slapp inn");
         }
     }

@@ -1,8 +1,10 @@
 //! Sender `/ide/` videre til code-server, som lytter inne i containeren,
-//! og `/web/` til containeren til Prosjektet. Da har Ravnkodr én
-//! adresse. code-server bruker relative stier og virker under et
-//! prefiks uten videre. Websiden har i tillegg sin egen port
-//! (`web_rot`), der den ligger på roten.
+//! så Blogeditor har én adresse. code-server bruker relative stier og
+//! virker under et prefiks uten videre.
+//!
+//! Sender også kallene fra Zoo Code videre til Opper (`opper`). Nøkkelen
+//! legges på her, så den aldri står i en fil Zoo Code eller en agent
+//! leser.
 
 use std::sync::Arc;
 
@@ -11,8 +13,10 @@ use axum::{
     extract::{Request, State},
     http::{header, HeaderMap, HeaderName, HeaderValue, StatusCode},
     response::{Html, IntoResponse, Redirect, Response},
+    Json,
 };
 use hyper_util::rt::TokioIo;
+use serde_json::json;
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::TcpStream,
@@ -25,51 +29,60 @@ fn ett_ledd(navn: &HeaderName) -> bool {
     matches!(navn.as_str(), "connection" | "keep-alive" | "proxy-authenticate" | "proxy-authorization" | "te" | "trailer" | "transfer-encoding" | "upgrade")
 }
 
+/// Siden som vises til code-server svarer. Den laster seg selv på nytt.
 fn starter() -> Response {
-    venter("Editoren starter …")
-}
-
-/// Siden som vises til det bak svarer. Den laster seg selv på nytt.
-fn venter(tekst: &str) -> Response {
     (
         StatusCode::BAD_GATEWAY,
-        Html(format!("<!doctype html><html lang=\"nb\"><meta charset=\"utf-8\"><meta http-equiv=\"refresh\" content=\"1\"><body style=\"font-family:sans-serif;color:#525D65;background:#F7F4EF;padding:2rem\">{tekst}</body></html>")),
+        Html("<!doctype html><html lang=\"nb\"><meta charset=\"utf-8\"><meta http-equiv=\"refresh\" content=\"1\"><body style=\"font-family:sans-serif;color:#525D65;background:#F7F4EF;padding:2rem\">Samtalen starter …</body></html>"),
     )
         .into_response()
 }
 
 pub async fn ide(State(app): State<Arc<App>>, foresporsel: Request) -> Response {
     let vert = app.o.ide.clone();
-    videre(&app, foresporsel, "/ide", &vert, false).await.unwrap_or_else(starter)
+    videre(&app, foresporsel, "/ide", &vert).await.unwrap_or_else(starter)
 }
 
-/// Sender `/web/` videre til containeren til Prosjektet som er åpent.
-/// Websiden vises til høyre for samtalen.
-///
-/// Prosjektet får stien uten `/web` foran, og `X-Forwarded-Prefix`
-/// sier hva som er tatt bort. En side som bruker relative adresser,
-/// virker både her og på sin egen adresse.
-pub async fn web(State(app): State<Arc<App>>, foresporsel: Request) -> Response {
-    let Some(vert) = app.t.lock().await.web.as_ref().map(|w| w.maal.clone()) else {
-        return (StatusCode::SERVICE_UNAVAILABLE, "Prosjektet har ingen webside som kjører.\n").into_response();
+/// Kallene fra Zoo Code til Opper. Zoo Code kjenner bare denne adressen
+/// og en nøkkel uten verdi. Den ekte nøkkelen leses fra fila Bitvordr
+/// har levert, og legges på her.
+pub async fn opper(State(app): State<Arc<App>>, foresporsel: Request) -> Response {
+    let Some(nokkel) = app.o.opper_nokkel() else {
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(json!({ "error": { "message": "Blogeditor har ikke fått nøkkelen til Opper ennå. Den leveres fra Bitvordr (shared/opper til blogeditor). Editoren virker uten, men agentene svarer ikke.", "type": "blogeditor_mangler_nokkel" } })),
+        )
+            .into_response();
     };
-    videre(&app, foresporsel, "/web", &vert, true).await.unwrap_or_else(|| venter("Websiden starter …"))
-}
-
-/// Websiden på sin egen adresse: en egen port, der hele stien går til
-/// containeren til Prosjektet som er åpent. Siden ligger da på roten,
-/// slik den gjør i drift, og kan ikke lese svarene fra API-et til
-/// Ravnkodr. Til en egen fane ved siden av Ravnkodr.
-pub async fn web_rot(State(app): State<Arc<App>>, foresporsel: Request) -> Response {
-    let Some(vert) = app.t.lock().await.web.as_ref().map(|w| w.maal.clone()) else {
-        return venter("Prosjektet som er åpent i Ravnkodr, har ingen webside som kjører. Siden prøver igjen …");
+    let rest = foresporsel.uri().path().strip_prefix("/intern/opper").unwrap_or("/");
+    let sporring = foresporsel.uri().query().map(|q| format!("?{q}")).unwrap_or_default();
+    let maal = format!("{}{rest}{sporring}", app.o.opper_base.trim_end_matches('/'));
+    let (deler, kropp) = foresporsel.into_parts();
+    let mut ut = app.ide_http.request(deler.method.clone(), maal).bearer_auth(nokkel);
+    for (navn, verdi) in &deler.headers {
+        if !ett_ledd(navn) && navn != header::HOST && navn != header::AUTHORIZATION && navn != header::CONTENT_LENGTH {
+            ut = ut.header(navn, verdi);
+        }
+    }
+    if deler.headers.contains_key(header::CONTENT_LENGTH) || deler.headers.contains_key(header::TRANSFER_ENCODING) {
+        ut = ut.body(reqwest::Body::wrap_stream(kropp.into_data_stream()));
+    }
+    let svar = match ut.send().await {
+        Ok(s) => s,
+        Err(e) => return (StatusCode::BAD_GATEWAY, Json(json!({ "error": { "message": format!("Fikk ikke kontakt med Opper: {e}") } }))).into_response(),
     };
-    videre(&app, foresporsel, "", &vert, true).await.unwrap_or_else(|| venter("Websiden starter …"))
+    let mut bygger = Response::builder().status(svar.status());
+    for (navn, verdi) in svar.headers() {
+        if !ett_ledd(navn) && navn != header::CONTENT_LENGTH {
+            bygger = bygger.header(navn, verdi);
+        }
+    }
+    bygger.body(Body::from_stream(svar.bytes_stream())).unwrap_or_else(|_| StatusCode::BAD_GATEWAY.into_response())
 }
 
 /// Sender forespørselen til `vert` uten `prefiks` foran stien. `None`
 /// når det bak ikke svarer.
-async fn videre(app: &App, foresporsel: Request, prefiks: &'static str, vert: &str, er_web: bool) -> Option<Response> {
+async fn videre(app: &App, foresporsel: Request, prefiks: &'static str, vert: &str) -> Option<Response> {
     let sti = foresporsel.uri().path().strip_prefix(prefiks).unwrap_or("/");
     let sporring = foresporsel.uri().query().map(|q| format!("?{q}")).unwrap_or_default();
     if sti.is_empty() {
@@ -87,32 +100,15 @@ async fn videre(app: &App, foresporsel: Request, prefiks: &'static str, vert: &s
             ut = ut.header(navn, verdi);
         }
     }
-    if er_web && !prefiks.is_empty() {
-        ut = ut.header("x-forwarded-prefix", prefiks);
-    }
     if deler.headers.contains_key(header::CONTENT_LENGTH) || deler.headers.contains_key(header::TRANSFER_ENCODING) {
         ut = ut.body(reqwest::Body::wrap_stream(kropp.into_data_stream()));
     }
     let svar = ut.send().await.ok()?;
     let mut bygger = Response::builder().status(svar.status());
     for (navn, verdi) in svar.headers() {
-        if ett_ledd(navn) {
-            continue;
+        if !ett_ledd(navn) {
+            bygger = bygger.header(navn, verdi);
         }
-        // En omdirigering til en sti på Prosjektets egen adresse skal
-        // bli stående under prefikset.
-        if er_web && navn == header::LOCATION {
-            if let Some(sti) = verdi.to_str().ok().filter(|v| v.starts_with('/') && !v.starts_with("//")) {
-                bygger = bygger.header(navn, format!("{prefiks}{sti}"));
-                continue;
-            }
-        }
-        bygger = bygger.header(navn, verdi);
-    }
-    // Websiden er under arbeid: nettleseren skal spørre på nytt hver
-    // gang, hvis ikke Prosjektet selv sier noe annet.
-    if er_web && !svar.headers().contains_key(header::CACHE_CONTROL) {
-        bygger = bygger.header(header::CACHE_CONTROL, "no-cache");
     }
     Some(bygger.body(Body::from_stream(svar.bytes_stream())).unwrap_or_else(|_| StatusCode::BAD_GATEWAY.into_response()))
 }

@@ -2,8 +2,7 @@
 .env
 secrets
 data
-docs/*
-!docs/sigma-og-planer.md
+docs
 handover
 test
 **/node_modules

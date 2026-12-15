@@ -23,7 +23,7 @@ import re
 import sys
 from pathlib import Path
 
-MERKE = "RAVNKODR-BLANKT-UI"
+MERKE = "BLOGEDITOR-BLANKT-UI"
 
 # code-server: tittellinjen og varslene skjules. Raden over samtalen
 # er slått av med en innstilling (showTabs), og vises bare sammen med
@@ -43,7 +43,7 @@ ZOO_CSS = f"""
 /* Introblokken beholder plassen sin, så promptfeltet står nederst. */
 div.flex.flex-col.h-full.p-6.min-h-0.overflow-y-auto.gap-4.relative {{ visibility: hidden !important; }}
 /* Linjen med modus, modellprofil og automatisk godkjenning. Agenten
-   velges i stripen til Ravnkodr. */
+   velges i stripen til Blogeditor. */
 div:has(> [data-testid="mode-selector-root"]),
 div:has(> div > [data-testid="mode-selector-root"]),
 div:has(> div > [data-testid="mode-selector-trigger"]) {{ display: none !important; }}
@@ -105,18 +105,18 @@ def zoo_js(sti: Path) -> None:
         return
     # Norsk i promptfeltet (norm «språk»), uten hintet om @ og /.
     t = bytt(t, "hint", r"=`\\n\(\$\{\w+\(`chat:addContext`\)\}[^;]*?\}\)`", "=``", regex=True)
-    t = bytt(t, "placeholder oppgave", "`Type your task here...`", "`Skriv oppdraget her \u2026`")
+    t = bytt(t, "placeholder oppgave", "`Type your task here...`", "`Skriv hva du vil ha hjelp til \u2026`")
     t = bytt(t, "placeholder melding", "`Type a message...`", "`Skriv en melding \u2026`")
-    # Romslig promptfelt: seks rader i ro, vokser til 24.
-    t = bytt(t, "rader", "minRows:3,maxRows:15", "minRows:6,maxRows:24")
+    # Promptfeltet: fire rader i ro, vokser til 16.
+    t = bytt(t, "rader", "minRows:3,maxRows:15", "minRows:4,maxRows:16")
     sti.write_text(t + f"\n/* {MERKE} */\n", encoding="utf-8")
 
 
 def zoo_pakke(sti: Path) -> None:
     """Raden over samtalen i editoren har ingen knapper. Ny samtale,
-    historikk, Σ-inn og Σ-ut står i linjen stripen til Ravnkodr tegner
-    over samtalen. Innstillinger, markedsplass og eget vindu er tatt ut:
-    innstillingene eies av Ravnkodr."""
+    historikk og «Last opp fil» står i linjen Blogeditor tegner over
+    samtalen. Innstillinger, markedsplass og eget vindu er tatt ut:
+    innstillingene eies av Blogeditor."""
     p = json.loads(sti.read_text(encoding="utf-8"))
     if not p["contributes"]["menus"].get("editor/title"):
         feil.append("package.json: fant ingen knapper i editor/title")

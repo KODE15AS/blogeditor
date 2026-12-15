@@ -1,12 +1,12 @@
-// Ravnkodr: holder det blanke UI-et, og utfører det stripen ber om.
+// Blogeditor: holder det blanke UI-et, og utfører det stripen ber om.
 //
 // Arvet fra Cadifai (arbeidsflate/hugr/oppstart-extension), der alt
 // under er prøvd mot Zoo Code 3.87. Her er det prøvd mot 3.98.3.
 //
 //   1. Samtalen med Zoo Code er hele flaten. Alt annet som åpner seg,
 //      lukkes.
-//   2. Tjeneren til Ravnkodr legger kommandoer som filer i
-//      ~/.ravnkodr/kommando/. De utføres her, fordi bare en utvidelse
+//   2. Tjeneren til Blogeditor legger kommandoer som filer i
+//      ~/.blogeditor/kommando/. De utføres her, fordi bare en utvidelse
 //      kan snakke med Zoo Code.
 //   3. Hvilken samtale som står i ruten, meldes til tjeneren, som
 //      tegner linjen over samtalen.
@@ -14,7 +14,7 @@ const vscode = require("vscode");
 const fs = require("fs");
 const path = require("path");
 
-const HJEM = process.env.RAVNKODR_HJEM || "/home/coder/.ravnkodr";
+const HJEM = process.env.BLOGEDITOR_HJEM || "/home/coder/.blogeditor";
 const KOMMANDO = path.join(HJEM, "kommando");
 const VINDU = path.join(HJEM, "vindu");
 const MEG = `${Date.now()}-${process.pid}`;
@@ -47,12 +47,9 @@ function filI(t) {
 let diffSett = 0;
 let samtaleBorte = 0;
 let rydder = false;
-// Sann mens Jørn har bedt om filene eller terminalen (se «vis» under).
-// Da får fanene stå.
-let viserMer = false;
 
 async function holdSamtalenFremme(straks = false) {
-  if (rydder || viserMer || !erNyesteVindu()) return false;
+  if (rydder || !erNyesteVindu()) return false;
   const andre = alleFaner().filter((t) => !erSamtale(t));
   if (!straks && andre.some(erZooDiff)) {
     diffSett = diffSett || Date.now();
@@ -124,8 +121,6 @@ function startFanevakt() {
 //   { "kommando": "stopp" }       avbryt samtalen og vis en tom
 //   { "kommando": "oppdrag", "tekst": "…", "modus": "…", "profil": "…" }
 //                                 start en ny samtale
-//   { "kommando": "vis", "hva": "filer" | "samtale" }
-//                                 vis filene ved siden av samtalen, eller bare den
 //   { "kommando": "tilstand" }    det som gjelder i Zoo Code nå
 //   { "kommando": "aapne", "id": "…" }
 //                                 vis en samtale fra historikken
@@ -134,16 +129,16 @@ function startFanevakt() {
 //   { "kommando": "sett_inn", "tekst": "…" }
 //                                 sett tekst inn i skrivefeltet, der markøren står
 //
-// Agenten neste samtale starter hos, står i ~/.ravnkodr/agent.json
+// Agenten neste samtale starter hos, står i ~/.blogeditor/agent.json
 // ({ "modus": "…", "profil": "…" }). Se «Agenten» under.
-// Svaret skrives i ~/.ravnkodr/kommando/<navn>.svar, så tjeneren vet at
+// Svaret skrives i ~/.blogeditor/kommando/<navn>.svar, så tjeneren vet at
 // kommandoen er utført.
 //
 // Bare det nyeste vinduet utfører kommandoer. code-server lar
 // utvidelsene til et vindu som er lastet på nytt eller lukket, leve
 // videre en stund, og de ser de samme filene. Prøvd 4.12.2026: et
 // oppdrag som ble plukket opp av et slikt vindu, startet aldri. Hvert
-// vindu skriver derfor navnet sitt i ~/.ravnkodr/vindu når det starter,
+// vindu skriver derfor navnet sitt i ~/.blogeditor/vindu når det starter,
 // og det som ikke lenger står der, rører ingenting.
 
 // Zoo Code svarer ikke alltid: et kall mot en flate som ikke er lastet,
@@ -200,7 +195,7 @@ async function ruten() {
 
 // --- Samtalen som står i ruten ----------------------------------------------
 // Stripen tegner linjen over samtalen og må vite hvilken samtale det
-// er. Id-en skrives i ~/.ravnkodr/samtale.json når den endrer seg.
+// er. Id-en skrives i ~/.blogeditor/samtale.json når den endrer seg.
 // «null» er en tom samtale.
 
 const SAMTALE = path.join(HJEM, "samtale.json");
@@ -440,35 +435,9 @@ async function tilstand() {
     profil: c.currentApiConfigName,
     modell: c.openAiModelId,
     tenkenivaa: c.reasoningEffort,
-    vakt: c.destructiveCommandGuardEnabled,
     tak_kall: c.allowedMaxRequests,
     tak_kostnad: c.allowedMaxCost,
   };
-}
-
-// --- Mer enn samtalen --------------------------------------------------------
-// Filene er code-servers egne. De vises når stripen ber om det, og da
-// hviler vakten som ellers lukker alt som ikke er samtalen.
-//
-// Med bare samtalen framme har editoren ingen linje over den: linjen
-// med tittelen og knappene tegner stripen selv.
-
-async function vis(hva) {
-  const oppsett = vscode.workspace.getConfiguration("workbench.editor");
-  if (hva === "samtale") {
-    viserMer = false;
-    await oppsett.update("showTabs", "none", vscode.ConfigurationTarget.Global);
-    await holdSamtalenFremme(true);
-    await ryddLayout();
-    return { ok: true };
-  }
-  const kommando = { filer: "workbench.view.explorer" }[hva];
-  if (!kommando) return { ok: false, feil: "ukjent visning" };
-  viserMer = true;
-  // Fanene vises, så en åpnet fil ikke skjuler samtalen.
-  await oppsett.update("showTabs", "multiple", vscode.ConfigurationTarget.Global);
-  await vscode.commands.executeCommand(kommando);
-  return { ok: true };
 }
 
 async function oppdrag(tekst, modus, profil) {
@@ -486,7 +455,6 @@ async function oppdrag(tekst, modus, profil) {
 
 async function utfor(k) {
   if (k.kommando === "stopp") return stopp();
-  if (k.kommando === "vis") return vis(k.hva);
   if (k.kommando === "tilstand") return tilstand();
   if (k.kommando === "aapne" && typeof k.id === "string") return aapne(k.id);
   if (k.kommando === "slett_samtale" && typeof k.id === "string") return slettSamtale(k.id);

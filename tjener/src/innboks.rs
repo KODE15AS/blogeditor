@@ -1,14 +1,12 @@
 //! Filene brukeren laster opp til samtalen: dokumenter, PDF-er og
 //! bilder.
 //!
-//! De ligger hos Ravnkodr, i `data/innboks/<prosjekt>/<id>/`, og ikke i
-//! Prosjektets repo. Agentene leser dem derfra. En fil kommer inn i
-//! repoet først når brukeren ber en agent om å legge den der.
+//! De ligger i `data/innboks/<id>/`. Agentene har ingen filer, og leser
+//! dem med verktøyet `les_vedlegg` (`mcp.rs`).
 //!
 //! Knappen i Zoo Code som tar bilder, er skjult i det blanke UI-et
 //! (`hugr/blankt-ui.py`): den åpner fildialogen til VS Code, som ikke
-//! kan lukkes. All opplasting går derfor herfra, som i Cadifai og
-//! Studio.
+//! kan lukkes. All opplasting går derfor herfra.
 //!
 //! Word-dokumenter og PDF-er får en tekstutgave i Markdown ved siden
 //! av originalen, så alle agentene leser det samme uansett modell.
@@ -26,7 +24,7 @@ use anyhow::{anyhow, bail, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use crate::{prosjekt, App};
+use crate::App;
 
 /// Den største fila som tas imot. Skannede PDF-er er gjerne 10 til 20 MB.
 pub const MAKS_BYTES: usize = 50 * 1024 * 1024;
@@ -45,7 +43,7 @@ const MAKS_BILDE_BYTES: usize = 5 * 1024 * 1024;
 
 const OM: &str = "om.json";
 
-/// Det Ravnkodr vet om en fil som er lastet opp. Ligger som `om.json`
+/// Det Blogeditor vet om en fil som er lastet opp. Ligger som `om.json`
 /// i mappen til fila.
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Fil {
@@ -57,7 +55,7 @@ pub struct Fil {
     pub fil: String,
     /// pdf, dokument, bilde, tekst eller annet
     pub slag: String,
-    /// Tekstutgaven i mappen, når Ravnkodr har laget en.
+    /// Tekstutgaven i mappen, når Blogeditor har laget en.
     pub tekst: Option<String>,
     pub bytes: usize,
     /// «ÅÅÅÅ-MM-DD TT:MM»
@@ -68,14 +66,14 @@ pub struct Fil {
     pub sider: Option<usize>,
     /// Sidene som ble til bilder, fordi de mangler tekstlag.
     pub sidebilder: usize,
-    /// Fila agenten skal lese: tekstutgaven når den finnes, ellers
-    /// originalen. Hele stien, slik den er både i Ravnkodr og på raven.
+    /// Fila agenten får lese: tekstutgaven når den finnes, ellers
+    /// originalen. Hele stien i containeren.
     #[serde(default)]
     pub sti: String,
 }
 
-pub fn mappe(app: &App, mappenavn: &str) -> PathBuf {
-    app.o.data.join("innboks").join(mappenavn)
+pub fn mappe(app: &App) -> PathBuf {
+    app.o.data.join("innboks")
 }
 
 /// Er navnet en mappe dette verktøyet har laget? Stopper også stier ut
@@ -186,8 +184,8 @@ fn kjenn_igjen(data: &[u8], navn: &str) -> Slag {
             "docx" => Slag::Dokument("docx"),
             "odt" => Slag::Dokument("odt"),
             "epub" => Slag::Dokument("epub"),
-            "xlsx" | "pptx" => Slag::Annet(format!("Ravnkodr lager ikke tekstutgave av .{endelse}. Agenten får originalen.")),
-            _ => Slag::Annet("ZIP-fil. Ravnkodr pakker den ikke ut.".into()),
+            "xlsx" | "pptx" => Slag::Annet(format!("Blogeditor lager ikke tekstutgave av .{endelse}. Agenten får originalen.")),
+            _ => Slag::Annet("ZIP-fil. Blogeditor pakker den ikke ut.".into()),
         };
     }
     // OLE2 er beholderen til eldre Office.
@@ -210,11 +208,11 @@ fn kjenn_igjen(data: &[u8], navn: &str) -> Slag {
     if !data.contains(&0) && std::str::from_utf8(data).is_ok() {
         return Slag::Tekst;
     }
-    Slag::Annet("Ukjent filtype. Ravnkodr lager ikke tekstutgave av den.".into())
+    Slag::Annet("Ukjent filtype. Blogeditor lager ikke tekstutgave av den.".into())
 }
 
 async fn kjor(program: &str, argumenter: &[&str], mappe: &Path) -> Result<String> {
-    prosjekt::kjor(program, argumenter, mappe, FRIST_SEK).await.map_err(|e| {
+    crate::kjor::kjor(program, argumenter, mappe, FRIST_SEK).await.map_err(|e| {
         let siste = e.trim().lines().last().unwrap_or("ukjent feil").to_string();
         anyhow!("{program}: {siste}")
     })
@@ -287,7 +285,7 @@ async fn les_pdf(mappe: &Path, fil: &str, navn: &str) -> Result<Tekstutgave> {
     let tekster = del_i_sider(&raa);
 
     let mut ut = format!(
-        "# {navn}\n\nTekstutgaven av «{navn}», laget av Ravnkodr med pdftotext. {antall} {}. Originalen ligger i samme mappe: `{fil}`.\n",
+        "# {navn}\n\nTekstutgaven av «{navn}», laget av Blogeditor med pdftotext. {antall} {}. Originalen ligger i samme mappe: `{fil}`.\n",
         if antall == 1 { "side" } else { "sider" }
     );
     let mut uten: Vec<usize> = Vec::new();
@@ -338,7 +336,7 @@ async fn les_dokument(mappe: &Path, fil: &str, navn: &str, format: &str) -> Resu
     let kropp = tokio::fs::read_to_string(mappe.join("tekst.md")).await?;
     let _ = tokio::fs::remove_file(mappe.join("tekst.md")).await;
     let har_bilder = mappe.join("bilder").is_dir();
-    let mut ut = format!("<!-- Tekstutgaven av «{navn}», laget av Ravnkodr med pandoc. Originalen ligger i samme mappe: {fil}.");
+    let mut ut = format!("<!-- Tekstutgaven av «{navn}», laget av Blogeditor med pandoc. Originalen ligger i samme mappe: {fil}.");
     if har_bilder {
         ut.push_str(&format!(" Bildene i dokumentet ligger i {}.", mappe.join("bilder").display()));
     }
@@ -355,9 +353,8 @@ fn storrelse(bytes: usize) -> String {
     }
 }
 
-/// Tar imot en fil til Prosjektet som er åpent, og lager tekstutgaven.
+/// Tar imot en fil og lager tekstutgaven.
 pub async fn ta_imot(app: &App, navn: &str, data: &[u8]) -> Result<Fil> {
-    let mappenavn = app.t.lock().await.aapent.clone().ok_or_else(|| anyhow!("Ingen Prosjekt er åpent."))?;
     // Bare siste ledd av stien, uten styretegn.
     let navn: String = navn.rsplit(['/', '\\']).next().unwrap_or_default().chars().filter(|c| !c.is_control()).collect();
     let navn = navn.trim().to_string();
@@ -368,7 +365,7 @@ pub async fn ta_imot(app: &App, navn: &str, data: &[u8]) -> Result<Fil> {
         bail!("«{navn}» er tom.");
     }
     if data.len() > MAKS_BYTES {
-        bail!("«{navn}» er {}. Ravnkodr tar imot filer opp til {}.", storrelse(data.len()), storrelse(MAKS_BYTES));
+        bail!("«{navn}» er {}. Blogeditor tar imot filer opp til {}.", storrelse(data.len()), storrelse(MAKS_BYTES));
     }
 
     let slag = kjenn_igjen(data, &navn);
@@ -383,10 +380,10 @@ pub async fn ta_imot(app: &App, navn: &str, data: &[u8]) -> Result<Fil> {
         _ => endelse(&navn),
     };
     let fil = if ende.is_empty() { stamme.clone() } else { format!("{stamme}.{ende}") };
-    // `om.json` er Ravnkodrs egen fil i mappen.
+    // `om.json` er Blogeditors egen fil i mappen.
     let fil = if fil == OM { "om-fil.json".to_string() } else { fil };
 
-    let rot = mappe(app, &mappenavn);
+    let rot = mappe(app);
     let naa = chrono::Local::now();
     let grunn = format!("{}-{stamme}", naa.format("%Y%m%d-%H%M%S"));
     let mut id = grunn.clone();
@@ -458,47 +455,39 @@ pub async fn ta_imot(app: &App, navn: &str, data: &[u8]) -> Result<Fil> {
     Ok(om)
 }
 
-fn les_om(app: &App, mappenavn: &str, id: &str) -> Option<Fil> {
-    let m = mappe(app, mappenavn).join(id);
+fn les_om(app: &App, id: &str) -> Option<Fil> {
+    let m = mappe(app).join(id);
     let mut om: Fil = serde_json::from_str(&std::fs::read_to_string(m.join(OM)).ok()?).ok()?;
     om.id = id.to_string();
     om.sti = m.join(om.tekst.as_deref().unwrap_or(&om.fil)).display().to_string();
     Some(om)
 }
 
-/// Filene som er lastet opp til et Prosjekt, de nyeste først.
-pub fn liste(app: &App, mappenavn: &str) -> Vec<Fil> {
-    let Ok(poster) = std::fs::read_dir(mappe(app, mappenavn)) else { return Vec::new() };
+/// Filene som er lastet opp, de nyeste først.
+pub fn liste(app: &App) -> Vec<Fil> {
+    let Ok(poster) = std::fs::read_dir(mappe(app)) else { return Vec::new() };
     let mut ider: Vec<String> = poster.flatten().map(|p| p.file_name().to_string_lossy().to_string()).filter(|n| gyldig_id(n)).collect();
     ider.sort();
     ider.reverse();
-    ider.iter().filter_map(|id| les_om(app, mappenavn, id)).collect()
+    ider.iter().filter_map(|id| les_om(app, id)).collect()
 }
 
-async fn aapent(app: &App) -> Result<String> {
-    app.t.lock().await.aapent.clone().ok_or_else(|| anyhow!("Ingen Prosjekt er åpent."))
-}
-
-fn finn(app: &App, mappenavn: &str, id: &str) -> Result<Fil> {
+pub fn finn(app: &App, id: &str) -> Result<Fil> {
     if !gyldig_id(id) {
         bail!("Fant ikke fila.");
     }
-    les_om(app, mappenavn, id).ok_or_else(|| anyhow!("Fant ikke fila."))
+    les_om(app, id).ok_or_else(|| anyhow!("Fant ikke fila."))
 }
 
 /// Linjen som settes inn i skrivefeltet. Reglene til agentene
-/// (`hugr/regler/felles/00-ravnkodr.md`) sier hva den betyr.
+/// (`hugr/regler/felles/00-blogeditor.md`) sier hva den betyr.
 pub fn henvisning(om: &Fil) -> String {
-    if om.tekst.is_some() {
-        format!("Vedlagt fil: {} (tekstutgaven av «{}»)\n", om.sti, om.navn)
-    } else {
-        format!("Vedlagt fil: {}\n", om.sti)
-    }
+    format!("Vedlagt fil: {} («{}»)\n", om.id, om.navn)
 }
 
 /// Setter henvisningen til fila inn i skrivefeltet. Den sendes ikke.
 pub async fn sett_inn(app: &App, id: &str) -> Result<()> {
-    let om = finn(app, &aapent(app).await?, id)?;
+    let om = finn(app, id)?;
     match crate::hugr::kommando(app, json!({ "kommando": "sett_inn", "tekst": henvisning(&om) }), std::time::Duration::from_secs(8)).await {
         Some(v) if v.get("ok").and_then(Value::as_bool) == Some(true) => Ok(()),
         Some(v) => bail!("{}", v.get("feil").and_then(Value::as_str).unwrap_or("Fila lot seg ikke sette inn.")),
@@ -507,24 +496,22 @@ pub async fn sett_inn(app: &App, id: &str) -> Result<()> {
 }
 
 pub async fn slett(app: &App, id: &str) -> Result<()> {
-    let mappenavn = aapent(app).await?;
-    finn(app, &mappenavn, id)?;
-    tokio::fs::remove_dir_all(mappe(app, &mappenavn).join(id)).await?;
+    finn(app, id)?;
+    tokio::fs::remove_dir_all(mappe(app).join(id)).await?;
     Ok(())
 }
 
 /// Originalen eller tekstutgaven, til nettleseren. Bare de to filene
 /// `om.json` nevner, kan hentes.
 pub async fn hent(app: &App, id: &str, fil: &str) -> Result<(Vec<u8>, &'static str, bool)> {
-    let mappenavn = aapent(app).await?;
-    let om = finn(app, &mappenavn, id)?;
+    let om = finn(app, id)?;
     let er_tekstutgaven = om.tekst.as_deref() == Some(fil);
     if fil != om.fil && !er_tekstutgaven {
         bail!("Fant ikke fila.");
     }
-    let bytes = tokio::fs::read(mappe(app, &mappenavn).join(id).join(fil)).await.map_err(|_| anyhow!("Fant ikke fila."))?;
+    let bytes = tokio::fs::read(mappe(app).join(id).join(fil)).await.map_err(|_| anyhow!("Fant ikke fila."))?;
     // Bare det som er trygt å vise i nettleseren, vises der. Resten
-    // lastes ned: en opplastet nettside skal aldri kjøre som Ravnkodr.
+    // lastes ned: en opplastet nettside skal aldri kjøre som Blogeditor.
     let (innholdstype, vises) = if er_tekstutgaven || om.slag == "tekst" {
         ("text/plain; charset=utf-8", true)
     } else {

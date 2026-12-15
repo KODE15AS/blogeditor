@@ -1,66 +1,31 @@
-# Ravnkodr: én container (norm «container»). Den har full tilgang til
-# raven gjennom docker.sock (Jørn 4.12.2026), så porten står bare på
-# 127.0.0.1 og nås utenfra bare gjennom Tailscale Serve (se README.md).
+# Blogeditor: én container (norm «container»). Porten står bare på
+# 127.0.0.1 og nås utenfra gjennom Tailscale Serve (se README.md).
+#
+# Containeren har ikke docker.sock, ikke ~/dev og ingen nøkler til
+# GitHub. Det eneste den når utenfor seg selv, er Opper og WordPress.
 services:
-  ravnkodr:
+  blogeditor:
     build: .
-    image: ravnkodr:latest
-    container_name: ravnkodr
+    image: blogeditor:latest
+    container_name: blogeditor
     restart: unless-stopped
     ports:
-      - "127.0.0.1:${RAVNKODR_PORT:-8500}:8500"
-      # Websiden til Prosjektet som er åpent, på roten. Til en egen fane.
-      - "127.0.0.1:${RAVNKODR_WEBPORT:-8501}:8501"
-    # Gruppen som eier docker.sock på raven.
-    group_add:
-      - "${DOCKER_GID:-984}"
+      - "127.0.0.1:${BLOGEDITOR_PORT:-8510}:8510"
     environment:
-      # Prosjektgruppen velgeren står på første gang, SSH-aliaset
-      # arbeidskopiene bruker, og GitHub-appen som når repoene.
-      RAVNKODR_ORG: "${RAVNKODR_ORG:-Ravnkodr}"
-      RAVNKODR_GIT_ALIAS: "${RAVNKODR_GIT_ALIAS:-github-kode15}"
-      GITHUB_APP_ID: "${GITHUB_APP_ID:?Sett GITHUB_APP_ID i .env}"
       # Tailscale-brukerne som slipper inn, med komma mellom. Tom: alle
       # på tailnettet.
-      RAVNKODR_BRUKERE: "${RAVNKODR_BRUKERE:-}"
-      # ~/dev på raven. Samme sti inne i containeren som utenfor: når
-      # Ravnkodr ber Docker starte et Prosjekt, leser Docker stiene i
-      # Prosjektets Compose-fil på raven.
-      RAVNKODR_DEV: "${RAVNKODR_DEV:-/home/cadify/dev}"
-      # Adressen nettleseren når porten for websiden på (Tailscale Serve).
-      # Tom: «Egen fane» åpner /web/.
-      RAVNKODR_WEB_ADRESSE: "${RAVNKODR_WEB_ADRESSE:-}"
+      BLOGEDITOR_BRUKERE: "${BLOGEDITOR_BRUKERE:-}"
       OPPER_BASE: "${OPPER_BASE:-https://api.opper.ai/v3/compat}"
       TZ: Europe/Oslo
     volumes:
-      - "${RAVNKODR_DEV:-/home/cadify/dev}:${RAVNKODR_DEV:-/home/cadify/dev}"
-      - /var/run/docker.sock:/var/run/docker.sock
-    networks:
-      # Veien ut, og nettet den publiserte porten står på.
-      default:
-        gw_priority: 1
-      web: {}
-    # Nøklene monteres som filer i /run/secrets og står ikke i miljøet.
-    secrets:
-      - opper_api_key
-      - github_app_key
+      # Innleggene, samtalene, innstillingene og det brukeren laster opp.
+      - ./data:/data
+      # Levert av Bitvordr: shared/opper. Mappen monteres, ikke fila, så
+      # Blogeditor starter også før nøkkelen er levert, og en ny nøkkel
+      # gjelder uten omstart.
+      - ./secrets/opper:/run/secrets/opper:ro
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8500/healthz"]
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8510/healthz"]
       interval: 30s
       timeout: 5s
       retries: 3
-
-networks:
-  # Websidene til Prosjektene: containeren til Prosjektet som er åpent,
-  # kobles på dette nettet, og Ravnkodr viser websiden under /web/.
-  # Internt: nettet gir ingen vei ut. Tjeneren tar ikke imot kall herfra.
-  web:
-    name: ravnkodr_web
-    internal: true
-
-# Levert av Bitvordr: shared/opper og shared/github-kode15-raven-git.
-secrets:
-  opper_api_key:
-    file: ./secrets/opper/TOKEN-VALUE
-  github_app_key:
-    file: ./secrets/github-kode15-raven-git/KEY-FILE

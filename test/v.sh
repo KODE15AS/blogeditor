@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Hjelper for prøvene: styrer testvinduet (test/vindu.mjs).
 #   test/v.sh <navn> js '<uttrykk>'   kjører JavaScript i siden, skriver svaret
-#   test/v.sh <navn> bilde            skjermbilde til /tmp/ravnkodr-vindu/<navn>.png
+#   test/v.sh <navn> bilde            skjermbilde til /tmp/blogeditor-vindu/<navn>.png
 set -euo pipefail
-M=/tmp/ravnkodr-vindu; n=$1; hva=$2
+M=/tmp/blogeditor-vindu; n=$1; hva=$2
 case "$hva" in
   js) rm -f "$M/$n.ut"; printf '%s' "$3" > "$M/$n.js.tmp"; mv "$M/$n.js.tmp" "$M/$n.js"
       for _ in $(seq 300); do [ -f "$M/$n.ut" ] && { cat "$M/$n.ut"; echo; exit 0; }; sleep 0.2; done

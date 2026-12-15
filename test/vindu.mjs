@@ -1,4 +1,4 @@
-// Holder et nettleservindu åpent mot Ravnkodr fra raven, for prøvene.
+// Holder et nettleservindu åpent mot Blogeditor fra raven, for prøvene.
 //
 //   node test/vindu.mjs <navn> <adresse> [minutter]
 //
@@ -6,7 +6,7 @@
 // Dette vinduet er en hodeløs Chromium som er synlig hele tiden. Samme
 // grep som skript/hugr-vindu.mjs i Cadifai.
 //
-// Vinduet styres med filer i /tmp/ravnkodr-vindu/:
+// Vinduet styres med filer i /tmp/blogeditor-vindu/:
 //   <navn>.bilde   skjermbilde til <navn>.png
 //   <navn>.js      JavaScript som kjøres i siden, svaret i <navn>.ut
 //   <navn>.gaa     adresse vinduet skal gå til
@@ -18,9 +18,9 @@
 // Forespørsler som feiler, og svar fra 500 og opp, skrives i <navn>.nett.
 // <navn>.klar finnes mens vinduet er oppe.
 //
-// RAVNKODR_VINDU=420,900 gir et smalt vindu, som på mobil.
+// BLOGEDITOR_VINDU=420,900 gir et smalt vindu, som på mobil.
 //
-// Med RAVNKODR_BRUKER satt sender vinduet Tailscale-User-Login med den
+// Med BLOGEDITOR_BRUKER satt sender vinduet Tailscale-User-Login med den
 // brukeren, slik Tailscale Serve gjør. Uten den slipper ikke tjeneren
 // vinduet inn.
 import { spawn } from 'node:child_process'
@@ -33,16 +33,16 @@ if (!navn || !/^[a-z0-9-]{1,30}$/.test(navn) || !adresse || !(minutter > 0)) {
   process.exit(2)
 }
 
-const MAPPE = '/tmp/ravnkodr-vindu'
+const MAPPE = '/tmp/blogeditor-vindu'
 mkdirSync(MAPPE, { recursive: true })
 const merke = (hva) => `${MAPPE}/${navn}.${hva}`
 for (const m of ['stopp', 'klar', 'js', 'ut', 'gaa', 'last', 'klikk', 'tekst', 'tast', 'bilde']) rmSync(merke(m), { force: true })
 
 const port = 9400 + Math.floor(Math.random() * 400)
 // «bredde,høyde». Et smalt vindu prøver flaten slik den er på mobil.
-const storrelse = /^\d{3,4},\d{3,4}$/.test(process.env.RAVNKODR_VINDU ?? '') ? process.env.RAVNKODR_VINDU : '1500,950'
+const storrelse = /^\d{3,4},\d{3,4}$/.test(process.env.BLOGEDITOR_VINDU ?? '') ? process.env.BLOGEDITOR_VINDU : '1500,950'
 // Chromium fra snap får bare skrive under ~/snap.
-const profil = `${process.env.HOME}/snap/chromium/common/ravnkodr-vindu-${navn}`
+const profil = `${process.env.HOME}/snap/chromium/common/blogeditor-vindu-${navn}`
 rmSync(profil, { recursive: true, force: true })
 const chrome = spawn(
   '/snap/bin/chromium',
@@ -99,8 +99,8 @@ try {
   // Editoren regner vinduet som i bruk bare når det har fokus.
   await send('Emulation.setFocusEmulationEnabled', { enabled: true })
   await send('Network.enable')
-  if (process.env.RAVNKODR_BRUKER) {
-    await send('Network.setExtraHTTPHeaders', { headers: { 'Tailscale-User-Login': process.env.RAVNKODR_BRUKER } })
+  if (process.env.BLOGEDITOR_BRUKER) {
+    await send('Network.setExtraHTTPHeaders', { headers: { 'Tailscale-User-Login': process.env.BLOGEDITOR_BRUKER } })
   }
   await send('Page.navigate', { url: adresse })
   writeFileSync(merke('klar'), naa() + '\n')

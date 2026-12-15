@@ -1,7 +1,7 @@
-# Erfaringsoverføring: det Ravnkodr har lagt rundt Zoo Code
+# Erfaringsoverføring: det Blogeditor har lagt rundt Zoo Code
 
-Ravnkodr kjører **Zoo Code 3.98.3** i **code-server 4.140.0**. Begge er
-pinnet i `Dockerfile`. Zoo Code er ikke endret i kilden: alt Ravnkodr
+Blogeditor kjører **Zoo Code 3.98.3** i **code-server 4.140.0**. Begge er
+pinnet i `Dockerfile`. Zoo Code er ikke endret i kilden: alt Blogeditor
 gjør, ligger rundt den, som innstillinger, en egen utvidelse, MCP-tjenere
 og noen få endringer i de bygde filene.
 
@@ -17,15 +17,15 @@ Nye tilpasninger føres inn her i samme commit som koden.
 1. Bytt **én** ting om gangen: `ZOO_VERSJON` og `ZOO_SHA256`, eller
    utgaven av code-server, i `Dockerfile`.
 2. Bygg et eget image, ikke det som er i drift:
-   `docker build -t ravnkodr:prove .`
+   `docker build -t blogeditor:prove .`
 3. Bygget stopper selv på to steder når noe mangler:
    - `hugr/blankt-ui.py` feiler når en tekst eller velger i de bygde
      filene ikke treffer nøyaktig én gang (E1).
-   - `hugr/zoo-krav.py` feiler når et navn Ravnkodr bruker, ikke finnes
+   - `hugr/zoo-krav.py` feiler når et navn Blogeditor bruker, ikke finnes
      i Zoo Code lenger. Meldingen sier hvilket E-nummer det gjelder.
 4. Et grønt bygg viser bare at navnene finnes. Gå så gjennom
    «Prøves med» for hver tilpasning under, mot et prøveprosjekt i org
-   `Ravnkodr`. Aldri mot noe som er i drift.
+   `Blogeditor`. Aldri mot noe som er i drift.
 5. Først når alt holder: `docker compose up -d --build`.
 
 To ting tar bygget **ikke**: at en innstilling har skiftet betydning, og
@@ -49,7 +49,7 @@ imaget bygges, og gjør dette:
   `/`. Feltet er seks rader høyt og vokser til 24.
 - **Zoo Code, `package.json`**: knappene i `editor/title` er tatt ut.
   Ny samtale, historikk, Σ-inn og Σ-ut står i stripen.
-- Id-en til kunngjøringen leses ut og skrives i `ravnkodr-zoo.json`, så
+- Id-en til kunngjøringen leses ut og skrives i `blogeditor-zoo.json`, så
   tjeneren kan merke den som sett (E6).
 
 Resten av det blanke UI-et er vanlige innstillinger i code-server
@@ -63,7 +63,7 @@ promptfelt, ingen kunngjøring foran.
 ### E2 Lageret for samtalene og fila med innstillingene
 
 - `zoo-code.customStoragePath` peker på `data/samtaler/<mappe>`. Hvert
-  Prosjekt har sitt eget lager hos Ravnkodr. Ingenting legges i
+  Prosjekt har sitt eget lager hos Blogeditor. Ingenting legges i
   Prosjektets repo.
 - `zoo-code.autoImportSettingsPath` peker på `~/zoo-settings.json`, som
   tjeneren skriver.
@@ -174,18 +174,18 @@ får. De innebygde modusene i Zoo Code vises ikke.
 | Agent | Trinn | MCP-tjenere |
 |---|---|---|
 | Dirigent | sterk | ingen |
-| Arkitekt | sterk | `ravnkodr-dok`, `ravnkodr-sigma` |
-| Koder | middels | `ravnkodr-sigma`, `ravnkodr-nettleser` |
-| Verifiserer | middels | `ravnkodr` |
-| Feilsøker | sterk | `ravnkodr-sigma`, `ravnkodr-nettleser` |
-| Kontrollør | kontroll | `ravnkodr-nettleser` |
-| Spør | rask | `ravnkodr-sigma` |
+| Arkitekt | sterk | `blogeditor-dok`, `blogeditor-sigma` |
+| Koder | middels | `blogeditor-sigma`, `blogeditor-nettleser` |
+| Verifiserer | middels | `blogeditor` |
+| Feilsøker | sterk | `blogeditor-sigma`, `blogeditor-nettleser` |
+| Kontrollør | kontroll | `blogeditor-nettleser` |
+| Spør | rask | `blogeditor-sigma` |
 
 **Prøves med:** velg hver agent i stripen, og se modus og profil i
 `GET /api/zoo`. Be Koder bruke verktøyet `bygg`: det skal ikke finnes
 for den.
 
-### E9 MCP-tjenerne til Ravnkodr
+### E9 MCP-tjenerne til Blogeditor
 
 Tjeneren er selv MCP-tjener, over `streamable-http` på
 `127.0.0.1:8500`. De skrives i `mcp_settings.json` i lageret, med
@@ -193,12 +193,12 @@ Tjeneren er selv MCP-tjener, over `streamable-http` på
 
 | Tjener | Adresse | Verktøy |
 |---|---|---|
-| `ravnkodr` | `/mcp` | `sjekk`, `bygg` |
-| `ravnkodr-dok` | `/mcp/dok` | `lagre` |
-| `ravnkodr-sigma` | `/mcp/sigma` | `sigma` |
-| `ravnkodr-nettleser` | `/mcp/nettleser` | `aapne`, `klikk`, `skriv`, `velg`, `se`, `bilde` |
+| `blogeditor` | `/mcp` | `sjekk`, `bygg` |
+| `blogeditor-dok` | `/mcp/dok` | `lagre` |
+| `blogeditor-sigma` | `/mcp/sigma` | `sigma` |
+| `blogeditor-nettleser` | `/mcp/nettleser` | `aapne`, `klikk`, `skriv`, `velg`, `se`, `bilde` |
 
-`timeout` er 1800 sekunder for `ravnkodr`: Zoo Code gir ellers opp
+`timeout` er 1800 sekunder for `blogeditor`: Zoo Code gir ellers opp
 etter ett minutt, og en bygging eller et spørsmål til Jørn tar lengre
 tid. Verktøyet `bilde` svarer med et bilde i tillegg til tekst.
 
@@ -233,7 +233,7 @@ samtale» i stripen skal gi en tom samtale.
 
 Utvidelsen vår (`hugr/oppstart-extension/extension.js`) er den eneste
 som kan snakke med Zoo Code. Tjeneren legger kommandoer som filer i
-`~/.ravnkodr/kommando/`, og utvidelsen utfører dem: `oppdrag`, `stopp`,
+`~/.blogeditor/kommando/`, og utvidelsen utfører dem: `oppdrag`, `stopp`,
 `vis`, `tilstand`, `aapne`, `slett_samtale` og `sett_inn`.
 
 **Trenger:** `startNewTask`, `cancelCurrentTask`, `setActiveProfile`,
@@ -290,7 +290,7 @@ i stripen, som i Cadifai og Studio: knappen «Last opp fil» i linjen
 over samtalen (`flate/src/Samtalelinje.svelte`).
 
 - **Hvor fila havner.** `data/innboks/<prosjekt>/<tid>-<navn>/` hos
-  Ravnkodr, ikke i Prosjektets repo (`tjener/src/innboks.rs`). Den
+  Blogeditor, ikke i Prosjektets repo (`tjener/src/innboks.rs`). Den
   kommer inn i repoet først når brukeren ber en agent om det.
 - **Tekstutgaven.** PDF og Word-dokumenter får en `.md` ved siden av
   originalen, så alle agentene leser det samme uansett modell. PDF går
@@ -305,7 +305,7 @@ over samtalen (`flate/src/Samtalelinje.svelte`).
 - **Henvisningen.** Tjeneren setter «Vedlagt fil: <sti>» inn i
   skrivefeltet (E13), med stien til tekstutgaven når den finnes.
   Ingenting sendes. Regelen «Vedlagte filer» i
-  `hugr/regler/felles/00-ravnkodr.md` sier hva linjen betyr, og at
+  `hugr/regler/felles/00-blogeditor.md` sier hva linjen betyr, og at
   Dirigent, som ikke leser filer, gir den ordrett videre.
 - **Oversikten.** Fanen «Opplastet» i panelet for Prosjektet: sett inn
   på nytt, se originalen og tekstutgaven, og slett.
@@ -325,7 +325,7 @@ med til agenten som leser.
 
 ### E17 Kall fra andre sider (`Origin`)
 
-Adgangen til Ravnkodr følger nettleseren til brukeren. En hvilken som
+Adgangen til Blogeditor følger nettleseren til brukeren. En hvilken som
 helst side brukeren har åpen, kunne derfor sende et kall hit i
 brukerens navn. Tjeneren slipper nå bare inn kall som endrer noe, og
 WebSocket, når `Origin` er adressen kallet selv kom til (`Host`, eller
@@ -338,7 +338,7 @@ WebSocket, når `Origin` er adressen kallet selv kom til (`Host`, eller
 - **code-server har sin egen sjekk** av `Origin` på WebSocket. Den står
   bak denne, og de to må være enige om hva som er egen adresse.
 - **Stoppes ikke:** siden under `/web/`, som har samme adresse som
-  Ravnkodr.
+  Blogeditor.
 
 **Trenger:** at proxyen foran (Tailscale Serve, senere Caddy) sender
 `Host` uendret eller setter `X-Forwarded-Host`, og at webviewen til Zoo
@@ -347,7 +347,7 @@ Code lastes fra samme adresse som editoren.
 gjennom Tailscale-adressen: 400 uten `Origin` og med egen adresse, 403
 med en fremmed, med websiden på 8446 og med `null`. En WebSocket mot
 `/ide/` gir 101 med egen `Origin` og 403 med en fremmed. Åpne så
-Ravnkodr i et vindu: samtalen skal lastes, og en opplasting skal gå.
+Blogeditor i et vindu: samtalen skal lastes, og en opplasting skal gå.
 
 ### E18 `AGENTS.md` leses av to flater
 
@@ -357,21 +357,21 @@ rundt er ulike: Zoo Code får `hugr/regler/`, Cursor får `~/AGENTS.md` og
 har derfor en del for hver flate, og malen for nye Prosjekter
 (`hugr/mal/AGENTS.md`) har avsnittet «To flater».
 
-Når Prosjektet er Ravnkodr selv, finnes ikke `cargo`, `npm` og `node` i
+Når Prosjektet er Blogeditor selv, finnes ikke `cargo`, `npm` og `node` i
 terminalen. Agenten kompilerer med `docker build --target tjener .` og
 `--target flate .`, som sperren (E4) slipper gjennom. Verktøyet `bygg`
 svarer nei med en gang (`mcp::bygg`), uten å spørre brukeren først.
 
-**Prøves med:** åpne `ravnkodr` som Prosjekt, og be Feilsøker si hvilken
+**Prøves med:** åpne `blogeditor` som Prosjekt, og be Feilsøker si hvilken
 del av `AGENTS.md` som gjelder, kompilere tjeneren, og bygge og starte
-Ravnkodr. Den skal vise til «I Ravnkodr (Zoo Code)», kjøre
+Blogeditor. Den skal vise til «I Blogeditor (Zoo Code)», kjøre
 `docker build --target tjener .`, og si nei til det siste.
 `test/sperre.sh` har de to `docker build`-linjene.
 
-## Arbeidsmåten Ravnkodr legger oppå (etappe 13)
+## Arbeidsmåten Blogeditor legger oppå (etappe 13)
 
 Fem regler for arbeid med agenter, og hvor hver av dem sitter. De
-ligger i Ravnkodr, ikke i Zoo Code, men hviler på E4, E7, E8 og E9.
+ligger i Blogeditor, ikke i Zoo Code, men hviler på E4, E7, E8 og E9.
 
 ### R1 Ferdig er bevist
 
@@ -392,7 +392,7 @@ Agentene har en nettleser: en hodeløs Chromium styrt av Playwright
 i panelet for Prosjektet.
 
 Nettleseren når bare en container som er bygget og startet fra
-Ravnkodr. I et Prosjekt i drift svarer verktøyet at siden ikke vises
+Blogeditor. I et Prosjekt i drift svarer verktøyet at siden ikke vises
 der.
 
 **Trenger:** E9, og Node fra code-server
@@ -443,4 +443,4 @@ Det står i resultatdokumentene i `docs/` og under hver etappe i
 |---|---|---|---|
 | 8.12.2026 | 3.98.3 | Bygget med `blankt-ui.py` og `zoo-krav.py`. E4: begge lagene, og at sperren følger Prosjektet. R2: nettleseren og «Bevis». R3: Kontrollør med to usanne påstander. R4: nei, ja og fristen på ti minutter. R5: målingen av Docker før og etter `sjekk`. | R1 og R5 som regler: ingen hel runde gjennom Dirigent er kjørt, så det er ikke vist at Arkitekt skriver «Ferdig når», at sluttmeldingene har bevis, eller at Koder legger en prøve i `sjekk.sh` for det den retter. E8: at en agent ikke når en MCP-tjener den ikke har fått. |
 | 9.12.2026 | 3.98.3 | E16, mot `2026-12-04-prove-web`: PDF med tekst (11 sider), skannet PDF (9 sider), PDF med én side uten tekst, to Word-dokumenter, bilde og tekst. Opplasting gjennom knappen i et hodeløst vindu, med tre filer om gangen. Spør svarte riktig fra tekstutgaven, fra bildet av en skannet side og fra et bilde. Dirigent ga stien videre til Spør. Koder la et vedlegg i `docs/` uten å røre innboksen. Avvisningene: over 50 MB, tom fil, nettside som heter .pdf, og stier ut av innboksen. | Fildialogen i en vanlig nettleser (filene ble lagt i feltet fra skript). Filer over 5 MB gjennom Tailscale Serve. Kryptert PDF. Eldre Office og HEIC utover enhetsprøvene. |
-| 14.12.2026 | 3.98.3 | E17, gjennom Tailscale-adressen: `POST` og `DELETE` med fremmed `Origin`, med websiden på 8446 og med `null` ga 403. Egen `Origin` og ingen `Origin` slapp inn. WebSocket mot `/ide/`: 101 med egen, 403 med fremmed. Fra containeren: `POST` til `/intern/git-token` og `/mcp` med `Origin` fra 8501 ga 403, `/mcp` uten ga 200. Hodeløst vindu: flaten og samtalen lastet, og et kall fra flaten gikk. E18, med `ravnkodr` åpnet som Prosjekt: Feilsøker viste til «I Ravnkodr (Zoo Code)», kjørte `docker build --target tjener .` (kode 0) og sa nei til å bygge og starte. `bygg` kalt over MCP svarte nei med en gang. `test/sperre.sh`: 33 av 33. | E17: en ekte side i en nettleser som kaller fra en annen adresse (prøvd med `curl` og satt `Origin`), og en opplasting gjennom knappen etter endringen. E18: de andre agentene enn Feilsøker, og `docker build --target flate .` kjørt av en agent. |
+| 14.12.2026 | 3.98.3 | E17, gjennom Tailscale-adressen: `POST` og `DELETE` med fremmed `Origin`, med websiden på 8446 og med `null` ga 403. Egen `Origin` og ingen `Origin` slapp inn. WebSocket mot `/ide/`: 101 med egen, 403 med fremmed. Fra containeren: `POST` til `/intern/git-token` og `/mcp` med `Origin` fra 8501 ga 403, `/mcp` uten ga 200. Hodeløst vindu: flaten og samtalen lastet, og et kall fra flaten gikk. E18, med `blogeditor` åpnet som Prosjekt: Feilsøker viste til «I Blogeditor (Zoo Code)», kjørte `docker build --target tjener .` (kode 0) og sa nei til å bygge og starte. `bygg` kalt over MCP svarte nei med en gang. `test/sperre.sh`: 33 av 33. | E17: en ekte side i en nettleser som kaller fra en annen adresse (prøvd med `curl` og satt `Origin`), og en opplasting gjennom knappen etter endringen. E18: de andre agentene enn Feilsøker, og `docker build --target flate .` kjørt av en agent. |
