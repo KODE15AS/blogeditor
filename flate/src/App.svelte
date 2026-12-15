@@ -69,6 +69,44 @@
     localStorage.setItem(SKJULT, visSamtale ? 'nei' : 'ja')
   }
 
+  // --- Fokus ---
+  // Samtalen (code-server og Zoo Code) tar fokus når den er ferdig
+  // lastet, og når en agent er ferdig med et svar. Skribenten skriver i
+  // innlegget, og tastetrykkene skal ikke havne i samtalen. Fokus gis
+  // derfor tilbake når det ikke var skribenten som gikk til samtalen:
+  // pekeren er ikke over samtalen, eller skribenten skrev nettopp et
+  // annet sted. Tab inn i samtalen slipper gjennom.
+  let overSamtalen = false
+  let sisteTast = 0
+  let sisteTab = 0
+  let hadde: HTMLElement | null = null
+
+  onMount(() => {
+    const inn = (e: FocusEvent) => {
+      if (e.target instanceof HTMLElement && e.target !== ramme) hadde = e.target
+    }
+    const tast = (e: KeyboardEvent) => {
+      if (e.key === 'Tab') sisteTab = Date.now()
+      else sisteTast = Date.now()
+    }
+    const ut = () =>
+      setTimeout(() => {
+        if (!ramme || document.activeElement !== ramme || !hadde?.isConnected) return
+        const naa = Date.now()
+        if (naa - sisteTab < 500) return
+        if (overSamtalen && naa - sisteTast > 1000) return
+        hadde.focus({ preventScroll: true })
+      })
+    document.addEventListener('focusin', inn)
+    document.addEventListener('keydown', tast, true)
+    window.addEventListener('blur', ut)
+    return () => {
+      document.removeEventListener('focusin', inn)
+      document.removeEventListener('keydown', tast, true)
+      window.removeEventListener('blur', ut)
+    }
+  })
+
   // En beskjed som ikke er en feil, går bort av seg selv.
   $effect(() => {
     if (!beskjed) return
@@ -186,7 +224,9 @@
 
 <main bind:this={flate} class:drar>
   {#if visSamtale}
-    <section class="kol samtale" style="flex-grow: {samtalebredde}" data-test="samtalen">
+    <!-- Pekeren over samtalen: bare for fokusvakten over, ikke en handling. -->
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <section class="kol samtale" style="flex-grow: {samtalebredde}" onpointerenter={() => (overSamtalen = true)} onpointerleave={() => (overSamtalen = false)} data-test="samtalen">
       <Samtalelinje {t} {lasterOpp} ny={nySamtale} historikk={() => (aapen = aapen === 'samtaler' ? '' : 'samtaler')} {lastOpp} {velgAgent} />
       {#if t && !t.opper}
         <div class="info" data-test="uten-opper">Agentene svarer ikke ennå: nøkkelen til Opper er ikke levert fra Bitvordr. Editoren virker som vanlig.</div>

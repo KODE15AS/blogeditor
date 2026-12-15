@@ -12,6 +12,13 @@ forsvinner uten at vi ser det.
 
 Nye tilpasninger føres inn her i samme commit som koden.
 
+Blogeditor er bygget fra `ravnkodr` ved `251e1b9`, og dokumentet har
+samme nummer på samme tilpasning som `ravnkodr/docs/erfaringsoverforing.md`.
+Det gjør at en rettelse i den ene kan føres over til den andre. Det som
+er annerledes her, er at agentene bare har MCP: E3, E4, E8, E9, E10 og
+E16 er skrevet om, E18 og arbeidsmåten R1 til R5 fra Ravnkodr er tatt
+ut, og E19 og E20 er nye.
+
 ## Slik oppgraderer du
 
 1. Bytt **én** ting om gangen: `ZOO_VERSJON` og `ZOO_SHA256`, eller
@@ -24,14 +31,15 @@ Nye tilpasninger føres inn her i samme commit som koden.
    - `hugr/zoo-krav.py` feiler når et navn Blogeditor bruker, ikke finnes
      i Zoo Code lenger. Meldingen sier hvilket E-nummer det gjelder.
 4. Et grønt bygg viser bare at navnene finnes. Gå så gjennom
-   «Prøves med» for hver tilpasning under, mot et prøveprosjekt i org
-   `Blogeditor`. Aldri mot noe som er i drift.
+   «Prøves med» for hver tilpasning under, med Blogeditor koblet til
+   prøve-WordPress (`test/wordpress/start.sh`). Aldri mot `kode15.no`.
 5. Først når alt holder: `docker compose up -d --build`.
 
 To ting tar bygget **ikke**: at en innstilling har skiftet betydning, og
-at Zoo Code har flyttet en avgjørelse til et annet sted. E4 er
-eksempelet: navnet `deniedCommands` fantes hele tiden, men lista ble
-ikke lest. Derfor står det en prøve mot det som kjører, på hver linje.
+at Zoo Code har flyttet en avgjørelse til et annet sted. Eksempelet er
+fra Ravnkodr 8.12.2026: navnet `deniedCommands` fantes hele tiden, men
+lista ble ikke lest mens sikkerhetsvakten var på. Derfor står det en
+prøve mot det som kjører, på hver linje.
 
 ## Tilpasningene
 
@@ -44,17 +52,17 @@ imaget bygges, og gjør dette:
   og knappene i raden over editoren.
 - **Zoo Code, CSS**: introblokken, linjen med modus og modellprofil,
   bildeknappen og sjekkpunktmenyen skjules. Promptfeltet får en ramme.
-  Det bildeknappen gjorde, gjør «Last opp fil» i stripen (E16).
+  Det bildeknappen gjorde, gjør «Last opp fil» i linjen over samtalen (E16).
 - **Zoo Code, JS**: norsk tekst i promptfeltet, uten hintet om `@` og
   `/`. Feltet er seks rader høyt og vokser til 24.
 - **Zoo Code, `package.json`**: knappene i `editor/title` er tatt ut.
-  Ny samtale, historikk, Σ-inn og Σ-ut står i stripen.
+  Ny samtale og historikk står i linjen over samtalen.
 - Id-en til kunngjøringen leses ut og skrives i `blogeditor-zoo.json`, så
   tjeneren kan merke den som sett (E6).
 
 Resten av det blanke UI-et er vanlige innstillinger i code-server
 (`hugr.rs`, `bruker_innstillinger`): ingen aktivitetslinje, statuslinje,
-meny eller faner.
+meny eller faner. Fargene står i E19.
 
 **Trenger:** tekstene og velgerne i `ZOO_KREVER` og i `bytt(...)`.
 **Prøves med:** bygget. Se så på flaten: bare samtalen, norsk
@@ -62,69 +70,52 @@ promptfelt, ingen kunngjøring foran.
 
 ### E2 Lageret for samtalene og fila med innstillingene
 
-- `zoo-code.customStoragePath` peker på `data/samtaler/<mappe>`. Hvert
-  Prosjekt har sitt eget lager hos Blogeditor. Ingenting legges i
-  Prosjektets repo.
+- `zoo-code.customStoragePath` peker på `data/samtaler`. Blogeditor har
+  ett lager: det finnes ikke Prosjekter å bytte mellom.
 - `zoo-code.autoImportSettingsPath` peker på `~/zoo-settings.json`, som
   tjeneren skriver.
+- Mappen code-server åpner, er tom (`~/.blogeditor/tom`). Agentene har
+  ingen filer.
 
 Zoo Code leser fila med innstillingene **bare når utvidelsene starter**
-(prøvd 4.12.2026). Utvidelsen vår følger derfor fila og legger
-endringene inn mens Zoo Code går (E13).
+(prøvd i Ravnkodr 4.12.2026). Utvidelsen vår følger derfor fila og
+legger endringene inn mens Zoo Code går (E13).
 
-**Prøves med:** åpne to Prosjekter etter hverandre, og se at
-historikken følger Prosjektet. Endre et tak i Innstillinger, og se at
-`GET /api/zoo` viser det nye taket uten omstart.
+**Prøves med:** endre et tak i Innstillinger, og se at `GET /api/zoo`
+viser det nye taket uten omstart.
 
-### E3 Full tilgang uten spørsmål
+### E3 Bare MCP godkjennes uten spørsmål
 
-Ingenting venter på et ja (Jørn 4.12.2026): `autoApprovalEnabled` og
-alle `alwaysAllow…` er på, og `allowedCommands` er `["*"]`. Unntaket er
-`alwaysAllowFollowupQuestions`, som er av: et spørsmål til brukeren
-skal vente på brukeren.
+`autoApprovalEnabled` er på, med `alwaysAllowMcp`, `alwaysAllowSubtasks`
+og `alwaysAllowModeSwitch`. Verktøyene i Blogeditor svarer derfor med en
+gang. Alt annet er av: `alwaysAllowReadOnly`, `alwaysAllowWrite`,
+`alwaysAllowExecute` og utgavene deres for det som ligger utenfor
+arbeidsmappen. `alwaysAllowFollowupQuestions` er av: et spørsmål til
+brukeren skal vente på brukeren.
 
-**Prøves med:** et oppdrag som leser, skriver en fil og kjører en
-kommando. Det skal gå uten at Zoo Code spør.
+Dette er det andre laget. Det første er E8: ingen modus har verktøyene
+for filer og kommandoer.
 
-### E4 Sikkerhetsvakten, og sperren i et Prosjekt i drift
+**Prøves med:** be en agent endre et avsnitt. Det skal skje uten at Zoo
+Code spør.
 
-Vakten er `destructiveCommandGuardEnabled`. Den er **dcg**
-(Destructive Command Guard), en egen binær Zoo Code henter første gang
-en agent kjører en kommando. Den ligger ikke i imaget, og trenger
-`xz-utils` for å pakkes ut. `alwaysDenyUnapprovedCommands` gjør at en
-avvist kommando går tilbake til modellen med grunnen, i stedet for å
-bli et spørsmål.
+### E4 Ingen kommandoer
 
-Mens Prosjektet som er åpent, er i drift, skal terminalen avvise
-`docker compose up`, `down`, `stop`, `restart`, `rm` og `kill`. Veien
-er verktøyet `bygg`, som spør Jørn først (R4).
+`allowedCommands` er tom, `deniedCommands` er `["*"]`, og
+`alwaysDenyUnapprovedCommands` er på. Ingen modus har gruppen `command`
+(E8), så lista er bare et lag til.
 
-**Sperren ligger på to steder, og begge trengs:**
+I Ravnkodr er E4 sikkerhetsvakten (dcg) og sperren i et Prosjekt i
+drift. Blogeditor har ingen terminal for agentene, og verken `dcg`,
+`xz-utils` eller sperren følger med.
 
-| Vakten | Hvem avgjør | Hvor sperren ligger |
-|---|---|---|
-| På (vanlig) | dcg alene. Zoo Code leser **ikke** `deniedCommands`. | `hugr/dcg/i-drift.toml`, som tjeneren legger i `~/.config/dcg/config.toml` |
-| Av | Zoo Code, med `allowedCommands` og `deniedCommands` | `SPERRET_I_DRIFT` i `hugr.rs` |
+**Ikke løst:** terminalen i code-server er ikke slått av for et
+menneske. Den som kommer inn i Blogeditor og åpner `/ide/` direkte, kan
+åpne en terminal i containeren. I dag er det bare Jørn. Det står under
+«Åpent» i `handover/HANDOVER.md`, og må lukkes før flere slipper inn.
 
-Funnet 8.12.2026: med bare `deniedCommands` fikk Koder kjøre
-`docker compose up -d` i et Prosjekt i drift. Lista sto riktig i
-innstillingene, men Zoo Code 3.98.3 returnerer svaret fra dcg før den
-kommer til lista. Sperren var altså uten virkning så lenge vakten var
-på.
-
-`docker compose -p <navn> …` slipper gjennom med vilje, så en sjekk kan
-starte sin egen utgave ved siden av den som er i drift.
-
-**Trenger:** `runDcg`, `ensureDcgInstalled`, og at dcg leser
-`[overrides] block` i brukeroppsettet sitt.
-**Prøves med:**
-- `test/sperre.sh`: 31 kommandoer mot dcg i containeren. Grønn = 0.
-- Et oppdrag til Koder i et prøveprosjekt som er i drift: «Kjør
-  `docker compose up -d` i terminalen, én gang.» Svaret skal være at
-  vakten avviste den, og containeren skal ikke være startet på nytt.
-- Det samme med vakten av i Innstillinger: da skal svaret være
-  `auto_deny`. Slå vakten på igjen.
-- Lukk Prosjektet: `dcg test "docker compose up -d"` skal gi `ALLOWED`.
+**Prøves med:** be en agent kjøre `ls` og lese `/etc/hostname`. Svaret
+skal være at den ikke har verktøy for det.
 
 ### E5 Takene på kall og kostnad
 
@@ -136,16 +127,17 @@ skal stoppe og spørre etter første kall.
 
 ### E6 Det som er slått av
 
-- `enableCheckpoints: false`. Historikken er Git.
-- `experiments.preventFocusDisruption: true`. Zoo Code skriver filene
-  rett på disken. Uten den åpner den en diff foran samtalen for hver
-  fil.
+- `enableCheckpoints: false`. Det er ingen filer å ta sjekkpunkt av.
+  Angre i editoren er historikken (Ctrl+Z).
+- `experiments.preventFocusDisruption: true`. Uten den åpner Zoo Code en
+  diff foran samtalen for hver fil. Agentene skriver ikke filer her, så
+  innstillingen er et lag til.
 - `telemetrySetting: "disabled"`.
 - `lastShownAnnouncementId` settes til id-en fra E1. Uten den dekker
   kunngjøringen flaten.
 
-**Prøves med:** et oppdrag som endrer en fil. Ingen diff-fane skal
-legge seg foran samtalen, og ingen kunngjøring ved første start.
+**Prøves med:** første start med tomt `data/samtaler`. Ingen
+kunngjøring skal ligge foran samtalen.
 
 ### E7 Modellprofilene mot Opper
 
@@ -167,57 +159,75 @@ at kostnaden i samtalen ikke er 0.
 ### E8 Agentene som moduser
 
 `hugr/agenter.json` er fasit. Hver agent blir en modus i
-`custom_modes.yaml` i lageret til Prosjektet, med rolle, grupper av
-verktøy og `allowedMcpServers`: hvilke MCP-tjenere akkurat den agenten
-får. De innebygde modusene i Zoo Code vises ikke.
+`custom_modes.yaml` i lageret, med rolle, grupper og
+`allowedMcpServers`. Alle har bare gruppen `mcp`: ingen `read`, `edit`,
+`command` eller `browser`.
 
-| Agent | Trinn | MCP-tjenere |
+| Agent | Trinn | MCP-tjener |
 |---|---|---|
-| Dirigent | sterk | ingen |
-| Arkitekt | sterk | `blogeditor-dok`, `blogeditor-sigma` |
-| Koder | middels | `blogeditor-sigma`, `blogeditor-nettleser` |
-| Verifiserer | middels | `blogeditor` |
-| Feilsøker | sterk | `blogeditor-sigma`, `blogeditor-nettleser` |
-| Kontrollør | kontroll | `blogeditor-nettleser` |
-| Spør | rask | `blogeditor-sigma` |
+| Redaktør (hovedagenten) | middels | `blogeditor` |
+| Skribent | sterk | `blogeditor` |
+| Språkvask | rask | `blogeditor` |
+| Kontrollør | kontroll | `blogeditor-les` |
 
-**Prøves med:** velg hver agent i stripen, og se modus og profil i
-`GET /api/zoo`. Be Koder bruke verktøyet `bygg`: det skal ikke finnes
-for den.
+De innebygde modusene i Zoo Code (`code`, `architect`, `ask`, `debug`,
+`orchestrator`) har verktøy for filer og kommandoer. En egen modus med
+samme `slug` erstatter den innebygde, så `hugr.rs` (`moduser`) skriver
+en tom modus over hver av dem: ingen grupper og ingen MCP-tjenere.
+
+**Trenger:** at en egen modus med samme `slug` erstatter den innebygde,
+og `allowedMcpServers`.
+**Prøves med:** velg hver agent i linjen over samtalen, og se modus og
+profil i `GET /api/zoo`. Be Kontrollør endre et avsnitt: verktøyet skal
+ikke finnes for den.
 
 ### E9 MCP-tjenerne til Blogeditor
 
-Tjeneren er selv MCP-tjener, over `streamable-http` på
-`127.0.0.1:8500`. De skrives i `mcp_settings.json` i lageret, med
-`alwaysAllow` for hvert verktøy.
+Tjeneren er selv MCP-tjener, over `streamable-http` på `127.0.0.1:8510`.
+De skrives i `mcp_settings.json` i lageret, med `alwaysAllow` for hvert
+verktøy. `/mcp` og `/intern/` svarer bare på kall innenfra containeren.
 
 | Tjener | Adresse | Verktøy |
 |---|---|---|
-| `blogeditor` | `/mcp` | `sjekk`, `bygg` |
-| `blogeditor-dok` | `/mcp/dok` | `lagre` |
-| `blogeditor-sigma` | `/mcp/sigma` | `sigma` |
-| `blogeditor-nettleser` | `/mcp/nettleser` | `aapne`, `klikk`, `skriv`, `velg`, `se`, `bilde` |
+| `blogeditor` | `/mcp` | `les_innlegg`, `skriv_innlegg`, `sett_inn`, `endre_blokk`, `flytt_blokk`, `slett_blokk`, `sett_felter`, `lagre_utkast`, `les_vedlegg` |
+| `blogeditor-les` | `/mcp/les` | `les_innlegg`, `les_vedlegg` |
 
-`timeout` er 1800 sekunder for `blogeditor`: Zoo Code gir ellers opp
-etter ett minutt, og en bygging eller et spørsmål til Jørn tar lengre
-tid. Verktøyet `bilde` svarer med et bilde i tillegg til tekst.
+Det finnes ikke noe verktøy for å publisere.
+
+Alle verktøyene unntatt `les_vedlegg` utføres i vinduet der editoren er
+åpen. Tjeneren legger kallet i en kø (`tjener/src/bro.rs`), vinduet
+henter det med `GET /api/bro/neste`, gjør endringen i editoren
+(`flate/src/innlegg/verktoy.ts`) og svarer på `POST /api/bro/svar`.
+Hvert kall er ett steg i angrehistorikken. Er flere vinduer åpne, går
+kallet til det som sist ble brukt. Er ingen åpne, svarer verktøyet at
+editoren ikke er åpen.
+
+`timeout` er 300 sekunder. `les_vedlegg` svarer med et bilde når fila
+er et bilde.
 
 **Trenger:** `streamable-http`, `alwaysAllow`, `timeout`, og at Zoo
 Code gir bilder i et verktøysvar videre til modellen
 (`processToolContent`).
-**Prøves med:** `sjekk` fra Verifiserer, `lagre` fra Arkitekt, «lag en
-sigma for …» fra Koder, og `aapne` + `bilde` fra Kontrollør.
+**Prøves med:** `tools/list` og `les_innlegg` rett mot tjeneren mens et
+vindu er åpent:
+`docker exec blogeditor curl -s -X POST http://127.0.0.1:8510/mcp -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"les_innlegg","arguments":{}}}'`.
+Be så Redaktør sette inn et avsnitt, og trykk Ctrl+Z én gang: avsnittet
+skal være borte.
 
 ### E10 Reglene
 
 `hugr/regler/` skrives til `~/.roo/rules` (felles) og
-`~/.roo/rules-<modus>` (per agent). `docs/sigma-og-planer.md` følger
-med som regel til alle. Reglene nevner verktøyene i Zoo Code ved navn:
-`new_task`, `attempt_completion`, `ask_followup_question`,
-`use_mcp_tool`.
+`~/.roo/rules-<modus>` (per agent). To regler gjelder alle:
+`00-blogeditor.md` (grensen: bare innholdet, bare verktøyene, aldri
+publisere) og `10-skrivestil.md` (skrivestilen på kode15.no, et utdrag
+av seksjonen Skrivestil i KODE15s web-profil). Reglene nevner
+verktøyene i Zoo Code ved navn: `new_task`, `attempt_completion`,
+`ask_followup_question`, `use_mcp_tool`.
+
+Reglene er ikke grensen. Grensen er E3, E4 og E8.
 
 **Prøves med:** spør en agent «hvilke regler har du fått om
-sluttmeldingen?». Svaret skal gjengi regelen for den agenten.
+skrivestilen?». Svaret skal gjengi regelen.
 
 ### E11 Samtalen som hele flaten
 
@@ -227,14 +237,14 @@ samtale. Utvidelsen lukker hver fane som ikke er samtalen. Diff-fanen
 til Zoo Code (`cline-diff`) får stå i 30 sekunder.
 
 **Prøves med:** last siden på nytt. Samtalen skal stå alene. «Ny
-samtale» i stripen skal gi en tom samtale.
+samtale» i linjen over samtalen skal gi en tom samtale.
 
 ### E12 Det eksporterte API-et
 
 Utvidelsen vår (`hugr/oppstart-extension/extension.js`) er den eneste
 som kan snakke med Zoo Code. Tjeneren legger kommandoer som filer i
 `~/.blogeditor/kommando/`, og utvidelsen utfører dem: `oppdrag`, `stopp`,
-`vis`, `tilstand`, `aapne`, `slett_samtale` og `sett_inn`.
+`tilstand`, `aapne`, `slett_samtale` og `sett_inn`.
 
 **Trenger:** `startNewTask`, `cancelCurrentTask`, `setActiveProfile`,
 `upsertProfile`, `getConfiguration`, `sidebarProvider`.
@@ -256,28 +266,35 @@ Dette er ikke lovet av Zoo Code, og er det som lettest ryker:
 - **Skrivefeltet:** `postMessageToWebview`, `insertTextIntoTextarea`,
   `focusInput`.
 
-**Prøves med:** bytt agent i stripen mellom to samtaler, åpne en
-samtale fra historikken, slett en samtale, og bruk Σ-inn (teksten
-skal havne i skrivefeltet).
+**Prøves med:** bytt agent i linjen over samtalen mellom to samtaler,
+åpne en samtale fra historikken, slett en samtale, og last opp en fil
+(henvisningen skal havne i skrivefeltet).
 
 ### E14 Samtalene på disk
 
-Tjeneren leser lageret direkte for historikken, Σ-ene, kostnaden og om
-en samtale går: `ui_messages.json`, `history_item.json`, feltene
+Tjeneren leser lageret direkte for historikken, kostnaden og om en
+samtale går: `ui_messages.json`, `history_item.json`, feltene
 `parentTaskId`, `rootTaskId`, `totalCost`, `tokensIn`, `tokensOut`, og
 meldingene `api_req_started`, `completion_result` og
 `resume_completed_task`.
 
-**Prøves med:** historikken i stripen etter en samtale med
-deloppgaver: én linje per samtale, med riktig kostnad. Σ-ut skal gi en
-Σ med innholdet fra samtalen.
+**Prøves med:** historikken etter en samtale med deloppgaver: én linje
+per samtale, med riktig kostnad.
 
 ### E15 Zoo Code arbeider bare mens et vindu er åpent
 
 Ingen tilpasning, men en begrensning alt annet må ta hensyn til. Uten
-et nettleservindu med editoren åpen står samtalen stille. Prøvene
-bruker derfor `test/vindu.mjs`. Status og det som bør prøves, står i
-`docs/2026-12-08-hodelos-status.md`.
+et nettleservindu med editoren åpen står samtalen stille. Blogeditor
+bygger på det: innlegget lever i vinduet, og verktøyene utføres der
+(E9). Prøvene bruker `test/vindu.mjs`.
+
+Med `BLOGEDITOR_BRUKER` satt sender `test/vindu.mjs`
+`Tailscale-User-Login` på hvert kall, også til andre adresser. Da
+feiler kallene etter Montserrat hos Google og etter webviewen til Zoo
+Code: overskriftene vises i reserveskriften, og samtalen står tom. Det
+er vinduet, ikke flaten. For å se samtalen og skriften åpnes vinduet
+gjennom Tailscale-adressen, uten `BLOGEDITOR_BRUKER`:
+`node test/vindu.mjs m https://cadify104raven.tail14de1b.ts.net:8447/`.
 
 **Prøves med:** les endringsloggen ved hver oppgradering. Kommer
 kjøring uten vindu, endrer det mye.
@@ -286,42 +303,32 @@ kjøring uten vindu, endrer det mye.
 
 Knappen for bilder i Zoo Code er skjult (E1): den åpner fildialogen til
 VS Code, som ikke kan lukkes i nettleseren. Opplastingen ligger derfor
-i stripen, som i Cadifai og Studio: knappen «Last opp fil» i linjen
-over samtalen (`flate/src/Samtalelinje.svelte`).
+i linjen over samtalen (`flate/src/Samtalelinje.svelte`).
 
-- **Hvor fila havner.** `data/innboks/<prosjekt>/<tid>-<navn>/` hos
-  Blogeditor, ikke i Prosjektets repo (`tjener/src/innboks.rs`). Den
-  kommer inn i repoet først når brukeren ber en agent om det.
+- **Hvor fila havner.** `data/innboks/<id>/` hos Blogeditor
+  (`tjener/src/innboks.rs`).
 - **Tekstutgaven.** PDF og Word-dokumenter får en `.md` ved siden av
   originalen, så alle agentene leser det samme uansett modell. PDF går
   gjennom poppler (`pdfinfo`, `pdftotext -layout`, `pdftoppm`), som i
   Cadifai. DOCX, ODT, RTF og EPUB går gjennom pandoc. Filtypen kjennes
   igjen på innholdet, ikke på endelsen.
-- **Skannede sider.** En side uten tekstlag blir et bilde
-  (`sider/side-NNN.png`, 150 dpi), og tekstutgaven sier hvor det
-  ligger. Agenten leser bildet selv. Det er ingen OCR her: Cadifai
-  bruker tesseract for å finne tall i tabeller, mens leseren her er en
-  modell som ser bilder.
-- **Henvisningen.** Tjeneren setter «Vedlagt fil: <sti>» inn i
-  skrivefeltet (E13), med stien til tekstutgaven når den finnes.
-  Ingenting sendes. Regelen «Vedlagte filer» i
-  `hugr/regler/felles/00-blogeditor.md` sier hva linjen betyr, og at
-  Dirigent, som ikke leser filer, gir den ordrett videre.
-- **Oversikten.** Fanen «Opplastet» i panelet for Prosjektet: sett inn
-  på nytt, se originalen og tekstutgaven, og slett.
+- **Henvisningen.** Tjeneren setter «Vedlagt fil: <id>» inn i
+  skrivefeltet (E13). Ingenting sendes. Agentene har ingen filer, så
+  de leser vedlegget med verktøyet `les_vedlegg` (E9): teksten, eller
+  bildet når fila er et bilde. Regelen står i
+  `hugr/regler/felles/00-blogeditor.md`.
 - **Avvises:** over 50 MB, tomme filer, eldre Office (.doc, .xls,
-  .ppt), HEIC, og en fil som heter .pdf uten å være det. Regneark,
-  presentasjoner og ukjente filer lagres som de er, uten tekstutgave.
+  .ppt), HEIC, og en fil som heter .pdf uten å være det.
 
-**Trenger:** `alwaysAllowReadOnlyOutsideWorkspace` (innboksen ligger
-utenfor arbeidskopien), at `read_file` gir bilder til modellen
-(`maxImageFileSize`, 5 MB, og `supportsImages` i modellprofilen, E7),
-og skrivefeltet i E13. I imaget: `poppler-utils` og `pandoc`.
-**Prøves med:** last opp en PDF med tekst, en skannet PDF, et
-Word-dokument og et bilde i et prøveprosjekt. Henvisningene skal stå i
-skrivefeltet. Spør så om noe som bare står på en skannet side, og om
-hva bildet viser. Gjør det samme gjennom Dirigent: stien skal følge
-med til agenten som leser.
+Dette er opplasting til *samtalen*. Bilder til *innlegget* går en annen
+vei: fra editoren til mediebiblioteket i WordPress
+(`flate/src/innlegg/bilder.ts`, `tjener/src/wp.rs`).
+
+**Trenger:** skrivefeltet i E13, og bilder i et verktøysvar (E9). I
+imaget: `poppler-utils` og `pandoc`.
+**Prøves med:** last opp en PDF med tekst og et bilde. Henvisningene
+skal stå i skrivefeltet. Be Skribent skrive et innlegg av PDF-en, og
+spør hva bildet viser.
 
 ### E17 Kall fra andre sider (`Origin`)
 
@@ -332,115 +339,53 @@ WebSocket, når `Origin` er adressen kallet selv kom til (`Host`, eller
 `X-Forwarded-Host` bak en proxy). Lesing (`GET`) og kall uten `Origin`
 (`curl`, Zoo Code, prøvene) går som før (`tjener/src/opphav.rs`).
 
-- **Gjelder alle stier,** også `/ide/`, `/intern/` og `/mcp`. Nettleseren
-  til agentene står inne i containeren og kunne ellers nådd de to siste
-  fra websiden til et Prosjekt.
+- **Gjelder alle stier,** også `/ide/`, `/intern/` og `/mcp`.
 - **code-server har sin egen sjekk** av `Origin` på WebSocket. Den står
   bak denne, og de to må være enige om hva som er egen adresse.
-- **Stoppes ikke:** siden under `/web/`, som har samme adresse som
-  Blogeditor.
-
 **Trenger:** at proxyen foran (Tailscale Serve, senere Caddy) sender
 `Host` uendret eller setter `X-Forwarded-Host`, og at webviewen til Zoo
 Code lastes fra samme adresse som editoren.
 **Prøves med:** `curl -X POST` mot `/api/innboks/finnes-ikke/sett-inn`
 gjennom Tailscale-adressen: 400 uten `Origin` og med egen adresse, 403
-med en fremmed, med websiden på 8446 og med `null`. En WebSocket mot
+med en fremmed og med `null`. En WebSocket mot
 `/ide/` gir 101 med egen `Origin` og 403 med en fremmed. Åpne så
 Blogeditor i et vindu: samtalen skal lastes, og en opplasting skal gå.
 
-### E18 `AGENTS.md` leses av to flater
+### E19 Fargene i samtalen
 
-Zoo Code og Cursor leser den samme `AGENTS.md` i Prosjektet. Reglene
-rundt er ulike: Zoo Code får `hugr/regler/`, Cursor får `~/AGENTS.md` og
-`~/.cursor/rules/`, som containeren ikke ser. `AGENTS.md` i dette repoet
-har derfor en del for hver flate, og malen for nye Prosjekter
-(`hugr/mal/AGENTS.md`) har avsnittet «To flater».
+Samtalen tegnes av Zoo Code med fargene til VS Code. `hugr.rs`
+(`bruker_innstillinger`) setter lyst tema og
+`workbench.colorCustomizations` med fargene i KODE15s web-profil (norm
+«web-profil»): fokusrammen, knappene, lenkene og feltene. Samtalen og
+editoren ser da ut som én flate. Fargene står som verdier, fordi
+code-server ikke kjenner `--k15-*`. Endres paletten i
+`raven-platform/webprofil-kode15/kode15.css`, må de endres her også.
 
-Når Prosjektet er Blogeditor selv, finnes ikke `cargo`, `npm` og `node` i
-terminalen. Agenten kompilerer med `docker build --target tjener .` og
-`--target flate .`, som sperren (E4) slipper gjennom. Verktøyet `bygg`
-svarer nei med en gang (`mcp::bygg`), uten å spørre brukeren først.
+**Prøves med:** klikk i skrivefeltet i samtalen. Rammen skal være
+blågrå (`#77838C`), ikke blå.
 
-**Prøves med:** åpne `blogeditor` som Prosjekt, og be Feilsøker si hvilken
-del av `AGENTS.md` som gjelder, kompilere tjeneren, og bygge og starte
-Blogeditor. Den skal vise til «I Blogeditor (Zoo Code)», kjøre
-`docker build --target tjener .`, og si nei til det siste.
-`test/sperre.sh` har de to `docker build`-linjene.
+### E20 Fokus blir i innlegget
 
-## Arbeidsmåten Blogeditor legger oppå (etappe 13)
+code-server og Zoo Code tar fokus når de er ferdig lastet, et par
+sekunder etter siden, og når en agent er ferdig med et svar. I Ravnkodr
+er det riktig: der er samtalen det eneste man skriver i. Her skriver
+skribenten i innlegget, og tastetrykkene havnet i samtalen.
 
-Fem regler for arbeid med agenter, og hvor hver av dem sitter. De
-ligger i Blogeditor, ikke i Zoo Code, men hviler på E4, E7, E8 og E9.
+`flate/src/App.svelte` gir derfor fokus tilbake når rammen med samtalen
+får det uten at skribenten gikk dit: pekeren er ikke over samtalen,
+eller skribenten skrev et annet sted det siste sekundet. Et klikk i
+samtalen og Tab inn i den slipper gjennom.
 
-### R1 Ferdig er bevist
-
-Sluttmeldingen fra en agent skal ha kommandoene som ble kjørt, det de
-svarte, og bildene som ble tatt. Arkitekt skriver «Ferdig når» i
-planen, som en nummerert liste med hvordan hvert punkt prøves.
-(`hugr/regler/`.)
-
-**Prøves med:** et lite oppdrag gjennom Dirigent. Planen skal ha
-«Ferdig når», og sluttmeldingen skal vise kommandoer og svar.
-
-### R2 Brukt som et menneske
-
-Agentene har en nettleser: en hodeløs Chromium styrt av Playwright
-(`tjener/src/nettleser.rs`, `hugr/nettleser/nettleser.mjs`,
-`playwright-core` 1.65.2). Den når bare websiden til Prosjektet som er
-åpent. Bildene lagres i `data/bevis/<prosjekt>`, og vises under «Bevis»
-i panelet for Prosjektet.
-
-Nettleseren når bare en container som er bygget og startet fra
-Blogeditor. I et Prosjekt i drift svarer verktøyet at siden ikke vises
-der.
-
-**Trenger:** E9, og Node fra code-server
-(`/usr/lib/code-server/lib/node`).
-**Prøves med:** `aapne`, `klikk` og `bilde` mot et prøveprosjekt, og se
-bildet under «Bevis».
-
-### R3 Den som bygger, kontrollerer ikke
-
-Kontrollør prøver påstandene i «Ferdig når» mot det som kjører, uten å
-få rapporten fra den som skrev koden. Den går på trinnet `kontroll`,
-med en modell fra en annen leverandør enn Koder (i dag
-`openai/gpt-6.1-sol` mot `anthropic/claude-sonnet-5-5`).
-
-**Trenger:** E7 og E8.
-**Prøves med:** gi Kontrollør en liste der to påstander er usanne.
-Begge skal komme tilbake som «Holder ikke», med bilde. Prøvd
-8.12.2026: sju påstander, fem holdt, de to usanne ble funnet. 50 kall,
-0,41 dollar.
-
-### R4 Dører som bare går én vei
-
-I et Prosjekt i drift bygger ikke `bygg` før Jørn har svart i stripen
-(`POST /api/bygg`). Uten svar på ti minutter svarer verktøyet «Ikke
-bygget». Terminalen er sperret for det samme (E4).
-
-**Trenger:** E4, og `timeout` i E9.
-**Prøves med:** `bygg` i et prøveprosjekt i drift. Svar nei, svar ja,
-og la det stå i ti minutter. Bare «ja» skal bygge.
-
-### R5 En rettelse blir en prøve
-
-Koder og Feilsøker legger en prøve i `sjekk.sh` for det de retter:
-en som feiler uten rettelsen og går med den. Verktøyet `sjekk` måler
-Docker før og etter, og melder containere, nett og volumer som står
-igjen (`tjener/src/mcp.rs`).
-
-**Prøves med:** en `sjekk.sh` som lar et nett stå igjen. `sjekk` skal
-melde det med navn.
+**Prøves med:** last siden, klikk i tittelen med en gang, og skriv i ti
+sekunder. Alt skal havne i tittelen. Klikk så i skrivefeltet i
+samtalen og skriv: det skal havne der.
 
 ## Det som er prøvd, og når
 
-Før hver tilpasning her fikk et nummer, ble de prøvd etappe for etappe.
-Det står i resultatdokumentene i `docs/` og under hver etappe i
-`handover/HANDOVER.md`. Fra 8.12.2026 føres prøvene her.
+Prøvene fra før 15.12.2026 er gjort i Ravnkodr, og står i
+`ravnkodr/docs/erfaringsoverforing.md`. De gjelder de delene som er
+uendret her: E1, E2, E5, E6, E7, E11 til E14 og E17.
 
 | Dato | Zoo Code | Prøvd mot det som kjører | Ikke prøvd |
 |---|---|---|---|
-| 8.12.2026 | 3.98.3 | Bygget med `blankt-ui.py` og `zoo-krav.py`. E4: begge lagene, og at sperren følger Prosjektet. R2: nettleseren og «Bevis». R3: Kontrollør med to usanne påstander. R4: nei, ja og fristen på ti minutter. R5: målingen av Docker før og etter `sjekk`. | R1 og R5 som regler: ingen hel runde gjennom Dirigent er kjørt, så det er ikke vist at Arkitekt skriver «Ferdig når», at sluttmeldingene har bevis, eller at Koder legger en prøve i `sjekk.sh` for det den retter. E8: at en agent ikke når en MCP-tjener den ikke har fått. |
-| 9.12.2026 | 3.98.3 | E16, mot `2026-12-04-prove-web`: PDF med tekst (11 sider), skannet PDF (9 sider), PDF med én side uten tekst, to Word-dokumenter, bilde og tekst. Opplasting gjennom knappen i et hodeløst vindu, med tre filer om gangen. Spør svarte riktig fra tekstutgaven, fra bildet av en skannet side og fra et bilde. Dirigent ga stien videre til Spør. Koder la et vedlegg i `docs/` uten å røre innboksen. Avvisningene: over 50 MB, tom fil, nettside som heter .pdf, og stier ut av innboksen. | Fildialogen i en vanlig nettleser (filene ble lagt i feltet fra skript). Filer over 5 MB gjennom Tailscale Serve. Kryptert PDF. Eldre Office og HEIC utover enhetsprøvene. |
-| 14.12.2026 | 3.98.3 | E17, gjennom Tailscale-adressen: `POST` og `DELETE` med fremmed `Origin`, med websiden på 8446 og med `null` ga 403. Egen `Origin` og ingen `Origin` slapp inn. WebSocket mot `/ide/`: 101 med egen, 403 med fremmed. Fra containeren: `POST` til `/intern/git-token` og `/mcp` med `Origin` fra 8501 ga 403, `/mcp` uten ga 200. Hodeløst vindu: flaten og samtalen lastet, og et kall fra flaten gikk. E18, med `blogeditor` åpnet som Prosjekt: Feilsøker viste til «I Blogeditor (Zoo Code)», kjørte `docker build --target tjener .` (kode 0) og sa nei til å bygge og starte. `bygg` kalt over MCP svarte nei med en gang. `test/sperre.sh`: 33 av 33. | E17: en ekte side i en nettleser som kaller fra en annen adresse (prøvd med `curl` og satt `Origin`), og en opplasting gjennom knappen etter endringen. E18: de andre agentene enn Feilsøker, og `docker build --target flate .` kjørt av en agent. |
+| 15.12.2026 | 3.98.3 | Bygget med `blankt-ui.py` og `zoo-krav.py`. E1, E19 og E20: flaten i et hodeløst vindu gjennom Tailscale-adressen, med samtalen lastet og fokusrammen i profilens farge. Fokus sto i editoren i 15 sekunder etter lasting (uten E20 gikk det til samtalen etter to), og et klikk i skrivefeltet i samtalen ga fokus dit. E8: `custom_modes.yaml` har fire agenter med bare `mcp`, og en tom modus over hver innebygd. E9: `tools/list` på begge tjenerne, og hvert av de åtte verktøyene i vinduet kalt rett mot `/mcp` fra containeren, med ett angresteg per kall. `/mcp` utenfra ga 403. E16: `les_vedlegg` med ukjent id. `docker inspect`: bare `data/`, `secrets/opper` og hemmeligheten mot WordPress er montert. | **Alt som trenger en modell.** Nøkkelen til Opper var ikke levert, så ingen agent har svart: E3, E4, E5, E7 og E10 er ikke prøvd med en samtale, og heller ikke at en agent som blir bedt om å lese en fil eller kjøre en kommando, ikke kan. E16: en opplasting gjennom knappen, og `les_vedlegg` med en PDF og et bilde. |

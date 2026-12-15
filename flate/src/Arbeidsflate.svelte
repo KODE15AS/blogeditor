@@ -129,9 +129,8 @@
     try {
       const id = lager.felter.wpId
       if (id !== null) await tilPapirkurven(id)
-      await lager.forkast(lager.felter.nokkel).catch(() => null)
-      lager.nytt()
-      meld('Innlegget ligger i papirkurven i WordPress.')
+      await lager.kastet()
+      meld(id !== null ? 'Innlegget ligger i papirkurven i WordPress.' : 'Innlegget er forkastet.')
     } catch (e) {
       meld((e as Error).message, true)
     }

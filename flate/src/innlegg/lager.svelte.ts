@@ -271,6 +271,17 @@ class Lager {
     }
   }
 
+  /**
+   * Innlegget er flyttet til papirkurven, eller forkastet før det kom til
+   * WordPress: arbeidskopien slettes, og editoren står med et nytt
+   * innlegg. Editoren slippes først, så kopien ikke skrives på nytt.
+   */
+  async kastet() {
+    const nokkel = this.felter.nokkel
+    this.bytt(tomme(), tilDokument('', []), false)
+    await kall('DELETE', `/api/arbeidskopier/${nokkel}`).catch(() => null)
+  }
+
   async kopier(): Promise<KopiIListe[]> {
     return kall<KopiIListe[]>('GET', '/api/arbeidskopier')
   }

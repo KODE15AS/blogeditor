@@ -24,6 +24,36 @@ blanke UI-et og utvidelsen som utfører det flaten ber om. Alt som er lagt
 rundt Zoo Code, står i `docs/erfaringsoverforing.md`, med hvordan hver
 tilpasning prøves. Les den før Zoo Code eller code-server oppgraderes.
 
+## Editoren
+
+Editoren ligger i `flate/src/innlegg/`. Innlegget er ett dokument i TipTap,
+og Tekstmodus og Bildemodus er to utseender på det samme dokumentet.
+
+| Fil | Hva |
+|---|---|
+| `tre.ts` | Blokktreet i WordPress-format: formatet for lagring og for agentene |
+| `markup.ts` | Leser og skriver WordPress-markup. Fasiten er `fasit-wp72.json`, skrevet av WordPress 7.2 selv |
+| `skjema.ts`, `adapter.ts` | Dokumentet i TipTap, og veien mellom det og treet |
+| `editor.ts` | Alt som endrer dokumentet: sett inn, flytt, slett, attributter |
+| `lager.svelte.ts` | Innlegget som er åpent: feltene, arbeidskopien og lagringen |
+| `Redigering.svelte` | Editoren med boblen, `/`-menyen og kortene i Bildemodus |
+| `Blokkpanel.svelte`, `Hode.svelte`, `Stilpanel.svelte` | Valgene for en blokk, feltene rundt innlegget, og stil per innlegg |
+| `bilder.ts`, `wp.ts` | Bilder inn i innlegget, og kallene til WordPress |
+| `verktoy.ts` | Utfører verktøyene til agentene i vinduet, ett angresteg per kall |
+| `innhold.css` | Utseendet på innlegget. All stil går gjennom `--editor-*` |
+
+Tre regler som er lette å bryte:
+
+- **Markupen må være den WordPress selv skriver.** En blokk som avviker,
+  gir «uventet eller ugyldig innhold» i wp-admin. Endres serialisereren,
+  hentes fasiten på nytt fra blokkeditoren (`wp.blocks.serialize`), og
+  resultatet prøves med `wp.blocks.parse` der.
+- **Én angrehistorikk.** Alt som endrer innlegget, går gjennom
+  transaksjoner i editoren. Det som ikke skal kunne angres (adressen til
+  et bilde som er ferdig lastet opp), settes med `addToHistory: false`.
+- **Editoren venter aldri på tjeneren.** Lagring og opplasting går i
+  bakgrunnen. Det er grunnen til at den er rask.
+
 ## Grensen for agentene i Blogeditor
 
 Dette er den viktigste regelen i repoet, og den håndheves av hva
@@ -46,14 +76,27 @@ modus en annen gruppe enn `mcp`.
 
 Innleggene og bildene eies av WordPress (`wordpress-kode15-no`). Blogeditor
 når den bare gjennom REST-API-et over Øst-Vest (norm «rutr»), aldri
-databasen.
+databasen. Nettleseren kaller `/api/wp/…` hos tjeneren, som slipper
+gjennom bare stiene editoren trenger (`tjener/src/wp.rs`, `tillatt`) og
+legger på hemmeligheten og e-posten til den som er logget inn. WordPress
+kjenner dem igjen med mu-pluginen `wordpress/blogeditor-bro.php`.
+
+I dag er Blogeditor koblet til prøve-WordPress
+(`test/wordpress/start.sh`), ikke til `kode15.no`. Skriv aldri til
+`kode15.no` i en prøve.
 
 ## Flaten
 
 Flaten følger KODE15s web-profil (norm «web-profil»,
 `raven-platform/webprofil-kode15/`): bare `--k15-*`, Montserrat i
 overskrifter, pilleknapper, logoen til kode15.app. Tekstene i flaten følger
-skrivestilen i profilen: imperativ og kort.
+skrivestilen i profilen: imperativ og kort. Unntaket er innlegget i
+editoren (`innhold.css`): det skal se ut som temaet på `kode15.no`, ikke
+som profilen. Samtalen fra Zoo Code får profilens farger gjennom
+`workbench.colorCustomizations` (`tjener/src/hugr.rs`).
+
+Det som brukes mye, ligger framme: boblen, `/`-menyen, linjen over et
+bilde. Det som brukes sjelden, ligger i panelet «Blokk» og i menyen `···`.
 
 ## Oppsett og adgang
 
@@ -72,6 +115,27 @@ Flaten nås på tailnettet: `https://cadify104raven.tail14de1b.ts.net:8447/`
 ## Prøver
 
 `cd tjener && cargo test` og `cd flate && npm run check && npm test`.
+
 `test/vindu.mjs` holder et hodeløst nettleservindu mot flaten, og
-`test/v.sh` styrer det. Prøver mot WordPress lager bare utkast, og sletter
-dem etterpå. Ingenting publiseres i en prøve.
+`test/v.sh` styrer det (klikk, tekst, taster, JavaScript og skjermbilde):
+
+```sh
+BLOGEDITOR_BRUKER=jorn.watvedt@gmail.com node test/vindu.mjs e http://127.0.0.1:8510/ 30 &
+test/v.sh e bilde        # /tmp/blogeditor-vindu/e.png
+touch /tmp/blogeditor-vindu/e.stopp
+```
+
+I det vinduet står samtalen tom og Montserrat mangler. Det er vinduet,
+ikke flaten (`docs/erfaringsoverforing.md`, E15). Samtalen prøves
+gjennom Tailscale-adressen, uten `BLOGEDITOR_BRUKER`.
+
+Verktøyene til agentene prøves uten modell, mens et vindu er åpent:
+
+```sh
+docker exec blogeditor curl -s -X POST http://127.0.0.1:8510/mcp \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"les_innlegg","arguments":{}}}'
+```
+
+Prøver går mot prøve-WordPress. Det en prøve lager, rydder den bort
+etterpå.

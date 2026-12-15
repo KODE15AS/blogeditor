@@ -7,7 +7,12 @@ prosjektdokumentasjonen.
 Grunnlaget er konseptet fra Jørn i
 [`docs/2026-12-15-konsept-dual-mode-editor.md`](../docs/2026-12-15-konsept-dual-mode-editor.md)
 og avklaringene i chat 0 den 15.12.2026, etter en grilling av konseptet.
-Ingenting er bygget ennå.
+
+**Tilstanden 15.12.2026:** etappe 0 til 6 er bygget i chat 0, og prøvd
+mot en egen prøve-WordPress (7.2) på raven. Tre ting gjenstår før
+Blogeditor er i bruk: nøkkelen til Opper (agentene har ikke svart
+ennå), koblingen til `kode15.no`, og innlogging gjennom Kontakter
+(etappe 7). De står under «Det som gjenstår» nederst.
 
 ## Hva blogeditor er
 
@@ -40,6 +45,11 @@ gjennom verktøyene editoren gir dem.
 | Tilgang | Kun Tailscale først, med innlogging via Kontakter. Åpent nett senere, etter peker til `sikkerhetssjef`. |
 | Publisering | Agentene lagrer bare utkast. Et menneske publiserer, med en knapp. |
 | Stil | Standarden hentes fra WordPress-temaet, som byrået eier. Innstillingene i blogeditor kan overstyre standarden, og overstyringen kan være ulik fra ett innlegg til det neste. |
+| Feltene rundt innlegget | Fremhevet bilde, kategori og utdrag (ingress). Resten etter beste praksis i WordPress. Forfatteren er den som er logget inn. |
+| Lister | Venter. `core/list` er ikke med i første utgave. |
+| Flaten | KODE15s web-profil (norm «web-profil»), med inspirasjon fra `kode15.no`. |
+| Retningen | Først og fremst et responsivt verktøy som er lett å lære. Det som brukes mye, ligger framme. Det som brukes sjelden, ligger i menyer. |
+| Bygging | Chat 0 bygget alt autonomt og tok avgjørelsene underveis («Avgjort under bygging» under). |
 
 Tre ting i konseptet er endret av dette: Editor.js er ikke lenger motoren
 for Bildemodus, «lagring til JSON/DB» er lagring uten database, og Settings
@@ -47,141 +57,204 @@ UI styrer ikke temaet på `kode15.no`.
 
 ## Slik henger det sammen
 
-Dette er forslaget fra chat 0. Det er ikke prøvd, og hver etappe retter det
-som ikke holder.
+Slik er det bygget. Avvikene fra forslaget i chat 0 står under «Avgjort
+under bygging».
 
-- **Flaten** er delt som i Ravnkodr: samtalen ⅓ til venstre og editoren ⅔
-  til høyre. Editoren er en del av `flate/` (Svelte 5 og TypeScript) og
-  erstatter websiden til Prosjektet. Blogeditors egne flater følger KODE15
-  web-profil. Tailwind brukes ikke (norm «stack»).
-- **Innlegget lever i nettleseren** mens det redigeres, som ett dokument i
-  TipTap. Tekstmodus og Bildemodus er to utseender på det samme dokumentet,
-  så markøren, markeringen og angrehistorikken overlever et bytte.
+- **Flaten** (`flate/`, Svelte 5 og TypeScript) har samtalen til venstre
+  og editoren til høyre. Den følger KODE15s web-profil: bare `--k15-*`,
+  Montserrat i overskrifter og knapper, pilleknapper, kort med 14 px
+  radius og logoen til kode15.app. Samtalen tegnes av Zoo Code, med de
+  samme fargene (`docs/erfaringsoverforing.md`, E19). Tailwind brukes
+  ikke.
+- **Innlegget lever i nettleseren** mens det redigeres, som ett dokument
+  i TipTap (`flate/src/innlegg/skjema.ts`: tittel og så blokker).
+  Tekstmodus og Bildemodus er samme dokument og samme editor. Byttet er
+  en CSS-klasse, så markøren, markeringen og angrehistorikken står.
 - **Blokktreet** i WordPress-format (`core/paragraph`, `core/heading`,
-  `core/image`, `core/gallery`, `core/quote`) er formatet for lagring og for
-  agentene. Én adapter går mellom dokumentet og treet, og én parser og én
-  serialiserer går mellom treet og WordPress-markup.
-- **Agentene når innlegget gjennom vinduet.** Tjeneren har en MCP-tjener,
-  `blogeditor`. Et verktøykall går over WebSocket til vinduet som er åpent,
-  som gjør endringen i editoren og svarer. Zoo Code arbeider uansett bare
-  mens et vindu er åpent, så innlegget trenger ikke en kopi på tjeneren.
-  Følgen er én bruker om gangen.
-- **Lagring** går fra nettleseren til tjeneren, som kaller WordPress over
-  Øst-Vest: `http://wordpress-kode15-no.rutr.kode15.app/wp-json/wp/v2/…`
-  (norm «rutr»). Nettleseren snakker aldri med WordPress selv.
-- **Nettet** er `rutr-blogeditor`, ett nett per drengr som norm «rutr» sier.
-- **Containeren** har ikke `docker.sock`, ikke `~/dev` og ingen nøkkel til
-  GitHub. Den har nøkkelen til Opper, og ingenting annet hemmelig.
+  `core/image`, `core/gallery`, `core/quote`) er formatet for lagring og
+  for agentene (`tre.ts`). `adapter.ts` går mellom dokumentet og treet,
+  og `markup.ts` leser og skriver WordPress-markup.
+- **Arbeidskopien.** Hver endring skrives etter 1,2 sekunder til
+  `data/innlegg/` hos tjeneren. Innlegget overlever at vinduet lukkes,
+  og en ny nettleser åpner det som ikke var lagret.
+- **Agentene når innlegget gjennom vinduet.** Tjeneren er MCP-tjeneren
+  `blogeditor` (`tjener/src/mcp.rs`). Et verktøykall legges i en kø
+  (`bro.rs`), vinduet henter det, gjør endringen i editoren
+  (`verktoy.ts`) og svarer. Er flere vinduer åpne, går kallet til det
+  som sist ble brukt.
+- **Lagring** går fra nettleseren til tjeneren (`/api/wp/…`), som kaller
+  REST-API-et til WordPress med hemmeligheten og e-posten til den som er
+  logget inn (`tjener/src/wp.rs`). Bare stiene editoren trenger, slipper
+  gjennom. Nettleseren snakker aldri med WordPress selv.
+- **Containeren** har ikke `docker.sock`, ikke `~/dev` og ingen nøkkel
+  til GitHub. Montert er `data/`, `secrets/opper` og hemmeligheten mot
+  WordPress, de to siste skrivebeskyttet.
+
+## Slik brukes editoren
+
+- **Skriv.** Tittelen øverst, så teksten. `/` på en tom linje gir
+  menyen: overskrift, underoverskrift, sitat, bilde, galleri. Marker
+  tekst for boblen: fet, kursiv, lenke, overskrift, sitat.
+- **Bilder.** Slipp et bilde i teksten, lim det inn, eller velg «Bilde»
+  i `/`-menyen. Bildet vises med en gang og lastes opp til WordPress i
+  bakgrunnen. «Fra biblioteket» i samme meny setter inn et bilde som
+  ligger i WordPress fra før.
+- **Bildemodus** («Bilde» i stripen) viser hver blokk som et kort. Dra i
+  håndtaket for å flytte. Panelet til høyre har valgene for blokken som
+  er valgt: alt-tekst, plassering, bredde, format, beskjæring, og
+  kolonner for galleri.
+- **Feltene rundt innlegget** står over tittelen: fremhevet bilde,
+  kategori (med «+ Ny») og utdrag.
+- **Angre** er Ctrl+Z og Ctrl+Y, eller pilene i stripen, likt i begge
+  modusene. Det en agent gjør, er ett steg.
+- **Lagre** er «Lagre utkast» (Ctrl+S). «Publiser» spør først. Et
+  publisert innlegg får «Oppdater».
+- **«Innlegg»** i stripen åpner lista: det som ikke er lagret ennå, og
+  alt i WordPress.
+- **Menyen `···`:** nytt innlegg, stil for innlegget, gjør om til
+  utkast, forkast endringene, papirkurven, og agentene og modellene.
+
+## Avgjort under bygging
+
+Jørn ga chat 0 fullmakt til å avgjøre underveis. Dette er avgjørelsene,
+så de kan gjøres om:
+
+| Emne | Avgjørelse | Hvorfor |
+|---|---|---|
+| Edra | Ikke brukt. Editoren er TipTap 3 direkte, med egne menyer i Svelte. | Edra er en ferdig editor med eget utseende og eget skjema. To visninger av ett dokument og WordPress-blokkene krevde eget skjema uansett, og egne menyer følger web-profilen. |
+| Kortene i Bildemodus | Samme editor med en annen CSS. Editor.js ble ikke nødvendig. | Prøven holdt: dra et kort, beskjær, og bilde til venstre med tekst rundt. |
+| Broen til vinduet | Lang spørring (`/api/bro/neste`), ikke WebSocket. | Enklere gjennom Tailscale Serve og senere rutr, og like rask: kallet ligger og venter på tjeneren. |
+| Blogeditor mot WordPress | Mu-pluginen `wordpress/blogeditor-bro.php` med en delt hemmelighet og e-posten til den innloggede. | WordPress kjenner ikke `X-Rutr-Drengr`. Hemmeligheten gir ingen rettigheter alene: kallet gjelder som WordPress-brukeren med samme e-post. Dette er en ny intern hemmelighet (norm «kontoer»), bestilt hos Bitvordr. |
+| Forfatteren | WordPress-brukeren med samme e-post som den som er logget inn. Finnes ingen, svarer WordPress 403, og flaten sier det. | Ingen kobling å vedlikeholde utenom e-posten. |
+| Prøver mot WordPress | En egen prøve-WordPress (`test/wordpress/start.sh`), samme versjon som `kode15.no` (7.2). | `kode15.no` er i drift. |
+| Beskjæring | Et nytt bilde i WordPress (`POST /media/{id}/edit`). Originalen står urørt. | Utsnittet følger da med til siden uten egen CSS, og kan gjøres om. |
+| Stil per innlegg | Skrives som WordPress' egne stilattributter på hvert avsnitt og hver overskrift. Fem valg: størrelse, linjehøyde, tekstfarge, farge og vekt på overskriftene. | Ingenting skyves inn i temaet, og innlegget ser likt ut uten Blogeditor. |
+| Σ | Tatt ut. | Blogeditor har ikke noe repo for innhold. |
+| Agentene | Redaktør (hovedagenten, middels), Skribent (sterk), Språkvask (rask) og Kontrollør (modell fra en annen leverandør, kan bare lese). | Rollene for innhold. Kontrollør har tjeneren `blogeditor-les`. |
+| Stikkord, adresse og publiseringstid | Ikke i flaten. Adressen lager WordPress av tittelen. | Jørn nevnte fremhevet bilde, kategori og utdrag som de viktige. |
 
 ## Etappene
 
 ### Etappe 0: kopien av Ravnkodr
 
-- [ ] Eksakt kopi av `ravnkodr` ved `251e1b9` i én commit, uten endringer.
-      Commit-meldingen navngir SHA-en.
-- [ ] Ut av kopien: `docker.sock`, `~/dev`, GitHub-appen og nøkkelen,
-      velgeren av Prosjekter, `bygg` og `sjekk`, malen for nye Prosjekter og
-      sperren i terminalen.
-- [ ] Navnet er `blogeditor` i kode, image, container og innstillinger.
-- [ ] Alle agentene har bare gruppen `mcp`. Arbeidsmappen til Zoo Code er
-      tom.
-- [ ] `shared/opper` er levert av Bitvordr til `secrets/` (Jørn).
-- [ ] Oppe på egen port bak Tailscale Serve, bare for Jørns
-      Tailscale-bruker, som Ravnkodr i dag. En samtale mot Opper virker.
-      Til høyre står en tom flate.
-- [ ] `docs/erfaringsoverforing.md` følger med og føres videre. Den er
-      veien for rettelser mellom Ravnkodr og blogeditor.
-- [ ] `README.md` med «Lenker» og `AGENTS.md` for blogeditor.
+- [x] Eksakt kopi av `ravnkodr` ved `251e1b9` i én commit, uten endringer
+      (`4e40953`).
+- [x] Ut av kopien: `docker.sock`, `~/dev`, GitHub-appen og nøkkelen,
+      velgeren av Prosjekter, `bygg` og `sjekk`, malen for nye Prosjekter,
+      sperren i terminalen, nettleseren til agentene og Σ (`33f6b9f`).
+- [x] Navnet er `blogeditor` i kode, image, container og innstillinger.
+- [x] Alle agentene har bare gruppen `mcp`, og de innebygde modusene i
+      Zoo Code er overstyrt med tomme. Arbeidsmappen til Zoo Code er tom.
+      Sett i `custom_modes.yaml` slik Zoo Code har den.
+- [ ] `shared/opper` er levert av Bitvordr til `secrets/opper/`. Peker
+      sendt: `bitvordr/handover/2026-12-15-peker-fra-blogeditor-opper-og-wordpress.md`.
+- [x] Oppe på port 8510 bak Tailscale Serve (`:8447`), bare for Jørns
+      Tailscale-bruker.
+- [ ] En samtale mot Opper virker. **Ikke prøvd:** nøkkelen mangler.
+      Flaten sier «Agentene svarer ikke ennå».
+- [x] `docs/erfaringsoverforing.md` er ført videre for Blogeditor.
+- [x] `README.md` med «Lenker» og `AGENTS.md`.
 
 Ferdig når: en agent som blir bedt om å lese en fil eller kjøre en
 kommando, ikke har verktøyet til det, og `docker inspect` viser at
 containeren verken har `docker.sock` eller `~/dev`.
+**Status:** `docker inspect` er sett. Prøven med en agent venter på
+nøkkelen.
 
 ### Etappe 1: blokktreet og WordPress-markup
 
-- [ ] Typene for treet: `id`, `name` og `attributes` for de fem blokkene,
-      med `align`, `sizeSlug` og media-`id` som i WordPress.
-- [ ] Parseren: `@wordpress/block-serialization-default-parser` gir
-      rammene. Det som ligger i HTML-en og ikke i kommentaren (`url`, `alt`,
-      `caption`, teksten i en overskrift), hentes ut per blokk.
-- [ ] Serialisereren skriver markup som WordPress godtar uten rettelser.
-- [ ] Et innlegg med en blokk treet ikke kjenner, åpnes ikke for
-      redigering. Det skal ikke finnes, men da ødelegges det heller ikke.
+- [x] Typene for treet (`tre.ts`): `id`, `name` og `attributes` for de
+      fem blokkene, med `align`, `sizeSlug` og media-`id` som i WordPress.
+- [x] Leseren (`markup.ts`): `@wordpress/block-serialization-default-parser`
+      gir rammene, og resten hentes ut av HTML-en per blokk.
+- [x] Serialisereren skriver markup som WordPress 7.2 godtar uten
+      rettelser. Fasiten (`fasit-wp72.json`) er skrevet av WordPress selv,
+      med `wp.blocks.serialize` i blokkeditoren.
+- [x] Et innlegg med en blokk treet ikke kjenner, åpnes ikke for
+      redigering. Flaten sier hvilke blokker det gjelder.
 
 Ferdig når: en samling innlegg går fra markup til tre og tilbake uten
-endring, og WordPress' egen validering (`@wordpress/blocks`, bare i
-testene) godtar hver blokk serialisereren lager. Prøvene skriver ikke til
-`kode15.no`.
+endring, og WordPress' egen validering godtar hver blokk.
+**Status:** levert. 87 prøver i `flate` (`npm test`). Valideringen er
+gjort i blokkeditoren i prøve-WordPress (`wp.blocks.parse`, alle
+`isValid`), ikke med pakken `@wordpress/blocks` i testene.
 
 ### Etappe 2: Tekstmodus
 
-- [ ] Sammenhengende skriving med boblemeny ved markering og
+- [x] Sammenhengende skriving med boblemeny ved markering og
       `/`-kommandoer. Bilder vises i teksten med en liten verktøylinje.
-- [ ] Adapteren mellom dokumentet og treet er tapsfri for de fem blokkene
+- [x] Adapteren mellom dokumentet og treet er tapsfri for de fem blokkene
       og for fet, kursiv og lenker.
-- [ ] **Angre og gjør om** (Ctrl+Z og Ctrl+Y) fra første utgave.
+- [x] Angre og gjør om (Ctrl+Z og Ctrl+Y).
 
-Ferdig når: et innlegg skrevet i Tekstmodus gir samme tre etter lagring og
-ny åpning, og hver endring kan angres.
+Ferdig når: et innlegg skrevet i Tekstmodus gir samme tre etter lagring
+og ny åpning, og hver endring kan angres. **Status:** levert, prøvd i et
+hodeløst vindu.
 
 ### Etappe 3: Bildemodus
 
-- [ ] **Prøven først, en halv dag:** dra et kort til en ny plass, beskjær
-      et bilde, og legg et bilde til venstre med tekst rundt. Holder det
-      ikke, avgjør Jørn om Editor.js skal brukes for Bildemodus.
-- [ ] Adskilte kort med dra-og-slipp.
-- [ ] Bildestørrelse, beskjæring, justering mot tekst og bildetekst.
-- [ ] Galleri.
-- [ ] Bytte mellom modusene uten sidelasting. Markøren står der den sto.
-- [ ] Én angrehistorikk for begge modusene.
+- [x] Prøven først: dra et kort, beskjær et bilde, og bilde til venstre
+      med tekst rundt. Den holdt, så Editor.js er ikke brukt.
+- [x] Adskilte kort med dra-og-slipp.
+- [x] Bildestørrelse, beskjæring, justering mot tekst og bildetekst.
+- [x] Galleri, med kolonner, beskjæring til like ruter og bildetekster.
+- [x] Bytte mellom modusene uten sidelasting. Markøren står der den sto.
+- [x] Én angrehistorikk for begge modusene.
 
 Ferdig når: en endring gjort i Bildemodus kan angres i Tekstmodus, og
-omvendt.
+omvendt. **Status:** levert, prøvd i et hodeløst vindu.
 
 ### Etappe 4: WordPress
 
-- [ ] Øst-Vest-ruten til `wordpress-kode15-no` er bestilt og virker (se
-      «Hos andre drenger»).
-- [ ] Liste over innleggene, åpne, og lagre som utkast.
-- [ ] Bilder lastes opp til `/wp-json/wp/v2/media`. `id` og adressene for
-      størrelsene settes i bildeblokken.
-- [ ] Knappen «Publiser», bare for mennesker, med spørsmålet «Er du
-      sikker?».
-- [ ] Innlegget åpnes i blokkeditoren i wp-admin uten meldingen om uventet
-      eller ugyldig innhold.
+- [ ] Øst-Vest-ruten til `wordpress-kode15-no` er bestilt og virker.
+      Pekere er sendt (se «Hos andre drenger»). Ingenting er koblet.
+- [x] Liste over innleggene, åpne, og lagre som utkast.
+- [x] Bilder lastes opp til `/wp-json/wp/v2/media`. `id` og adressene
+      settes i bildeblokken.
+- [x] Knappen «Publiser», bare for mennesker, med bekreftelse.
+- [x] Innlegget er gyldig i blokkeditoren i wp-admin.
+- [x] Fremhevet bilde, kategori (også ny) og utdrag.
 
-Ferdig når: et innlegg med alle de fem blokkene er skrevet i blogeditor,
-lagret som utkast, publisert av Jørn og lest på `kode15.no`.
+Ferdig når: et innlegg med alle de fem blokkene er skrevet i
+blogeditor, lagret som utkast, publisert av Jørn og lest på `kode15.no`.
+**Status:** alt er gjort mot prøve-WordPress, der «Prøveinnlegg fra
+Blogeditor» ligger publisert. Ingenting er skrevet til `kode15.no`.
 
 ### Etappe 5: agentene
 
-- [ ] MCP-tjeneren `blogeditor` med verktøy for å lese innlegget, sette
-      inn, endre, flytte og slette en blokk, og lagre som utkast. Det finnes
-      ikke noe verktøy for å publisere.
-- [ ] En endring fra en agent er ett steg i angrehistorikken.
-- [ ] Roller for innhold i stedet for Koder, Verifiserer og Feilsøker.
-      Forslag: Redaktør (deler ut), Skribent, Språkvask og Kontrollør (på en
-      modell fra en annen leverandør).
-- [ ] Skrivestilen agentene følger, er gitt som regel.
-- [ ] «Last opp fil» fra Ravnkodr beholdes: et dokument i innboksen kan bli
-      et innlegg.
+- [x] MCP-tjeneren `blogeditor` med `les_innlegg`, `skriv_innlegg`,
+      `sett_inn`, `endre_blokk`, `flytt_blokk`, `slett_blokk`,
+      `sett_felter`, `lagre_utkast` og `les_vedlegg`. Det finnes ikke noe
+      verktøy for å publisere.
+- [x] En endring fra en agent er ett steg i angrehistorikken. Prøvd:
+      fire kall, fire Ctrl+Z, fire Ctrl+Y.
+- [x] Roller for innhold: Redaktør, Skribent, Språkvask og Kontrollør.
+- [x] Skrivestilen er gitt som regel (`hugr/regler/felles/10-skrivestil.md`).
+- [x] «Last opp fil» er beholdt. Agentene leser fila med `les_vedlegg`.
 
 Ferdig når: «skriv et innlegg av dette dokumentet» gir et utkast i
 editoren som brukeren kan angre, og tiden og kostnaden er målt.
+**Status:** verktøyene er prøvd ved å kalle MCP-tjeneren direkte. **Ingen
+agent har brukt dem:** nøkkelen til Opper mangler. Hele runden med en
+modell, og målingen av tid og kostnad, står igjen. Bilder kan agentene
+ikke sette inn eller flytte inn fra et vedlegg: de kan endre alt-tekst
+og bildetekst, og flytte og slette bildeblokker.
 
 ### Etappe 6: stil og innstillinger
 
-- [ ] Editoren viser innlegget med stilen fra WordPress-temaet. All stil i
-      editoren går gjennom `--editor-*` på roten, uten faste verdier i
-      komponentene.
-- [ ] Innstillingene endrer variablene mens man ser på, likt i begge
-      modusene.
-- [ ] En overstyring gjelder ett innlegg og følger innlegget til den
-      publiserte siden. Forslag: den skrives i markupen med WordPress' egne
-      stilattributter, så ingenting skyves inn i temaet.
+- [x] Editoren viser innlegget med stilen fra temaet på `kode15.no`
+      (Sydney, verdiene lest av siden 15.12.2026). All stil går gjennom
+      `--editor-*` på roten (`innhold.css`).
+- [x] «Stil for innlegget» endrer variablene mens man ser på, likt i
+      begge modusene.
+- [x] En overstyring gjelder ett innlegg og skrives i markupen med
+      WordPress' egne stilattributter.
 
 Ferdig når: to innlegg med ulik overstyring ser ut på `kode15.no` som de
 gjør i editoren, og et innlegg uten overstyring ser ut som temaet.
+**Status:** attributtene står i den publiserte siden i prøve-WordPress.
+**Ikke sammenlignet med `kode15.no`:** prøve-WordPress har et annet tema.
+Se «Åpent» om flytende skriftstørrelse.
 
 ### Etappe 7: innlogging og navn
 
@@ -195,54 +268,106 @@ gjør i editoren, og et innlegg uten overstyring ser ut som temaet.
 
 Ferdig når: en super admin kommer inn med innloggingen fra Kontakter, og
 en innlogget person uten rettigheten gjør det ikke.
+**Status:** ikke påbegynt. Den venter på Kontakter (peker sendt). I dag
+er adgangen Tailscale-brukeren: `BLOGEDITOR_BRUKERE` i `.env`.
+
+## Det som gjenstår
+
+I den rekkefølgen det låser opp mest:
+
+1. **Nøkkelen til Opper** (Jørn i Bitvordr, «Installer på Raven»). Da
+   svarer agentene. Prøv så etappe 0 og 5 med en modell: en agent som
+   blir bedt om å lese en fil, kan ikke, og «skriv et innlegg av dette
+   dokumentet» gir et utkast som kan angres. Mål tid og kostnad.
+2. **Koblingen til `kode15.no`:** hemmeligheten fra Bitvordr,
+   mu-pluginen og en WordPress-bruker med Jørns e-post hos
+   `wordpress-kode15-no`, og Øst-Vest-ruten hos `rutr-gateway`. Sett så
+   `WORDPRESS_BASE` og `WORDPRESS_NAVN` i `.env` som i `.env.example`, ta
+   bort `WORDPRESS_HEMMELIGHET`, og start på nytt.
+3. **Første innlegg på `kode15.no`**, publisert av Jørn, og
+   sammenligningen av stilen mot editoren (etappe 4 og 6).
+4. **Innlogging gjennom Kontakter** (etappe 7).
+5. **Terminalen i code-server** må være lukket for mennesker før andre
+   enn Jørn slipper inn (se «Åpent»).
 
 ## Hos andre drenger
 
-Ingen drengr endrer en annens fasit. Behovene meldes som pekere i
-eier-repoet når etappen starter. Bare pekeren til Kontakter er sendt.
+Ingen drengr endrer en annens fasit. Behovene er meldt som pekere i
+eier-repoet. Blogeditor har ikke endret noe hos de andre utenom pekerne.
 
-| Drengr | Hva blogeditor trenger | Etappe |
+| Drengr | Hva blogeditor trenger | Peker (15.12.2026) |
 |---|---|---|
-| `bitvordr` | `shared/opper` levert til `blogeditor/secrets/` (Jørn) | 0 |
-| `rutr-gateway` | Oppføring i drengregisteret og nettet `rutr-blogeditor`. Øst-Vest-rute hos `wordpress-kode15-no` for `/wp-json/*` med `brukes_av: [blogeditor]` | 4 |
-| `wordpress-kode15-no` | Over på eget nett `rutr-wordpress-kode15-no` (åpent punkt der fra før). En måte å kjenne igjen blogeditor på uten token | 4 |
-| `kontakter` | Rollen «Super admin» må kunne få rettigheter fra andre drenger. Peker sendt 15.12.2026: `kontakter/handover/2026-12-15-peker-fra-blogeditor-super-admin-rettigheter.md` | 7 |
-| `deploi-dns` | A-post `blogeditor.kode15.app` til Tailscale-adressen (ordre) | 7 |
-| `rutr-gateway` | Nord-Sør `blogeditor.kode15.app` i modus `tailscale`, med sertifikat over DNS-01 | 7 |
-| `sikkerhetssjef` | Peker før blogeditor åpnes på åpent nett | senere |
+| `bitvordr` | `shared/opper` levert til `secrets/opper/`. Ny hemmelighet `shared/blogeditor-wordpress` til `secrets/wordpress/` og til WordPress | `bitvordr/handover/2026-12-15-peker-fra-blogeditor-opper-og-wordpress.md` |
+| `wordpress-kode15-no` | Mu-pluginen `blogeditor-bro.php`, en WordPress-bruker per skribent, og eget nett `rutr-wordpress-kode15-no` | `wordpress-kode15-no/handover/2026-12-15-peker-fra-blogeditor-rest-over-ost-vest.md` |
+| `rutr-gateway` | Oppføring i drengregisteret, nettet `rutr-blogeditor`, Øst-Vest-rute for `/wp-json/*` med `brukes_av: [blogeditor]`. Senere Nord-Sør `blogeditor.kode15.app` i modus `tailscale` | `rutr-gateway/handover/2026-12-15-peker-fra-blogeditor-register-og-ost-vest.md` |
+| `kontakter` | Rollen «Super admin» må kunne få rettigheter fra andre drenger | `kontakter/handover/2026-12-15-peker-fra-blogeditor-super-admin-rettigheter.md` |
+| `deploi-dns` | A-post `blogeditor.kode15.app` til Tailscale-adressen (ordre). Ikke sendt: hører til etappe 7 | |
+| `sikkerhetssjef` | Peker før blogeditor åpnes på åpent nett. Ikke sendt | |
 
 ## Åpent
 
-Avgjøres av Jørn når etappen kommer:
+Avgjøres av Jørn:
 
-- **Lister** (`core/list`) står ikke i konseptet. Skal de med?
-- **Feltene rundt innlegget:** fremhevet bilde, kategori, stikkord, utdrag,
-  adresse og publiseringstid står ikke i konseptet.
-- **Forfatteren.** Hvem står som forfatter i WordPress, og hvordan kobles
-  en person i Kontakter til en bruker der?
-- **Blogeditor mot WordPress uten token.** WordPress kjenner ikke
-  `X-Rutr-Drengr`. Forslag: en liten mu-plugin i `wordpress-kode15-no` som
-  stoler på headeren fra rutr. Alternativet er et Application Password, som
-  er en ny intern hemmelighet (norm «kontoer»).
-- **Prøver mot WordPress.** `kode15.no` er i drift. Forslag: en egen
-  WordPress for prøvene, startet og fjernet av prøven.
-- **Beskjæring:** et nytt bilde i WordPress, eller bare et utsnitt i
-  visningen?
-- **Σ.** Ravnkodr skriver Σ-ene i Prosjektets repo. Blogeditor har ikke noe
-  repo for innhold. Forslag: Σ tas ut i første utgave.
-- **Hvor innleggene vises på `kode15.no`.** I dag finnes ett innlegg, «Hei,
-  verden!», og `blog_public=0`. Siden som lister innleggene, eier byrået.
+- **Lister** (`core/list`) venter. Agentene får beskjed om å skrive
+  punkter som avsnitt.
+- **Stikkord, adresse og publiseringstid** er ikke i flaten.
+- **Bilder fra agentene.** Skal en agent kunne sette inn et bilde fra
+  mediebiblioteket eller fra et vedlegg?
+- **Hvor innleggene vises på `kode15.no`.** `blog_public=0`, og siden
+  som lister innleggene, eier byrået.
+- **Norm «verktøy»** nevner ikke unntaket for blogeditor. Jørn avgjør
+  om normen skal endres i `raven-platform`.
+- **Prøve-WordPress** står oppe på raven (`:8448` på tailnettet).
+  `test/wordpress/start.sh fjern` tar den bort når `kode15.no` er koblet
+  til.
 
-Funnet under grillen, ikke løst:
+Kjent, ikke løst:
 
-- **Terminalen i code-server.** Brukerne er super admin i dag. Før flere
-  slipper inn, må det være vist at en bruker ikke kan åpne en terminal i
-  containeren eller lese nøkkelen til Opper.
+- **Terminalen i code-server.** Agentene har ingen terminal. Et
+  menneske som er logget inn og åpner `/ide/` direkte, kan åpne en. I
+  dag er det bare Jørn. Før flere slipper inn, må det være vist at en
+  bruker ikke kan åpne en terminal i containeren eller lese nøkkelen
+  til Opper.
+- **Flytende skriftstørrelse.** Prøve-WordPress gjør en overstyrt
+  størrelse på 20 px om til `clamp(14px, …, 20px)` i den publiserte
+  siden, fordi temaet der har flytende typografi. På en smal skjerm er
+  teksten da mindre enn i editoren. Om temaet på `kode15.no` gjør det
+  samme, er ikke sett.
+- **Én bruker om gangen.** Innlegget lever i vinduet. To personer i
+  samme innlegg samtidig overskriver hverandre: den som lagrer sist,
+  vinner. Det samme gjelder et innlegg som endres i wp-admin mens det er
+  åpent i Blogeditor.
+- **Mobil.** Flaten er laget for en bred skjerm. Smal skjerm er ikke
+  prøvd.
+- **Fart.** Editoren svarer uten å vente på tjeneren: lagring og
+  opplasting går i bakgrunnen. Farten på agentene er ikke målt, siden
+  ingen modell har svart. Modell og tenkenivå per rolle står i
+  `hugr/agenter.json`, og kan endres under «Agentene og modellene».
 - **Nettet.** Pekeren i `ravnkodr/handover/` fra 14.12.2026 sier at det
   ikke skal være eget nett per drengr. Norm «rutr» og `rutr-gateway` sier
   ett nett per drengr. Blogeditor følger normen.
-- **Norm «verktøy»** nevner ikke unntaket for blogeditor. Jørn avgjør om
-  normen skal endres i `raven-platform`.
-- **Fart.** README sier «hurtig generering». Ravnkodr har treg Dirigent
-  som åpent punkt. Modell og tenkenivå per rolle velges i etappe 5, med
-  måling.
+
+## Prøvd, og hvordan
+
+Alt under er gjort 15.12.2026 mot containeren som kjører, koblet til
+prøve-WordPress, i et hodeløst Chromium-vindu (`test/vindu.mjs`).
+
+- Skriving, `/`-menyen, boblen (fet, lenke), og angre og gjør om.
+- Bilde lastet opp fra en fil, byttet, beskåret til 1:1 (nytt bilde i
+  WordPress, 1000 × 1000), lagt til venstre med tekst rundt, og galleri.
+- Kort dratt til ny plass i Bildemodus, og angret i Tekstmodus.
+- Fremhevet bilde valgt fra mediebiblioteket, kategori og utdrag.
+- Bilde satt inn i teksten fra mediebiblioteket, og angret.
+- Fokus: editoren beholder det mens samtalen laster, og et klikk i
+  samtalen flytter det dit.
+- Lagret som utkast, publisert med bekreftelse, oppdatert, og flyttet
+  til papirkurven.
+- Stil for innlegget, og at attributtene står i den publiserte siden.
+- Hvert verktøy for agentene, kalt rett mot `/mcp` fra containeren.
+  `/mcp` og `/intern/` utenfra: 403.
+- Flaten gjennom Tailscale-adressen: Montserrat lastet, samtalen oppe.
+- `cargo test` (21), `npm test` (87) og `svelte-check` (0 feil).
+
+Ikke prøvd: alt som trenger en modell, en vanlig nettleser med en
+person ved tastaturet (fildialogen, dra med mus, lim inn bilde), store
+bilder gjennom Tailscale Serve, smal skjerm, og `kode15.no`.

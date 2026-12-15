@@ -117,7 +117,7 @@ async function utfor(k: Kall): Promise<string> {
         const utdrag = tekst(arg, 'utdrag')
         erstattAlt(editor, tittel === null ? null : tittel.trim(), nye)
         if (utdrag !== null) lager.sett({ utdrag: utdrag.trim() })
-        return `Innlegget er skrevet: ${nye.length} blokker. Brukeren ser det i editoren og kan angre.`
+        return `Innlegget er skrevet: ${nye.length === 1 ? 'én blokk' : `${nye.length} blokker`}. Brukeren ser det i editoren og kan angre.`
       }
       case 'sett_inn': {
         const etter = krev(arg, 'etter')

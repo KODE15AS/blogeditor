@@ -10,13 +10,16 @@
   import { NodeSelection } from '@tiptap/pm/state'
   import { onMount, tick } from 'svelte'
   import Ikon from '../Ikon.svelte'
-  import { byttBilde, leggTilIGalleri, rettMidlertidige, settInnBilder } from './bilder'
+  import { byttBilde, fraMedia, leggTilIGalleri, rettMidlertidige, settInnBilder } from './bilder'
+  import Bildevelger from './Bildevelger.svelte'
   import Blokkpanel from './Blokkpanel.svelte'
-  import { flyttTil, lagEditor, settAttributter, slett, toppblokker, valgtBilde, valgtBlokk } from './editor'
+  import { flyttTil, lagEditor, settAttributter, settInnHer, slett, toppblokker, valgtBilde, valgtBlokk } from './editor'
   import Hode from './Hode.svelte'
   import './innhold.css'
   import { lager } from './lager.svelte'
   import { stilattributt } from './stil'
+  import { nyId } from './tre'
+  import type { Media } from './wp'
 
   let {
     modus,
@@ -64,6 +67,15 @@
     if (!editor) return
     const feil = await settInnBilder(editor, filer, pos, somGalleri)
     if (feil.length) meld(feil.join(' '), true)
+  }
+
+  /** Bildevelgeren er åpen: et bilde fra mediebiblioteket settes inn der markøren står. */
+  let bibliotek = $state(false)
+
+  function settInnFraBibliotek(m: Media) {
+    bibliotek = false
+    if (!editor) return
+    settInnHer(editor, { type: 'bilde', attrs: { blokkId: nyId(), ...fraMedia(m) } })
   }
 
   function velgFiler(bruk: typeof filbruk) {
@@ -169,6 +181,7 @@
     { navn: 'Overskrift', om: 'Mellomtittel i teksten', ikon: 'H2', ord: 'h2 tittel heading', kjor: (e) => e.chain().focus().setNode('heading', { level: 2 }).run() },
     { navn: 'Underoverskrift', om: 'Mindre mellomtittel', ikon: 'H3', ord: 'h3 heading', kjor: (e) => e.chain().focus().setNode('heading', { level: 3 }).run() },
     { navn: 'Bilde', om: 'Last opp ett eller flere bilder', ikon: 'bilde', ord: 'foto image', kjor: () => velgFiler({ hva: 'bilde' }) },
+    { navn: 'Fra biblioteket', om: 'Et bilde som ligger i WordPress fra før', ikon: 'bilde', ord: 'bibliotek media bilde', kjor: () => (bibliotek = true) },
     { navn: 'Galleri', om: 'Flere bilder ved siden av hverandre', ikon: 'galleri', ord: 'bilder gallery', kjor: () => velgFiler({ hva: 'galleri' }) },
     { navn: 'Sitat', om: 'Uthevet sitat, med kilde', ikon: 'sitat', ord: 'quote blockquote', kjor: (e) => e.chain().focus().setBlockquote().run() },
   ]
@@ -408,6 +421,10 @@
     <Blokkpanel {editor} {velgFiler} />
   {/if}
 </div>
+
+{#if bibliotek}
+  <Bildevelger tittel="Sett inn et bilde fra biblioteket" velg={settInnFraBibliotek} lukk={() => (bibliotek = false)} />
+{/if}
 
 <input bind:this={filvelger} class="skjult" type="file" accept="image/jpeg,image/png,image/gif,image/webp,image/avif" onchange={filerValgt} tabindex="-1" aria-hidden="true" data-test="bildefiler" />
 
