@@ -35,6 +35,9 @@ pub struct Agent {
     pub grupper: Vec<Value>,
     pub gjor: String,
     pub rolle: String,
+    /// Agenten leser bare: den får MCP-tjeneren uten verktøyene som endrer.
+    #[serde(default)]
+    pub bare_lese: bool,
 }
 
 #[derive(Clone, Deserialize)]

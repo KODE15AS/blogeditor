@@ -14,7 +14,7 @@ import Italic from '@tiptap/extension-italic'
 import Link from '@tiptap/extension-link'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
-import { Plugin, PluginKey } from '@tiptap/pm/state'
+import { Plugin, PluginKey, type Transaction } from '@tiptap/pm/state'
 import { nyId } from './tre'
 
 /** Nodene som er blokker i treet, og som har en id. */
@@ -192,7 +192,7 @@ const Blokkattributter = Extension.create({
         appendTransaction(transaksjoner, _for, etter) {
           if (!transaksjoner.some((t) => t.docChanged)) return null
           const sett = new Set<string>()
-          let tr = null
+          let tr: Transaction | null = null
           etter.doc.descendants((node, pos) => {
             if (!BLOKKER.includes(node.type.name)) return node.type.name !== 'tittel'
             const id = node.attrs.blokkId as string | null

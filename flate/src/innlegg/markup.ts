@@ -32,19 +32,46 @@ function attributt(verdi: string): string {
   return verdi.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
-function stilForJustering(j: Tekstjustering | undefined) {
-  return j ? { typography: { textAlign: j } } : undefined
+/**
+ * Stilen som er overstyrt for innlegget, slik den skrives på blokkene
+ * med WordPress' egne stilattributter: avsnittene på toppnivå og
+ * overskriftene. Sitater, bildetekster og tittelen følger temaet.
+ */
+export type Stil = {
+  tekst?: { fontSize?: string; lineHeight?: string; color?: string }
+  overskrift?: { fontWeight?: string; color?: string }
 }
 
-function avsnitt(b: Avsnitt): string {
-  const klasse = b.attributes.textAlign ? ` class="has-text-align-${b.attributes.textAlign}"` : ''
-  return `${kommentar('paragraph', { style: stilForJustering(b.attributes.textAlign) })}\n<p${klasse}>${b.attributes.content}</p>\n<!-- /wp:paragraph -->`
+type Blokkstil = { fontSize?: string; lineHeight?: string; fontWeight?: string; color?: string }
+
+/** `style` i kommentaren. Rekkefølgen er den WordPress skriver. */
+function stilobjekt(j: Tekstjustering | undefined, s: Blokkstil | undefined) {
+  const typografi = { textAlign: j, fontSize: s?.fontSize, lineHeight: s?.lineHeight, fontWeight: s?.fontWeight }
+  const harTypografi = Object.values(typografi).some((v) => v !== undefined)
+  if (!harTypografi && !s?.color) return undefined
+  return { ...(harTypografi && { typography: typografi }), ...(s?.color && { color: { text: s.color } }) }
 }
 
-function overskrift(b: Overskrift): string {
+/** `style` på elementet, slik WordPress skriver det for det samme. */
+function stilattributt(s: Blokkstil | undefined): string {
+  const ut: string[] = []
+  if (s?.color) ut.push(`color:${s.color}`)
+  if (s?.fontSize) ut.push(`font-size:${s.fontSize}`)
+  if (s?.fontWeight) ut.push(`font-weight:${s.fontWeight}`)
+  if (s?.lineHeight) ut.push(`line-height:${s.lineHeight}`)
+  return ut.length ? ` style="${ut.join(';')}"` : ''
+}
+
+function avsnitt(b: Avsnitt, s?: Blokkstil): string {
+  const klasser = [b.attributes.textAlign && `has-text-align-${b.attributes.textAlign}`, s?.color && 'has-text-color'].filter(Boolean)
+  const klasse = klasser.length ? ` class="${klasser.join(' ')}"` : ''
+  return `${kommentar('paragraph', { style: stilobjekt(b.attributes.textAlign, s) })}\n<p${klasse}${stilattributt(s)}>${b.attributes.content}</p>\n<!-- /wp:paragraph -->`
+}
+
+function overskrift(b: Overskrift, s?: Blokkstil): string {
   const { level, textAlign, content } = b.attributes
-  const klasse = `wp-block-heading${textAlign ? ` has-text-align-${textAlign}` : ''}`
-  return `${kommentar('heading', { level: level === 2 ? undefined : level, style: stilForJustering(textAlign) })}\n<h${level} class="${klasse}">${content}</h${level}>\n<!-- /wp:heading -->`
+  const klasse = ['wp-block-heading', textAlign && `has-text-align-${textAlign}`, s?.color && 'has-text-color'].filter(Boolean).join(' ')
+  return `${kommentar('heading', { level: level === 2 ? undefined : level, style: stilobjekt(textAlign, s) })}\n<h${level} class="${klasse}"${stilattributt(s)}>${content}</h${level}>\n<!-- /wp:heading -->`
 }
 
 function bilde(b: Bilde): string {
@@ -88,15 +115,15 @@ function galleri(b: Galleri): string {
 
 function sitat(b: Sitat): string {
   const kilde = b.attributes.citation ? `<cite>${b.attributes.citation}</cite>` : ''
-  return `<!-- wp:quote -->\n<blockquote class="wp-block-quote">${b.innerBlocks.map(avsnitt).join('\n\n')}${kilde}</blockquote>\n<!-- /wp:quote -->`
+  return `<!-- wp:quote -->\n<blockquote class="wp-block-quote">${b.innerBlocks.map((a) => avsnitt(a)).join('\n\n')}${kilde}</blockquote>\n<!-- /wp:quote -->`
 }
 
-export function skrivBlokk(b: Blokk): string {
+export function skrivBlokk(b: Blokk, stil: Stil = {}): string {
   switch (b.name) {
     case 'core/paragraph':
-      return avsnitt(b)
+      return avsnitt(b, stil.tekst)
     case 'core/heading':
-      return overskrift(b)
+      return overskrift(b, stil.overskrift)
     case 'core/image':
       return bilde(b)
     case 'core/gallery':
@@ -106,9 +133,9 @@ export function skrivBlokk(b: Blokk): string {
   }
 }
 
-/** Markupen WordPress lagrer for disse blokkene. */
-export function skrivMarkup(blokker: Blokk[]): string {
-  return blokker.map(skrivBlokk).join('\n\n')
+/** Markupen WordPress lagrer for disse blokkene, med stilen som er overstyrt for innlegget. */
+export function skrivMarkup(blokker: Blokk[], stil: Stil = {}): string {
+  return blokker.map((b) => skrivBlokk(b, stil)).join('\n\n')
 }
 
 // --- Fra markup til treet ---
@@ -147,41 +174,63 @@ function bareAttributter(el: Element, hva: string, tillatt: string[]) {
   for (const a of Array.from(el.attributes)) if (!tillatt.includes(a.name)) throw new Ukjent(`${hva} har attributtet «${a.name}», som Blogeditor ikke kjenner`)
 }
 
-/** Tekstjusteringen: `style.typography.textAlign`, eller `align` og `textAlign` fra eldre WordPress. */
-function tekstjustering(attrs: Record<string, unknown>, hva: string): Tekstjustering | undefined {
+/** Stilen på hver blokk som er lest, så leseren kan se at den er lik for hele innlegget. */
+type Samler = { tekst: Blokkstil[]; overskrift: Blokkstil[] }
+
+/**
+ * Tekstjusteringen (`style.typography.textAlign`, eller `align` og
+ * `textAlign` fra eldre WordPress) og stilen på blokken.
+ */
+function lesStil(attrs: Record<string, unknown>, hva: string, typografi: (keyof Blokkstil)[]): { textAlign?: Tekstjustering; stil: Blokkstil } {
   let j = attrs.align ?? attrs.textAlign
+  const s: Blokkstil = {}
   const stil = attrs.style as Record<string, unknown> | undefined
   if (stil !== undefined) {
-    bare(`${hva} (style)`, stil, ['typography'])
-    const typografi = stil.typography as Record<string, unknown>
-    bare(`${hva} (typography)`, typografi, ['textAlign'])
-    j = typografi.textAlign
+    bare(`${hva} (style)`, stil, ['typography', 'color'])
+    const typ = (stil.typography ?? {}) as Record<string, unknown>
+    bare(`${hva} (typography)`, typ, ['textAlign', ...typografi])
+    if (typ.textAlign !== undefined) j = typ.textAlign
+    for (const n of typografi) if (typ[n] !== undefined) s[n] = String(typ[n])
+    const farge = (stil.color ?? {}) as Record<string, unknown>
+    bare(`${hva} (color)`, farge, ['text'])
+    if (farge.text !== undefined) s.color = String(farge.text)
   }
-  if (j === undefined) return undefined
-  if (!TEKSTJUSTERINGER.includes(j as Tekstjustering)) throw new Ukjent(`${hva} har justeringen «${String(j)}»`)
-  return j as Tekstjustering
+  if (j !== undefined && !TEKSTJUSTERINGER.includes(j as Tekstjustering)) throw new Ukjent(`${hva} har justeringen «${String(j)}»`)
+  return { textAlign: j as Tekstjustering | undefined, stil: s }
 }
 
-function lesAvsnitt(r: Raa): Avsnitt {
+/** Klassene og `style` på elementet skal være det WordPress skriver for attributtene. */
+function provElement(el: Element, hva: string, fast: string[], textAlign: Tekstjustering | undefined, s: Blokkstil) {
+  bareAttributter(el, hva, ['class', 'style'])
+  const ventet = [...fast, textAlign && `has-text-align-${textAlign}`, s.color && 'has-text-color']
+  for (const k of klasser(el)) if (!ventet.includes(k)) throw new Ukjent(`${hva} har klassen «${k}»`)
+  const har = (el.getAttribute('style') ?? '').split(';').map((d) => d.trim().replace(/\s*:\s*/, ':')).filter(Boolean).sort().join(';')
+  const skal = stilattributt(s).replace(/^ style="|"$/g, '').split(';').filter(Boolean).sort().join(';')
+  if (har !== skal) throw new Ukjent(`${hva} har en stil Blogeditor ikke kjenner`)
+}
+
+function lesAvsnitt(r: Raa, samler?: Samler): Avsnitt {
   const attrs = r.attrs ?? {}
   bare('Et avsnitt', attrs, ['align', 'style'])
   const el = element(r.innerHTML, 'Et avsnitt')
   if (el.tagName !== 'P') throw new Ukjent('Et avsnitt har en oppbygning Blogeditor ikke kjenner')
-  bareAttributter(el, 'Et avsnitt', ['class'])
-  const textAlign = tekstjustering(attrs, 'Et avsnitt')
-  for (const k of klasser(el)) if (k !== `has-text-align-${textAlign}`) throw new Ukjent(`Et avsnitt har klassen «${k}»`)
+  const { textAlign, stil } = lesStil(attrs, 'Et avsnitt', ['fontSize', 'lineHeight'])
+  // Avsnittene i et sitat følger temaet.
+  if (!samler && Object.keys(stil).length) throw new Ukjent('Et avsnitt i et sitat har en stil Blogeditor ikke kjenner')
+  provElement(el, 'Et avsnitt', [], textAlign, stil)
+  samler?.tekst.push(stil)
   return { id: nyId(), name: 'core/paragraph', attributes: { content: indre(r.innerHTML, 'p', 'Et avsnitt'), ...(textAlign && { textAlign }) } }
 }
 
-function lesOverskrift(r: Raa): Overskrift {
+function lesOverskrift(r: Raa, samler: Samler): Overskrift {
   const attrs = r.attrs ?? {}
   bare('En overskrift', attrs, ['level', 'textAlign', 'style'])
   const level = (attrs.level as number | undefined) ?? 2
   const el = element(r.innerHTML, 'En overskrift')
   if (![1, 2, 3, 4, 5, 6].includes(level) || el.tagName !== `H${level}`) throw new Ukjent('En overskrift har et nivå Blogeditor ikke kjenner')
-  bareAttributter(el, 'En overskrift', ['class'])
-  const textAlign = tekstjustering(attrs, 'En overskrift')
-  for (const k of klasser(el)) if (k !== 'wp-block-heading' && k !== `has-text-align-${textAlign}`) throw new Ukjent(`En overskrift har klassen «${k}»`)
+  const { textAlign, stil } = lesStil(attrs, 'En overskrift', ['fontWeight'])
+  provElement(el, 'En overskrift', ['wp-block-heading'], textAlign, stil)
+  samler.overskrift.push(stil)
   return { id: nyId(), name: 'core/heading', attributes: { content: indre(r.innerHTML, `h${level}`, 'En overskrift'), level, ...(textAlign && { textAlign }) } }
 }
 
@@ -276,29 +325,50 @@ const NAVN: Record<string, string> = {
   'core/code': 'en kodeblokk',
 }
 
-export type Lest = { blokker: Blokk[]; ukjent: [] } | { blokker: null; ukjent: string[] }
+export type Lest = { blokker: Blokk[]; ukjent: []; stil: Stil } | { blokker: null; ukjent: string[] }
+
+/** Stilen blokkene deler. Er den ulik fra blokk til blokk, kjenner Blogeditor den ikke. */
+function felles(stiler: Blokkstil[], hva: string): Blokkstil | undefined {
+  if (!stiler.length) return undefined
+  const nokkel = (s: Blokkstil) => JSON.stringify(Object.entries(s).sort())
+  if (stiler.some((s) => nokkel(s) !== nokkel(stiler[0]))) throw new Ukjent(`Innlegget har ${hva} med ulik stil, som Blogeditor ikke kjenner`)
+  return Object.keys(stiler[0]).length ? stiler[0] : undefined
+}
 
 /**
- * Treet for markupen i et innlegg. `ukjent` sier hva som hindrer
- * redigering, når noe gjør det.
+ * Treet for markupen i et innlegg, og stilen som er overstyrt for det.
+ * `ukjent` sier hva som hindrer redigering, når noe gjør det.
  */
 export function lesMarkup(markup: string): Lest {
   const blokker: Blokk[] = []
   const ukjent: string[] = []
-  for (const r of wpParse(markup) as Raa[]) {
+  const samler: Samler = { tekst: [], overskrift: [] }
+  const stil: Stil = {}
+  const prov = (arbeid: () => void) => {
     try {
-      if (r.blockName === null) {
-        if (r.innerHTML.trim()) throw new Ukjent('Innlegget har innhold som ikke er blokker (klassisk editor)')
-      } else if (r.blockName === 'core/paragraph') blokker.push(lesAvsnitt(r))
-      else if (r.blockName === 'core/heading') blokker.push(lesOverskrift(r))
-      else if (r.blockName === 'core/image') blokker.push(lesBilde(r))
-      else if (r.blockName === 'core/gallery') blokker.push(lesGalleri(r))
-      else if (r.blockName === 'core/quote') blokker.push(lesSitat(r))
-      else throw new Ukjent(`Innlegget har ${NAVN[r.blockName] ?? `blokken «${r.blockName}»`}, som Blogeditor ikke kjenner`)
+      arbeid()
     } catch (e) {
       if (!(e instanceof Ukjent)) throw e
       if (!ukjent.includes(e.message)) ukjent.push(e.message)
     }
   }
-  return ukjent.length ? { blokker: null, ukjent } : { blokker, ukjent: [] }
+  for (const r of wpParse(markup) as Raa[]) {
+    prov(() => {
+      if (r.blockName === null) {
+        if (r.innerHTML.trim()) throw new Ukjent('Innlegget har innhold som ikke er blokker (klassisk editor)')
+      } else if (r.blockName === 'core/paragraph') blokker.push(lesAvsnitt(r, samler))
+      else if (r.blockName === 'core/heading') blokker.push(lesOverskrift(r, samler))
+      else if (r.blockName === 'core/image') blokker.push(lesBilde(r))
+      else if (r.blockName === 'core/gallery') blokker.push(lesGalleri(r))
+      else if (r.blockName === 'core/quote') blokker.push(lesSitat(r))
+      else throw new Ukjent(`Innlegget har ${NAVN[r.blockName] ?? `blokken «${r.blockName}»`}, som Blogeditor ikke kjenner`)
+    })
+  }
+  prov(() => {
+    const tekst = felles(samler.tekst, 'avsnitt')
+    const overskrift = felles(samler.overskrift, 'overskrifter')
+    if (tekst) stil.tekst = tekst
+    if (overskrift) stil.overskrift = overskrift
+  })
+  return ukjent.length ? { blokker: null, ukjent } : { blokker, ukjent: [], stil }
 }

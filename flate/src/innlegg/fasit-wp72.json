@@ -1,359 +1,395 @@
 {
- "p": {
-  "markup": "<!-- wp:paragraph -->\n<p>Vanlig <strong>fet</strong> og <em>kursiv</em> og <a href=\"https://kode15.no/a?b=1&amp;c=2\">lenke</a><br>ny linje &lt;tag> &amp; «sitat»</p>\n<!-- /wp:paragraph -->",
-  "gyldig": true,
-  "attrs": {
-   "content": "Vanlig <strong>fet</strong> og <em>kursiv</em> og <a href=\"https://kode15.no/a?b=1&amp;c=2\">lenke</a><br>ny linje &lt;tag&gt; &amp; «sitat»",
-   "dropCap": false
-  }
- },
- "p_tom": {
-  "markup": "<!-- wp:paragraph -->\n<p></p>\n<!-- /wp:paragraph -->",
-  "gyldig": true,
-  "attrs": {
-   "content": "",
-   "dropCap": false
-  }
- },
- "p_center": {
-  "markup": "<!-- wp:paragraph {\"align\":\"center\"} -->\n<p>Midt</p>\n<!-- /wp:paragraph -->",
-  "gyldig": true,
-  "attrs": {
-   "content": "Midt",
-   "dropCap": false,
-   "align": "center"
-  }
- },
- "p_right": {
-  "markup": "<!-- wp:paragraph {\"align\":\"right\"} -->\n<p>Høyre</p>\n<!-- /wp:paragraph -->",
-  "gyldig": true,
-  "attrs": {
-   "content": "Høyre",
-   "dropCap": false,
-   "align": "right"
-  }
- },
- "p_style_center": {
-  "markup": "<!-- wp:paragraph {\"style\":{\"typography\":{\"textAlign\":\"center\"}}} -->\n<p class=\"has-text-align-center\">Midt</p>\n<!-- /wp:paragraph -->",
-  "gyldig": true,
-  "attrs": {
-   "content": "Midt",
-   "dropCap": false,
-   "style": {
-    "typography": {
-     "textAlign": "center"
+  "p": {
+    "markup": "<!-- wp:paragraph -->\n<p>Vanlig <strong>fet</strong> og <em>kursiv</em> og <a href=\"https://kode15.no/a?b=1&amp;c=2\">lenke</a><br>ny linje &lt;tag> &amp; «sitat»</p>\n<!-- /wp:paragraph -->",
+    "gyldig": true,
+    "attrs": {
+      "content": "Vanlig <strong>fet</strong> og <em>kursiv</em> og <a href=\"https://kode15.no/a?b=1&amp;c=2\">lenke</a><br>ny linje &lt;tag&gt; &amp; «sitat»",
+      "dropCap": false
     }
-   }
+  },
+  "p_tom": {
+    "markup": "<!-- wp:paragraph -->\n<p></p>\n<!-- /wp:paragraph -->",
+    "gyldig": true,
+    "attrs": {
+      "content": "",
+      "dropCap": false
+    }
+  },
+  "p_center": {
+    "markup": "<!-- wp:paragraph {\"align\":\"center\"} -->\n<p>Midt</p>\n<!-- /wp:paragraph -->",
+    "gyldig": true,
+    "attrs": {
+      "content": "Midt",
+      "dropCap": false,
+      "align": "center"
+    }
+  },
+  "p_right": {
+    "markup": "<!-- wp:paragraph {\"align\":\"right\"} -->\n<p>Høyre</p>\n<!-- /wp:paragraph -->",
+    "gyldig": true,
+    "attrs": {
+      "content": "Høyre",
+      "dropCap": false,
+      "align": "right"
+    }
+  },
+  "p_style_center": {
+    "markup": "<!-- wp:paragraph {\"style\":{\"typography\":{\"textAlign\":\"center\"}}} -->\n<p class=\"has-text-align-center\">Midt</p>\n<!-- /wp:paragraph -->",
+    "gyldig": true,
+    "attrs": {
+      "content": "Midt",
+      "dropCap": false,
+      "style": {
+        "typography": {
+          "textAlign": "center"
+        }
+      }
+    }
+  },
+  "h2": {
+    "markup": "<!-- wp:heading -->\n<h2 class=\"wp-block-heading\">Tittel <em>to</em></h2>\n<!-- /wp:heading -->",
+    "gyldig": true,
+    "attrs": {
+      "content": "Tittel <em>to</em>",
+      "level": 2
+    }
+  },
+  "h3": {
+    "markup": "<!-- wp:heading {\"level\":3} -->\n<h3 class=\"wp-block-heading\">Tittel tre</h3>\n<!-- /wp:heading -->",
+    "gyldig": true,
+    "attrs": {
+      "content": "Tittel tre",
+      "level": 3
+    }
+  },
+  "h4_center": {
+    "markup": "<!-- wp:heading {\"level\":4} -->\n<h4 class=\"wp-block-heading\">Tittel fire</h4>\n<!-- /wp:heading -->",
+    "gyldig": true,
+    "attrs": {
+      "content": "Tittel fire",
+      "level": 4
+    }
+  },
+  "img": {
+    "markup": "<!-- wp:image {\"id\":12,\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} -->\n<figure class=\"wp-block-image size-large\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-12\"/></figure>\n<!-- /wp:image -->",
+    "gyldig": true,
+    "attrs": {
+      "url": "https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg",
+      "alt": "Alt \"tekst\" & mer",
+      "caption": "",
+      "id": 12,
+      "sizeSlug": "large",
+      "linkDestination": "none",
+      "isDecorative": false
+    }
+  },
+  "img_caption": {
+    "markup": "<!-- wp:image {\"id\":12,\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} -->\n<figure class=\"wp-block-image size-large\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-12\"/><figcaption class=\"wp-element-caption\">Bildetekst med <strong>fet</strong></figcaption></figure>\n<!-- /wp:image -->",
+    "gyldig": true,
+    "attrs": {
+      "url": "https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg",
+      "alt": "Alt \"tekst\" & mer",
+      "caption": "Bildetekst med <strong>fet</strong>",
+      "id": 12,
+      "sizeSlug": "large",
+      "linkDestination": "none",
+      "isDecorative": false
+    }
+  },
+  "img_left": {
+    "markup": "<!-- wp:image {\"id\":12,\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"align\":\"left\"} -->\n<figure class=\"wp-block-image alignleft size-large\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-12\"/></figure>\n<!-- /wp:image -->",
+    "gyldig": true,
+    "attrs": {
+      "url": "https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg",
+      "alt": "Alt \"tekst\" & mer",
+      "caption": "",
+      "id": 12,
+      "sizeSlug": "large",
+      "linkDestination": "none",
+      "isDecorative": false,
+      "align": "left"
+    }
+  },
+  "img_center": {
+    "markup": "<!-- wp:image {\"id\":12,\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"align\":\"center\"} -->\n<figure class=\"wp-block-image aligncenter size-large\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-12\"/><figcaption class=\"wp-element-caption\">Midtstilt</figcaption></figure>\n<!-- /wp:image -->",
+    "gyldig": true,
+    "attrs": {
+      "url": "https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg",
+      "alt": "Alt \"tekst\" & mer",
+      "caption": "Midtstilt",
+      "id": 12,
+      "sizeSlug": "large",
+      "linkDestination": "none",
+      "isDecorative": false,
+      "align": "center"
+    }
+  },
+  "img_right": {
+    "markup": "<!-- wp:image {\"id\":12,\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"align\":\"right\"} -->\n<figure class=\"wp-block-image alignright size-large\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-12\"/></figure>\n<!-- /wp:image -->",
+    "gyldig": true,
+    "attrs": {
+      "url": "https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg",
+      "alt": "Alt \"tekst\" & mer",
+      "caption": "",
+      "id": 12,
+      "sizeSlug": "large",
+      "linkDestination": "none",
+      "isDecorative": false,
+      "align": "right"
+    }
+  },
+  "img_wide": {
+    "markup": "<!-- wp:image {\"id\":12,\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"align\":\"wide\"} -->\n<figure class=\"wp-block-image alignwide size-large\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-12\"/></figure>\n<!-- /wp:image -->",
+    "gyldig": true,
+    "attrs": {
+      "url": "https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg",
+      "alt": "Alt \"tekst\" & mer",
+      "caption": "",
+      "id": 12,
+      "sizeSlug": "large",
+      "linkDestination": "none",
+      "isDecorative": false,
+      "align": "wide"
+    }
+  },
+  "img_full": {
+    "markup": "<!-- wp:image {\"id\":12,\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"align\":\"full\"} -->\n<figure class=\"wp-block-image alignfull size-large\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-12\"/></figure>\n<!-- /wp:image -->",
+    "gyldig": true,
+    "attrs": {
+      "url": "https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg",
+      "alt": "Alt \"tekst\" & mer",
+      "caption": "",
+      "id": 12,
+      "sizeSlug": "large",
+      "linkDestination": "none",
+      "isDecorative": false,
+      "align": "full"
+    }
+  },
+  "img_width": {
+    "markup": "<!-- wp:image {\"id\":12,\"width\":\"320px\",\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} -->\n<figure class=\"wp-block-image size-large is-resized\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-12\" style=\"width:320px;height:auto\"/></figure>\n<!-- /wp:image -->",
+    "gyldig": true,
+    "attrs": {
+      "url": "https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg",
+      "alt": "Alt \"tekst\" & mer",
+      "caption": "",
+      "id": 12,
+      "width": "320px",
+      "sizeSlug": "large",
+      "linkDestination": "none",
+      "isDecorative": false
+    }
+  },
+  "img_width_left": {
+    "markup": "<!-- wp:image {\"id\":12,\"width\":\"320px\",\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"align\":\"left\"} -->\n<figure class=\"wp-block-image alignleft size-large is-resized\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-12\" style=\"width:320px;height:auto\"/><figcaption class=\"wp-element-caption\">Liten</figcaption></figure>\n<!-- /wp:image -->",
+    "gyldig": true,
+    "attrs": {
+      "url": "https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg",
+      "alt": "Alt \"tekst\" & mer",
+      "caption": "Liten",
+      "id": 12,
+      "width": "320px",
+      "sizeSlug": "large",
+      "linkDestination": "none",
+      "isDecorative": false,
+      "align": "left"
+    }
+  },
+  "img_wh": {
+    "markup": "<!-- wp:image {\"id\":12,\"width\":\"320px\",\"height\":\"auto\",\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} -->\n<figure class=\"wp-block-image size-large is-resized\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-12\" style=\"width:320px;height:auto\"/></figure>\n<!-- /wp:image -->",
+    "gyldig": true,
+    "attrs": {
+      "url": "https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg",
+      "alt": "Alt \"tekst\" & mer",
+      "caption": "",
+      "id": 12,
+      "width": "320px",
+      "height": "auto",
+      "sizeSlug": "large",
+      "linkDestination": "none",
+      "isDecorative": false
+    }
+  },
+  "img_aspect": {
+    "markup": "<!-- wp:image {\"id\":12,\"aspectRatio\":\"16/9\",\"scale\":\"cover\",\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} -->\n<figure class=\"wp-block-image size-large\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-12\" style=\"aspect-ratio:16/9;object-fit:cover\"/></figure>\n<!-- /wp:image -->",
+    "gyldig": true,
+    "attrs": {
+      "url": "https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg",
+      "alt": "Alt \"tekst\" & mer",
+      "caption": "",
+      "id": 12,
+      "aspectRatio": "16/9",
+      "scale": "cover",
+      "sizeSlug": "large",
+      "linkDestination": "none",
+      "isDecorative": false
+    }
+  },
+  "img_aspect_width": {
+    "markup": "<!-- wp:image {\"id\":12,\"width\":\"300px\",\"aspectRatio\":\"1\",\"scale\":\"cover\",\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} -->\n<figure class=\"wp-block-image size-large is-resized\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-12\" style=\"aspect-ratio:1;object-fit:cover;width:300px;height:auto\"/></figure>\n<!-- /wp:image -->",
+    "gyldig": true,
+    "attrs": {
+      "url": "https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg",
+      "alt": "Alt \"tekst\" & mer",
+      "caption": "",
+      "id": 12,
+      "width": "300px",
+      "aspectRatio": "1",
+      "scale": "cover",
+      "sizeSlug": "large",
+      "linkDestination": "none",
+      "isDecorative": false
+    }
+  },
+  "img_ekstern": {
+    "markup": "<!-- wp:image -->\n<figure class=\"wp-block-image\"><img src=\"https://eksempel.no/x.png\" alt=\"\"/></figure>\n<!-- /wp:image -->",
+    "gyldig": true,
+    "attrs": {
+      "url": "https://eksempel.no/x.png",
+      "alt": "",
+      "caption": "",
+      "isDecorative": false
+    }
+  },
+  "img_full_size": {
+    "markup": "<!-- wp:image {\"id\":12,\"sizeSlug\":\"full\",\"linkDestination\":\"none\"} -->\n<figure class=\"wp-block-image size-full\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-12\"/></figure>\n<!-- /wp:image -->",
+    "gyldig": true,
+    "attrs": {
+      "url": "https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg",
+      "alt": "Alt \"tekst\" & mer",
+      "caption": "",
+      "id": 12,
+      "sizeSlug": "full",
+      "linkDestination": "none",
+      "isDecorative": false
+    }
+  },
+  "img_lenke": {
+    "markup": "<!-- wp:image {\"id\":12,\"sizeSlug\":\"large\",\"linkDestination\":\"custom\"} -->\n<figure class=\"wp-block-image size-large\"><a href=\"https://kode15.no/\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-12\"/></a></figure>\n<!-- /wp:image -->",
+    "gyldig": true,
+    "attrs": {
+      "url": "https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg",
+      "alt": "Alt \"tekst\" & mer",
+      "caption": "",
+      "href": "https://kode15.no/",
+      "id": 12,
+      "sizeSlug": "large",
+      "linkDestination": "custom",
+      "isDecorative": false
+    }
+  },
+  "quote": {
+    "markup": "<!-- wp:quote -->\n<blockquote class=\"wp-block-quote\"><!-- wp:paragraph -->\n<p>Første</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:paragraph -->\n<p>Andre</p>\n<!-- /wp:paragraph --><cite>Jørn <em>W</em></cite></blockquote>\n<!-- /wp:quote -->",
+    "gyldig": true,
+    "attrs": {
+      "value": "",
+      "citation": "Jørn <em>W</em>"
+    }
+  },
+  "quote_uten": {
+    "markup": "<!-- wp:quote -->\n<blockquote class=\"wp-block-quote\"><!-- wp:paragraph -->\n<p>Bare sitat</p>\n<!-- /wp:paragraph --></blockquote>\n<!-- /wp:quote -->",
+    "gyldig": true,
+    "attrs": {
+      "value": "",
+      "citation": ""
+    }
+  },
+  "gallery": {
+    "markup": "<!-- wp:gallery {\"linkTo\":\"none\"} -->\n<figure class=\"wp-block-gallery has-nested-images columns-default is-cropped\"><!-- wp:image {\"id\":12,\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} -->\n<figure class=\"wp-block-image size-large\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-12\"/></figure>\n<!-- /wp:image -->\n\n<!-- wp:image {\"id\":13,\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} -->\n<figure class=\"wp-block-image size-large\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-13\"/><figcaption class=\"wp-element-caption\">To</figcaption></figure>\n<!-- /wp:image --></figure>\n<!-- /wp:gallery -->",
+    "gyldig": true,
+    "attrs": {
+      "images": [],
+      "ids": [],
+      "navigationButtonType": "icon",
+      "shortCodeTransforms": [],
+      "caption": "",
+      "imageCrop": true,
+      "randomOrder": false,
+      "fixedHeight": true,
+      "linkTo": "none",
+      "sizeSlug": "large",
+      "allowResize": false,
+      "aspectRatio": "auto"
+    }
+  },
+  "gallery_3": {
+    "markup": "<!-- wp:gallery {\"columns\":3,\"imageCrop\":false,\"linkTo\":\"none\",\"align\":\"wide\"} -->\n<figure class=\"wp-block-gallery alignwide has-nested-images columns-3\"><!-- wp:image {\"id\":12,\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} -->\n<figure class=\"wp-block-image size-large\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-12\"/></figure>\n<!-- /wp:image -->\n\n<!-- wp:image {\"id\":13,\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} -->\n<figure class=\"wp-block-image size-large\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-13\"/></figure>\n<!-- /wp:image -->\n\n<!-- wp:image {\"id\":14,\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} -->\n<figure class=\"wp-block-image size-large\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-14\"/></figure>\n<!-- /wp:image --><figcaption class=\"blocks-gallery-caption wp-element-caption\">Galleritekst</figcaption></figure>\n<!-- /wp:gallery -->",
+    "gyldig": true,
+    "attrs": {
+      "images": [],
+      "ids": [],
+      "navigationButtonType": "icon",
+      "shortCodeTransforms": [],
+      "columns": 3,
+      "caption": "Galleritekst",
+      "imageCrop": false,
+      "randomOrder": false,
+      "fixedHeight": true,
+      "linkTo": "none",
+      "sizeSlug": "large",
+      "allowResize": false,
+      "aspectRatio": "auto",
+      "align": "wide"
+    }
+  },
+  "list": {
+    "markup": "<!-- wp:list -->\n<ul class=\"wp-block-list\"><!-- wp:list-item -->\n<li>En</li>\n<!-- /wp:list-item -->\n\n<!-- wp:list-item -->\n<li>To</li>\n<!-- /wp:list-item --></ul>\n<!-- /wp:list -->",
+    "gyldig": true,
+    "attrs": {
+      "ordered": false,
+      "values": ""
+    }
+  },
+  "list_ordnet": {
+    "markup": "<!-- wp:list {\"ordered\":true} -->\n<ol class=\"wp-block-list\"><!-- wp:list-item -->\n<li>En</li>\n<!-- /wp:list-item --></ol>\n<!-- /wp:list -->",
+    "gyldig": true,
+    "attrs": {
+      "ordered": true,
+      "values": ""
+    }
+  },
+  "skille": {
+    "markup": "<!-- wp:separator -->\n<hr class=\"wp-block-separator has-alpha-channel-opacity\"/>\n<!-- /wp:separator -->",
+    "gyldig": true,
+    "attrs": {
+      "opacity": "alpha-channel",
+      "tagName": "hr"
+    }
+  },
+  "p_stil": {
+    "markup": "<!-- wp:paragraph {\"style\":{\"typography\":{\"fontSize\":\"18px\",\"lineHeight\":\"1.8\"},\"color\":{\"text\":\"#233038\"}}} -->\n<p class=\"has-text-color\" style=\"color:#233038;font-size:18px;line-height:1.8\">Tekst</p>\n<!-- /wp:paragraph -->",
+    "gyldig": true
+  },
+  "p_stil_center": {
+    "markup": "<!-- wp:paragraph {\"style\":{\"typography\":{\"textAlign\":\"center\",\"fontSize\":\"18px\",\"lineHeight\":\"1.8\"},\"color\":{\"text\":\"#233038\"}}} -->\n<p class=\"has-text-align-center has-text-color\" style=\"color:#233038;font-size:18px;line-height:1.8\">Tekst</p>\n<!-- /wp:paragraph -->",
+    "gyldig": true
+  },
+  "p_stil_storrelse": {
+    "markup": "<!-- wp:paragraph {\"style\":{\"typography\":{\"fontSize\":\"18px\"}}} -->\n<p style=\"font-size:18px\">Tekst</p>\n<!-- /wp:paragraph -->",
+    "gyldig": true
+  },
+  "p_stil_linje": {
+    "markup": "<!-- wp:paragraph {\"style\":{\"typography\":{\"lineHeight\":\"1.8\"}}} -->\n<p style=\"line-height:1.8\">Tekst</p>\n<!-- /wp:paragraph -->",
+    "gyldig": true
+  },
+  "p_stil_farge": {
+    "markup": "<!-- wp:paragraph {\"style\":{\"color\":{\"text\":\"#233038\"}}} -->\n<p class=\"has-text-color\" style=\"color:#233038\">Tekst</p>\n<!-- /wp:paragraph -->",
+    "gyldig": true
+  },
+  "h2_stil": {
+    "markup": "<!-- wp:heading {\"style\":{\"typography\":{\"fontWeight\":\"700\"},\"color\":{\"text\":\"#233038\"}}} -->\n<h2 class=\"wp-block-heading has-text-color\" style=\"color:#233038;font-weight:700\">Tittel</h2>\n<!-- /wp:heading -->",
+    "gyldig": true
+  },
+  "h3_stil_center": {
+    "markup": "<!-- wp:heading {\"level\":3,\"style\":{\"typography\":{\"textAlign\":\"center\",\"fontWeight\":\"400\"},\"color\":{\"text\":\"#233038\"}}} -->\n<h3 class=\"wp-block-heading has-text-align-center has-text-color\" style=\"color:#233038;font-weight:400\">Tittel</h3>\n<!-- /wp:heading -->",
+    "gyldig": true
+  },
+  "h2_stil_vekt": {
+    "markup": "<!-- wp:heading {\"style\":{\"typography\":{\"fontWeight\":\"700\"}}} -->\n<h2 class=\"wp-block-heading\" style=\"font-weight:700\">Tittel</h2>\n<!-- /wp:heading -->",
+    "gyldig": true
+  },
+  "h2_stil_farge": {
+    "markup": "<!-- wp:heading {\"style\":{\"color\":{\"text\":\"#233038\"}}} -->\n<h2 class=\"wp-block-heading has-text-color\" style=\"color:#233038\">Tittel</h2>\n<!-- /wp:heading -->",
+    "gyldig": true
   }
- },
- "h2": {
-  "markup": "<!-- wp:heading -->\n<h2 class=\"wp-block-heading\">Tittel <em>to</em></h2>\n<!-- /wp:heading -->",
-  "gyldig": true,
-  "attrs": {
-   "content": "Tittel <em>to</em>",
-   "level": 2
-  }
- },
- "h3": {
-  "markup": "<!-- wp:heading {\"level\":3} -->\n<h3 class=\"wp-block-heading\">Tittel tre</h3>\n<!-- /wp:heading -->",
-  "gyldig": true,
-  "attrs": {
-   "content": "Tittel tre",
-   "level": 3
-  }
- },
- "h4_center": {
-  "markup": "<!-- wp:heading {\"level\":4} -->\n<h4 class=\"wp-block-heading\">Tittel fire</h4>\n<!-- /wp:heading -->",
-  "gyldig": true,
-  "attrs": {
-   "content": "Tittel fire",
-   "level": 4
-  }
- },
- "img": {
-  "markup": "<!-- wp:image {\"id\":12,\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} -->\n<figure class=\"wp-block-image size-large\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-12\"/></figure>\n<!-- /wp:image -->",
-  "gyldig": true,
-  "attrs": {
-   "url": "https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg",
-   "alt": "Alt \"tekst\" & mer",
-   "caption": "",
-   "id": 12,
-   "sizeSlug": "large",
-   "linkDestination": "none",
-   "isDecorative": false
-  }
- },
- "img_caption": {
-  "markup": "<!-- wp:image {\"id\":12,\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} -->\n<figure class=\"wp-block-image size-large\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-12\"/><figcaption class=\"wp-element-caption\">Bildetekst med <strong>fet</strong></figcaption></figure>\n<!-- /wp:image -->",
-  "gyldig": true,
-  "attrs": {
-   "url": "https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg",
-   "alt": "Alt \"tekst\" & mer",
-   "caption": "Bildetekst med <strong>fet</strong>",
-   "id": 12,
-   "sizeSlug": "large",
-   "linkDestination": "none",
-   "isDecorative": false
-  }
- },
- "img_left": {
-  "markup": "<!-- wp:image {\"id\":12,\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"align\":\"left\"} -->\n<figure class=\"wp-block-image alignleft size-large\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-12\"/></figure>\n<!-- /wp:image -->",
-  "gyldig": true,
-  "attrs": {
-   "url": "https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg",
-   "alt": "Alt \"tekst\" & mer",
-   "caption": "",
-   "id": 12,
-   "sizeSlug": "large",
-   "linkDestination": "none",
-   "isDecorative": false,
-   "align": "left"
-  }
- },
- "img_center": {
-  "markup": "<!-- wp:image {\"id\":12,\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"align\":\"center\"} -->\n<figure class=\"wp-block-image aligncenter size-large\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-12\"/><figcaption class=\"wp-element-caption\">Midtstilt</figcaption></figure>\n<!-- /wp:image -->",
-  "gyldig": true,
-  "attrs": {
-   "url": "https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg",
-   "alt": "Alt \"tekst\" & mer",
-   "caption": "Midtstilt",
-   "id": 12,
-   "sizeSlug": "large",
-   "linkDestination": "none",
-   "isDecorative": false,
-   "align": "center"
-  }
- },
- "img_right": {
-  "markup": "<!-- wp:image {\"id\":12,\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"align\":\"right\"} -->\n<figure class=\"wp-block-image alignright size-large\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-12\"/></figure>\n<!-- /wp:image -->",
-  "gyldig": true,
-  "attrs": {
-   "url": "https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg",
-   "alt": "Alt \"tekst\" & mer",
-   "caption": "",
-   "id": 12,
-   "sizeSlug": "large",
-   "linkDestination": "none",
-   "isDecorative": false,
-   "align": "right"
-  }
- },
- "img_wide": {
-  "markup": "<!-- wp:image {\"id\":12,\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"align\":\"wide\"} -->\n<figure class=\"wp-block-image alignwide size-large\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-12\"/></figure>\n<!-- /wp:image -->",
-  "gyldig": true,
-  "attrs": {
-   "url": "https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg",
-   "alt": "Alt \"tekst\" & mer",
-   "caption": "",
-   "id": 12,
-   "sizeSlug": "large",
-   "linkDestination": "none",
-   "isDecorative": false,
-   "align": "wide"
-  }
- },
- "img_full": {
-  "markup": "<!-- wp:image {\"id\":12,\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"align\":\"full\"} -->\n<figure class=\"wp-block-image alignfull size-large\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-12\"/></figure>\n<!-- /wp:image -->",
-  "gyldig": true,
-  "attrs": {
-   "url": "https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg",
-   "alt": "Alt \"tekst\" & mer",
-   "caption": "",
-   "id": 12,
-   "sizeSlug": "large",
-   "linkDestination": "none",
-   "isDecorative": false,
-   "align": "full"
-  }
- },
- "img_width": {
-  "markup": "<!-- wp:image {\"id\":12,\"width\":\"320px\",\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} -->\n<figure class=\"wp-block-image size-large is-resized\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-12\" style=\"width:320px;height:auto\"/></figure>\n<!-- /wp:image -->",
-  "gyldig": true,
-  "attrs": {
-   "url": "https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg",
-   "alt": "Alt \"tekst\" & mer",
-   "caption": "",
-   "id": 12,
-   "width": "320px",
-   "sizeSlug": "large",
-   "linkDestination": "none",
-   "isDecorative": false
-  }
- },
- "img_width_left": {
-  "markup": "<!-- wp:image {\"id\":12,\"width\":\"320px\",\"sizeSlug\":\"large\",\"linkDestination\":\"none\",\"align\":\"left\"} -->\n<figure class=\"wp-block-image alignleft size-large is-resized\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-12\" style=\"width:320px;height:auto\"/><figcaption class=\"wp-element-caption\">Liten</figcaption></figure>\n<!-- /wp:image -->",
-  "gyldig": true,
-  "attrs": {
-   "url": "https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg",
-   "alt": "Alt \"tekst\" & mer",
-   "caption": "Liten",
-   "id": 12,
-   "width": "320px",
-   "sizeSlug": "large",
-   "linkDestination": "none",
-   "isDecorative": false,
-   "align": "left"
-  }
- },
- "img_wh": {
-  "markup": "<!-- wp:image {\"id\":12,\"width\":\"320px\",\"height\":\"auto\",\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} -->\n<figure class=\"wp-block-image size-large is-resized\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-12\" style=\"width:320px;height:auto\"/></figure>\n<!-- /wp:image -->",
-  "gyldig": true,
-  "attrs": {
-   "url": "https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg",
-   "alt": "Alt \"tekst\" & mer",
-   "caption": "",
-   "id": 12,
-   "width": "320px",
-   "height": "auto",
-   "sizeSlug": "large",
-   "linkDestination": "none",
-   "isDecorative": false
-  }
- },
- "img_aspect": {
-  "markup": "<!-- wp:image {\"id\":12,\"aspectRatio\":\"16/9\",\"scale\":\"cover\",\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} -->\n<figure class=\"wp-block-image size-large\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-12\" style=\"aspect-ratio:16/9;object-fit:cover\"/></figure>\n<!-- /wp:image -->",
-  "gyldig": true,
-  "attrs": {
-   "url": "https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg",
-   "alt": "Alt \"tekst\" & mer",
-   "caption": "",
-   "id": 12,
-   "aspectRatio": "16/9",
-   "scale": "cover",
-   "sizeSlug": "large",
-   "linkDestination": "none",
-   "isDecorative": false
-  }
- },
- "img_aspect_width": {
-  "markup": "<!-- wp:image {\"id\":12,\"width\":\"300px\",\"aspectRatio\":\"1\",\"scale\":\"cover\",\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} -->\n<figure class=\"wp-block-image size-large is-resized\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-12\" style=\"aspect-ratio:1;object-fit:cover;width:300px;height:auto\"/></figure>\n<!-- /wp:image -->",
-  "gyldig": true,
-  "attrs": {
-   "url": "https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg",
-   "alt": "Alt \"tekst\" & mer",
-   "caption": "",
-   "id": 12,
-   "width": "300px",
-   "aspectRatio": "1",
-   "scale": "cover",
-   "sizeSlug": "large",
-   "linkDestination": "none",
-   "isDecorative": false
-  }
- },
- "img_ekstern": {
-  "markup": "<!-- wp:image -->\n<figure class=\"wp-block-image\"><img src=\"https://eksempel.no/x.png\" alt=\"\"/></figure>\n<!-- /wp:image -->",
-  "gyldig": true,
-  "attrs": {
-   "url": "https://eksempel.no/x.png",
-   "alt": "",
-   "caption": "",
-   "isDecorative": false
-  }
- },
- "img_full_size": {
-  "markup": "<!-- wp:image {\"id\":12,\"sizeSlug\":\"full\",\"linkDestination\":\"none\"} -->\n<figure class=\"wp-block-image size-full\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-12\"/></figure>\n<!-- /wp:image -->",
-  "gyldig": true,
-  "attrs": {
-   "url": "https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg",
-   "alt": "Alt \"tekst\" & mer",
-   "caption": "",
-   "id": 12,
-   "sizeSlug": "full",
-   "linkDestination": "none",
-   "isDecorative": false
-  }
- },
- "img_lenke": {
-  "markup": "<!-- wp:image {\"id\":12,\"sizeSlug\":\"large\",\"linkDestination\":\"custom\"} -->\n<figure class=\"wp-block-image size-large\"><a href=\"https://kode15.no/\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-12\"/></a></figure>\n<!-- /wp:image -->",
-  "gyldig": true,
-  "attrs": {
-   "url": "https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg",
-   "alt": "Alt \"tekst\" & mer",
-   "caption": "",
-   "href": "https://kode15.no/",
-   "id": 12,
-   "sizeSlug": "large",
-   "linkDestination": "custom",
-   "isDecorative": false
-  }
- },
- "quote": {
-  "markup": "<!-- wp:quote -->\n<blockquote class=\"wp-block-quote\"><!-- wp:paragraph -->\n<p>Første</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:paragraph -->\n<p>Andre</p>\n<!-- /wp:paragraph --><cite>Jørn <em>W</em></cite></blockquote>\n<!-- /wp:quote -->",
-  "gyldig": true,
-  "attrs": {
-   "value": "",
-   "citation": "Jørn <em>W</em>"
-  }
- },
- "quote_uten": {
-  "markup": "<!-- wp:quote -->\n<blockquote class=\"wp-block-quote\"><!-- wp:paragraph -->\n<p>Bare sitat</p>\n<!-- /wp:paragraph --></blockquote>\n<!-- /wp:quote -->",
-  "gyldig": true,
-  "attrs": {
-   "value": "",
-   "citation": ""
-  }
- },
- "gallery": {
-  "markup": "<!-- wp:gallery {\"linkTo\":\"none\"} -->\n<figure class=\"wp-block-gallery has-nested-images columns-default is-cropped\"><!-- wp:image {\"id\":12,\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} -->\n<figure class=\"wp-block-image size-large\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-12\"/></figure>\n<!-- /wp:image -->\n\n<!-- wp:image {\"id\":13,\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} -->\n<figure class=\"wp-block-image size-large\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-13\"/><figcaption class=\"wp-element-caption\">To</figcaption></figure>\n<!-- /wp:image --></figure>\n<!-- /wp:gallery -->",
-  "gyldig": true,
-  "attrs": {
-   "images": [],
-   "ids": [],
-   "navigationButtonType": "icon",
-   "shortCodeTransforms": [],
-   "caption": "",
-   "imageCrop": true,
-   "randomOrder": false,
-   "fixedHeight": true,
-   "linkTo": "none",
-   "sizeSlug": "large",
-   "allowResize": false,
-   "aspectRatio": "auto"
-  }
- },
- "gallery_3": {
-  "markup": "<!-- wp:gallery {\"columns\":3,\"imageCrop\":false,\"linkTo\":\"none\",\"align\":\"wide\"} -->\n<figure class=\"wp-block-gallery alignwide has-nested-images columns-3\"><!-- wp:image {\"id\":12,\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} -->\n<figure class=\"wp-block-image size-large\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-12\"/></figure>\n<!-- /wp:image -->\n\n<!-- wp:image {\"id\":13,\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} -->\n<figure class=\"wp-block-image size-large\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-13\"/></figure>\n<!-- /wp:image -->\n\n<!-- wp:image {\"id\":14,\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} -->\n<figure class=\"wp-block-image size-large\"><img src=\"https://eksempel.no/wp-content/uploads/2026/12/bilde-1024x683.jpg\" alt=\"Alt &quot;tekst&quot; &amp; mer\" class=\"wp-image-14\"/></figure>\n<!-- /wp:image --><figcaption class=\"blocks-gallery-caption wp-element-caption\">Galleritekst</figcaption></figure>\n<!-- /wp:gallery -->",
-  "gyldig": true,
-  "attrs": {
-   "images": [],
-   "ids": [],
-   "navigationButtonType": "icon",
-   "shortCodeTransforms": [],
-   "columns": 3,
-   "caption": "Galleritekst",
-   "imageCrop": false,
-   "randomOrder": false,
-   "fixedHeight": true,
-   "linkTo": "none",
-   "sizeSlug": "large",
-   "allowResize": false,
-   "aspectRatio": "auto",
-   "align": "wide"
-  }
- },
- "list": {
-  "markup": "<!-- wp:list -->\n<ul class=\"wp-block-list\"><!-- wp:list-item -->\n<li>En</li>\n<!-- /wp:list-item -->\n\n<!-- wp:list-item -->\n<li>To</li>\n<!-- /wp:list-item --></ul>\n<!-- /wp:list -->",
-  "gyldig": true,
-  "attrs": {
-   "ordered": false,
-   "values": ""
-  }
- },
- "list_ordnet": {
-  "markup": "<!-- wp:list {\"ordered\":true} -->\n<ol class=\"wp-block-list\"><!-- wp:list-item -->\n<li>En</li>\n<!-- /wp:list-item --></ol>\n<!-- /wp:list -->",
-  "gyldig": true,
-  "attrs": {
-   "ordered": true,
-   "values": ""
-  }
- },
- "skille": {
-  "markup": "<!-- wp:separator -->\n<hr class=\"wp-block-separator has-alpha-channel-opacity\"/>\n<!-- /wp:separator -->",
-  "gyldig": true,
-  "attrs": {
-   "opacity": "alpha-channel",
-   "tagName": "hr"
-  }
- }
 }

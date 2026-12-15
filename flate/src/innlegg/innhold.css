@@ -1,0 +1,423 @@
+/* Innlegget i editoren. All stil går gjennom --editor-* på roten
+   (.innlegg), så Tekstmodus og Bildemodus viser det samme, og
+   innstillingene kan endre stilen mens man ser på (stil.ts).
+
+   Standarden er temaet på kode15.no (Sydney, lest 15.12.2026): brødtekst
+   16px/1,7 i nøytralgrå, overskrifter i blågrå mørk med vekt 600,
+   innholdsbredde 740px og bred bredde 1140px. */
+
+.innlegg {
+  /* Temaet. Dette gjelder alltid for tittelen, sitatene og bildetekstene. */
+  --editor-tema-storrelse: 16px;
+  --editor-tema-linjehoyde: 1.7;
+  --editor-tema-farge-tekst: #959593;
+  --editor-tema-farge-overskrift: #525d65;
+  --editor-tema-vekt-overskrift: 600;
+  /* Det som kan overstyres for ett innlegg (stil.ts): avsnittene og overskriftene. */
+  --editor-storrelse: var(--editor-tema-storrelse);
+  --editor-linjehoyde: var(--editor-tema-linjehoyde);
+  --editor-farge-tekst: var(--editor-tema-farge-tekst);
+  --editor-farge-overskrift: var(--editor-tema-farge-overskrift);
+  --editor-vekt-overskrift: var(--editor-tema-vekt-overskrift);
+  --editor-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen-Sans, Ubuntu, Cantarell, 'Helvetica Neue', sans-serif;
+  --editor-font-overskrift: var(--editor-font);
+  --editor-farge-lenke: #233038;
+  --editor-bakgrunn: #ffffff;
+  --editor-tittel: 48px;
+  --editor-h2: 38px;
+  --editor-h3: 32px;
+  --editor-h4: 24px;
+  --editor-linjehoyde-overskrift: 1.2;
+  --editor-bredde: 740px;
+  --editor-bred: 1140px;
+  --editor-avstand: 20px;
+  --editor-avstand-bilde: 30px;
+  --editor-sitat-bakgrunn: #f4f5f7;
+  --editor-sitat-kant: #000000;
+  --editor-sitat-storrelse: 22px;
+  --editor-bildetekst: 13px;
+  --editor-radius-bilde: 0px;
+}
+
+.innlegg .innhold {
+  outline: none;
+  font-family: var(--editor-font);
+  font-size: var(--editor-tema-storrelse);
+  line-height: var(--editor-tema-linjehoyde);
+  color: var(--editor-tema-farge-tekst);
+  overflow-wrap: anywhere;
+  /* Bilder med tekst rundt skal ikke stikke ut av innlegget. */
+  display: flow-root;
+}
+
+/* Avsnittene i innlegget har stilen som kan overstyres. */
+.innlegg .innhold > p {
+  font-size: var(--editor-storrelse);
+  line-height: var(--editor-linjehoyde);
+  color: var(--editor-farge-tekst);
+}
+
+.innlegg .innhold > * {
+  max-width: var(--editor-bredde);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.innlegg .innhold p {
+  margin-top: 0;
+  margin-bottom: var(--editor-avstand);
+}
+
+.innlegg .innhold h1,
+.innlegg .innhold h2,
+.innlegg .innhold h3,
+.innlegg .innhold h4,
+.innlegg .innhold h5,
+.innlegg .innhold h6 {
+  font-family: var(--editor-font-overskrift);
+  font-weight: var(--editor-vekt-overskrift);
+  color: var(--editor-farge-overskrift);
+  line-height: var(--editor-linjehoyde-overskrift);
+  margin: 10px auto 24px;
+}
+
+.innlegg .innhold h1.tittel {
+  font-weight: var(--editor-tema-vekt-overskrift);
+  color: var(--editor-tema-farge-overskrift);
+  font-size: var(--editor-tittel);
+  margin: 0 auto 32px;
+}
+
+.innlegg .innhold h2 {
+  font-size: var(--editor-h2);
+}
+
+.innlegg .innhold h3 {
+  font-size: var(--editor-h3);
+}
+
+.innlegg .innhold h4,
+.innlegg .innhold h5,
+.innlegg .innhold h6 {
+  font-size: var(--editor-h4);
+}
+
+.innlegg .innhold a {
+  color: var(--editor-farge-lenke);
+  text-decoration: underline;
+  cursor: text;
+}
+
+.innlegg .innhold blockquote {
+  background: var(--editor-sitat-bakgrunn);
+  font-size: var(--editor-sitat-storrelse);
+  margin-top: 30px;
+  margin-bottom: 30px;
+  padding: 30px 30px 30px 40px;
+  border-left: 3px solid var(--editor-sitat-kant);
+}
+
+.innlegg .innhold blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+/* Kilden til sitatet. Den settes i panelet «Blokk». */
+.innlegg .innhold blockquote[data-kilde]::after {
+  content: attr(data-kilde);
+  display: block;
+  margin-top: 14px;
+  font-size: 0.72em;
+  font-style: italic;
+}
+
+/* --- Bilder --- */
+
+.innlegg .innhold figure[data-bilde] {
+  margin-top: 0;
+  margin-bottom: var(--editor-avstand-bilde);
+  position: relative;
+}
+
+.innlegg .innhold figure[data-bilde] > img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--editor-radius-bilde);
+  cursor: pointer;
+}
+
+.innlegg .innhold figure[data-bilde] > figcaption {
+  font-size: var(--editor-bildetekst);
+  text-align: center;
+  margin-top: 8px;
+  min-height: 1.7em;
+}
+
+.innlegg .innhold figure[data-align='center'] > img {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.innlegg .innhold figure[data-align='center'] {
+  width: fit-content;
+}
+
+.innlegg .innhold > figure[data-align='left'] {
+  float: left;
+  max-width: min(50%, calc(var(--editor-bredde) / 2));
+  margin: 6px 28px 16px max(0px, calc((100% - var(--editor-bredde)) / 2));
+}
+
+.innlegg .innhold > figure[data-align='right'] {
+  float: right;
+  max-width: min(50%, calc(var(--editor-bredde) / 2));
+  margin: 6px max(0px, calc((100% - var(--editor-bredde)) / 2)) 16px 28px;
+}
+
+.innlegg .innhold > figure[data-align='wide'] {
+  max-width: var(--editor-bred);
+}
+
+.innlegg .innhold > figure[data-align='full'] {
+  max-width: none;
+  margin-left: calc(-1 * var(--marg, 0px));
+  margin-right: calc(-1 * var(--marg, 0px));
+}
+
+.innlegg .innhold > figure[data-align='wide'] > img,
+.innlegg .innhold > figure[data-align='full'] > img {
+  width: 100%;
+}
+
+/* Overskrifter starter under et bilde med tekst rundt, som i temaet. */
+.innlegg .innhold h2,
+.innlegg .innhold h3,
+.innlegg .innhold h4,
+.innlegg .innhold figure[data-galleri],
+.innlegg .innhold blockquote {
+  clear: both;
+}
+
+/* Bildet lastes opp. */
+.innlegg .innhold figure[data-bilde]:not([data-media]) > img[src^='blob:'] {
+  opacity: 0.55;
+}
+
+/* --- Galleri --- */
+
+.innlegg .innhold figure[data-galleri] {
+  margin-top: 0;
+  margin-bottom: var(--editor-avstand-bilde);
+}
+
+.innlegg .innhold > figure[data-galleri][data-align='wide'] {
+  max-width: var(--editor-bred);
+}
+
+.innlegg .innhold > figure[data-galleri][data-align='full'] {
+  max-width: none;
+}
+
+.innlegg .innhold .galleri-bilder {
+  display: grid;
+  grid-template-columns: repeat(var(--kolonner, 3), minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.innlegg .innhold .galleri-bilder > figure[data-bilde] {
+  margin: 0;
+}
+
+.innlegg .innhold .galleri-bilder > figure[data-bilde] > img {
+  width: 100%;
+}
+
+/* Bildene beskjæres like høye, som WordPress gjør (is-cropped). */
+.innlegg .innhold figure[data-galleri]:not([data-beskjaer='nei']) .galleri-bilder > figure[data-bilde] > img {
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.innlegg .innhold .galleri-tekst {
+  font-size: var(--editor-bildetekst);
+  text-align: center;
+  margin-top: 10px;
+}
+
+/* --- Det editoren viser, og som ikke er en del av innlegget --- */
+
+.innlegg .innhold .ProseMirror-selectednode,
+.innlegg .innhold figure[data-bilde].har-fokus {
+  outline: 2px solid var(--k15-beige);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+.innlegg .innhold .is-empty::before {
+  content: attr(data-placeholder);
+  color: var(--k15-linje);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+.innlegg .innhold h1.tittel.is-empty::before {
+  color: var(--k15-linje);
+}
+
+/* Bildeteksten viser plassholderen bare der brukeren er. */
+.innlegg .innhold figure[data-bilde].is-empty::before {
+  content: none;
+}
+
+.innlegg .innhold figure[data-bilde].is-empty > figcaption::before {
+  content: 'Skriv en bildetekst';
+  color: var(--k15-linje);
+  pointer-events: none;
+  display: none;
+}
+
+.innlegg .innhold figure[data-bilde].is-empty:hover > figcaption::before,
+.innlegg .innhold figure[data-bilde].is-empty.ProseMirror-selectednode > figcaption::before,
+.innlegg .innhold figure[data-bilde].is-empty.har-fokus > figcaption::before {
+  display: inline;
+}
+
+.innlegg .innhold figure[data-bilde].is-empty.har-fokus > figcaption::before {
+  float: left;
+  width: 100%;
+  height: 0;
+}
+
+.innlegg .innhold .ProseMirror-gapcursor {
+  display: none;
+  pointer-events: none;
+  position: absolute;
+}
+
+.innlegg .innhold .ProseMirror-gapcursor::after {
+  content: '';
+  display: block;
+  position: absolute;
+  top: -2px;
+  width: 20px;
+  border-top: 1px solid var(--k15-skifer);
+  animation: gapblink 1.1s steps(2, start) infinite;
+}
+
+@keyframes gapblink {
+  to {
+    visibility: hidden;
+  }
+}
+
+.innlegg .innhold.ProseMirror-focused .ProseMirror-gapcursor {
+  display: block;
+}
+
+.innlegg .innhold .ProseMirror-separator,
+.innlegg .innhold .ProseMirror-trailingBreak {
+  display: inline;
+}
+
+.innlegg .innhold img.ProseMirror-separator {
+  display: inline !important;
+  border: none !important;
+  margin: 0 !important;
+}
+
+.innlegg .innhold {
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  font-variant-ligatures: none;
+}
+
+/* --- Bildemodus: hver blokk er et kort --- */
+
+.innlegg.bildemodus .innhold > * {
+  max-width: var(--editor-bredde);
+  float: none;
+  clear: both;
+  box-sizing: content-box;
+  background: var(--editor-bakgrunn);
+  border: 1px solid var(--k15-linje);
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin: 0 auto 12px;
+  transition: box-shadow 0.15s, border-color 0.15s;
+}
+
+.innlegg.bildemodus .innhold > *:hover {
+  border-color: var(--k15-blaagraa-lys);
+}
+
+.innlegg.bildemodus .innhold > h1.tittel {
+  border-style: dashed;
+  margin-bottom: 20px;
+}
+
+.innlegg.bildemodus .innhold > p,
+.innlegg.bildemodus .innhold > h2,
+.innlegg.bildemodus .innhold > h3,
+.innlegg.bildemodus .innhold > h4 {
+  margin-top: 0;
+}
+
+/* Kortet viser hvor bildet står, uten at teksten flyter mellom kortene. */
+.innlegg.bildemodus .innhold > figure[data-align='left'],
+.innlegg.bildemodus .innhold > figure[data-align='right'],
+.innlegg.bildemodus .innhold > figure[data-align='center'] {
+  float: none;
+  width: auto;
+  max-width: var(--editor-bredde);
+  margin: 0 auto 12px;
+}
+
+.innlegg.bildemodus .innhold > figure[data-align='left'] > img {
+  margin-right: auto;
+  max-width: 50%;
+}
+
+.innlegg.bildemodus .innhold > figure[data-align='right'] > img {
+  margin-left: auto;
+  max-width: 50%;
+}
+
+.innlegg.bildemodus .innhold > figure[data-align='wide'],
+.innlegg.bildemodus .innhold > figure[data-align='full'] {
+  max-width: min(var(--editor-bred), 100% - 38px);
+}
+
+.innlegg.bildemodus .innhold > blockquote {
+  border-left: 3px solid var(--editor-sitat-kant);
+  border-radius: 0 10px 10px 0;
+  background: var(--editor-sitat-bakgrunn);
+}
+
+.innlegg.bildemodus .innhold > .ProseMirror-selectednode {
+  outline-offset: 0;
+  border-radius: 10px;
+}
+
+.innlegg.bildemodus .innhold .ProseMirror-selectednode,
+.innlegg.bildemodus .innhold figure[data-bilde].har-fokus {
+  outline-offset: 0;
+}
+
+/* Det ProseMirror trenger av stil (editoren setter ikke inn sin egen). */
+.innlegg .innhold {
+  position: relative;
+}
+
+.innlegg .innhold.ProseMirror-hideselection *::selection {
+  background: transparent;
+}
+
+.innlegg .innhold.ProseMirror-hideselection {
+  caret-color: transparent;
+}
+
+.innlegg .innhold ::selection {
+  background: rgba(187, 173, 154, 0.45);
+}

@@ -12,8 +12,10 @@
 //   <navn>.gaa     adresse vinduet skal gå til
 //   <navn>.last    last siden på nytt
 //   <navn>.klikk   «x y»: et museklikk der
+//   <navn>.dra     «x1 y1 x2 y2»: trykk, dra og slipp
 //   <navn>.tekst   tekst som skrives der markøren står
-//   <navn>.tast    en tast som trykkes der markøren står: Enter, Escape eller Tab
+//   <navn>.tast    en tast som trykkes der markøren står: Enter, Escape, Tab, piltaster,
+//                  Backspace, eller en bokstav, med Control+, Alt+ og Shift+ foran
 //   <navn>.stopp   lukk vinduet
 // Forespørsler som feiler, og svar fra 500 og opp, skrives i <navn>.nett.
 // <navn>.klar finnes mens vinduet er oppe.
@@ -36,7 +38,7 @@ if (!navn || !/^[a-z0-9-]{1,30}$/.test(navn) || !adresse || !(minutter > 0)) {
 const MAPPE = '/tmp/blogeditor-vindu'
 mkdirSync(MAPPE, { recursive: true })
 const merke = (hva) => `${MAPPE}/${navn}.${hva}`
-for (const m of ['stopp', 'klar', 'js', 'ut', 'gaa', 'last', 'klikk', 'tekst', 'tast', 'bilde']) rmSync(merke(m), { force: true })
+for (const m of ['stopp', 'klar', 'js', 'ut', 'gaa', 'last', 'klikk', 'dra', 'tekst', 'tast', 'bilde']) rmSync(merke(m), { force: true })
 
 const port = 9400 + Math.floor(Math.random() * 400)
 // «bredde,høyde». Et smalt vindu prøver flaten slik den er på mobil.
@@ -120,13 +122,30 @@ try {
         await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 })
       }
     }
+    if (existsSync(merke('dra'))) {
+      // «x1 y1 x2 y2»: trykk, dra i små steg, og slipp.
+      const [x1, y1, x2, y2] = ta('dra').trim().split(/\s+/).map(Number)
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x1, y: y1 })
+      await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: x1, y: y1, button: 'left', clickCount: 1 })
+      for (let i = 1; i <= 12; i++) {
+        await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x1 + ((x2 - x1) * i) / 12, y: y1 + ((y2 - y1) * i) / 12, button: 'left', buttons: 1 })
+        await sov(25)
+      }
+      await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x2, y: y2, button: 'left', clickCount: 1 })
+    }
     if (existsSync(merke('tekst'))) await send('Input.insertText', { text: ta('tekst') })
     if (existsSync(merke('tast'))) {
-      const tast = ta('tast').trim()
-      const kode = { Enter: 13, Escape: 27, Tab: 9 }[tast]
+      // «Enter», «Control+z», «Alt+ArrowUp», «Control+Shift+z» …
+      const deler = ta('tast').trim().split('+')
+      const tast = deler.pop()
+      const modifiers = deler.reduce((sum, m) => sum | ({ Alt: 1, Control: 2, Meta: 4, Shift: 8 }[m] ?? 0), 0)
+      const KODER = { Enter: 13, Escape: 27, Tab: 9, Backspace: 8, Delete: 46, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Home: 36, End: 35 }
+      const bokstav = tast.length === 1
+      const kode = bokstav ? tast.toUpperCase().charCodeAt(0) : KODER[tast]
       if (kode) {
-        const felles = { key: tast, code: tast, windowsVirtualKeyCode: kode, nativeVirtualKeyCode: kode }
-        await send('Input.dispatchKeyEvent', { type: 'keyDown', ...felles, text: tast === 'Enter' ? '\r' : undefined })
+        const felles = { key: tast, code: bokstav ? `Key${tast.toUpperCase()}` : tast, windowsVirtualKeyCode: kode, nativeVirtualKeyCode: kode, modifiers }
+        const tekst = tast === 'Enter' ? '\r' : bokstav && !(modifiers & 7) ? tast : undefined
+        await send('Input.dispatchKeyEvent', { type: tekst ? 'keyDown' : 'rawKeyDown', ...felles, text: tekst })
         await send('Input.dispatchKeyEvent', { type: 'keyUp', ...felles })
       }
     }

@@ -198,7 +198,7 @@
     <div class="skille" role="separator" aria-orientation="vertical" title="Dra for å endre bredden. Dobbeltklikk setter den tilbake." onpointerdown={startDra} ondblclick={tilbakestillBredde}></div>
   {/if}
   <section class="kol" style="flex-grow: {visSamtale ? 1 - samtalebredde : 1}" data-test="arbeidsflaten">
-    <Arbeidsflate {visSamtale} {byttSamtale} innstillinger={() => (aapen = aapen === 'innstillinger' ? '' : 'innstillinger')} meld={(m, erFeil) => (erFeil ? (feil = m) : (beskjed = m))} />
+    <Arbeidsflate {visSamtale} {byttSamtale} wordpress={t?.wordpress ?? ''} innstillinger={() => (aapen = aapen === 'innstillinger' ? '' : 'innstillinger')} meld={(m, erFeil) => (erFeil ? (feil = m) : (beskjed = m))} />
   </section>
 </main>
 

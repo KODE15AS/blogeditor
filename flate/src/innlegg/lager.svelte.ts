@@ -1,0 +1,279 @@
+// Innlegget som er åpent: feltene rundt det, arbeidskopien og lagringen
+// i WordPress. Teksten selv står i editoren (editor.ts).
+//
+// Arbeidskopien skrives hos Blogeditor mens brukeren arbeider, så
+// ingenting går tapt om vinduet lukkes. «Lagre» sender innlegget til
+// WordPress, som er fasit.
+import type { Editor } from '@tiptap/core'
+import { kall } from '../api'
+import { tilDokument, ukjentTekst, type Dokument } from './adapter'
+import { innholdet } from './editor'
+import { lesMarkup, skrivMarkup } from './markup'
+import { fraMarkupstil, tilMarkupstil } from './stil'
+import { alle, type Blokk } from './tre'
+import * as wp from './wp'
+
+export type Fremhevet = { id: number; url: string; alt: string }
+
+/** Feltene rundt innlegget. */
+export type Felter = {
+  /** Navnet på arbeidskopien: «wp-12», eller «ny-…» før innlegget finnes i WordPress. */
+  nokkel: string
+  wpId: number | null
+  /** «ny»: finnes ikke i WordPress ennå. */
+  status: wp.Status | 'ny'
+  utdrag: string
+  kategorier: number[]
+  fremhevet: Fremhevet | null
+  slug: string
+  lenke: string
+  /** Når WordPress sist endret innlegget, da det ble hentet eller lagret. */
+  endretWp: string
+  /** Stilen som er overstyrt for dette innlegget (`--editor-*`). */
+  stil: Record<string, string>
+}
+
+type Arbeidskopi = Felter & { tittel: string; blokker: Blokk[]; ulagret: boolean; endret: number }
+export type KopiIListe = { nokkel: string; tittel: string | null; wpId: number | null; status: string | null; ulagret: boolean; endret: number }
+
+const SIST = 'blogeditor-sist-aapnet'
+
+function nyNokkel(): string {
+  return `ny-${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`
+}
+
+function tomme(): Felter {
+  return { nokkel: nyNokkel(), wpId: null, status: 'ny', utdrag: '', kategorier: [], fremhevet: null, slug: '', lenke: '', endretWp: '', stil: {} }
+}
+
+class Lager {
+  felter = $state<Felter>(tomme())
+  /** Dokumentet editoren starter med. Byttes når et annet innlegg åpnes. */
+  dokument = $state.raw<Dokument>(tilDokument('', []))
+  /** Teller opp for hvert innlegg som åpnes, så editoren lages på nytt med tom angrehistorikk. */
+  aapnet = $state(0)
+  /** Innlegget har endringer som ikke er lagret i WordPress. */
+  ulagret = $state(false)
+  lagrer = $state(false)
+  /** Henter et innlegg. */
+  henter = $state(false)
+  /** Bilder som lastes opp nå. */
+  lasterOpp = $state(0)
+  meg = $state<wp.Meg | null>(null)
+  kategoriliste = $state<wp.Kategori[]>([])
+  /** Grunnen til at WordPress ikke svarer. Tom: den svarer. */
+  wpFeil = $state('')
+  /** Teller opp ved hver endring i editoren, for det som følger markøren. */
+  puls = $state(0)
+  /** Når en agent sist endret innlegget (millisekunder). */
+  agent = $state(0)
+
+  editor: Editor | null = null
+  private timer: ReturnType<typeof setTimeout> | null = null
+
+  /** Kobler til WordPress: hvem brukeren er der, og kategoriene. */
+  async koble() {
+    try {
+      const [m, k] = await Promise.all([wp.meg(), wp.kategorier()])
+      this.meg = m
+      this.kategoriliste = k
+      this.wpFeil = ''
+    } catch (e) {
+      this.wpFeil = (e as Error).message
+    }
+  }
+
+  /** Åpner det som sto sist, ellers et nytt innlegg. */
+  async start() {
+    const sist = localStorage.getItem(SIST)
+    if (sist) {
+      try {
+        this.vis(await kall<Arbeidskopi>('GET', `/api/arbeidskopier/${sist}`))
+        return
+      } catch {
+        /* ingen arbeidskopi: innlegget er lagret i WordPress */
+      }
+      const id = /^wp-(\d+)$/.exec(sist)
+      if (id) {
+        const svar = await this.aapneWp(Number(id[1])).catch(() => null)
+        if (svar && !svar.ukjent.length) return
+      }
+    }
+    // En annen nettleser, eller en ny: det som sist ble skrevet og ikke er lagret i WordPress.
+    const ulagret = (await this.kopier().catch(() => [])).find((k) => k.ulagret)
+    if (ulagret) {
+      try {
+        this.vis(await kall<Arbeidskopi>('GET', `/api/arbeidskopier/${ulagret.nokkel}`))
+        return
+      } catch {
+        /* et nytt innlegg i stedet */
+      }
+    }
+    this.nytt()
+  }
+
+  /**
+   * Viser et annet innlegg i editoren. Editoren lages på nytt (se
+   * Redigering.svelte), og den gamle slippes her, så arbeidskopien for
+   * det nye innlegget aldri skrives med teksten fra det gamle.
+   */
+  private bytt(felter: Felter, dokument: Dokument, ulagret: boolean) {
+    if (this.timer) clearTimeout(this.timer)
+    this.timer = null
+    this.editor = null
+    this.felter = felter
+    this.dokument = dokument
+    this.ulagret = ulagret
+    this.aapnet += 1
+    localStorage.setItem(SIST, felter.nokkel)
+  }
+
+  private vis(k: Arbeidskopi) {
+    const { tittel, blokker, ulagret, endret: _endret, ...felter } = k
+    this.bytt({ ...tomme(), ...felter }, tilDokument(tittel ?? '', blokker ?? []), !!ulagret)
+  }
+
+  /** Et nytt, tomt innlegg. Det finnes ikke i WordPress før det lagres. */
+  nytt() {
+    this.skrivNaa()
+    this.bytt(tomme(), tilDokument('', []), false)
+  }
+
+  async aapneKopi(nokkel: string) {
+    await this.skrivNaa()
+    this.vis(await kall<Arbeidskopi>('GET', `/api/arbeidskopier/${nokkel}`))
+  }
+
+  /**
+   * Åpner et innlegg fra WordPress. Svarer med det som hindrer
+   * redigering, når noe gjør det: da åpnes ikke innlegget.
+   */
+  async aapneWp(id: number, forkastKopi = false): Promise<{ ukjent: string[]; kopi: boolean }> {
+    await this.skrivNaa()
+    this.henter = true
+    try {
+      const nokkel = `wp-${id}`
+      if (!forkastKopi) {
+        // Endringer som ikke er lagret i WordPress, går foran.
+        const kopi = await kall<Arbeidskopi>('GET', `/api/arbeidskopier/${nokkel}`).catch(() => null)
+        if (kopi?.ulagret) {
+          this.vis(kopi)
+          return { ukjent: [], kopi: true }
+        }
+      }
+      const p = await wp.hentInnlegg(id)
+      const lest = lesMarkup(p.markup)
+      const ukjent = lest.blokker ? ukjentTekst(lest.blokker) : lest.ukjent
+      const stil = lest.blokker ? fraMarkupstil(lest.stil) : null
+      if (lest.blokker && !stil) ukjent.push('Innlegget har en stil Blogeditor ikke kjenner')
+      if (!lest.blokker || !stil || ukjent.length) return { ukjent, kopi: false }
+      const bilde = p.fremhevet ? await wp.hentMedia(p.fremhevet).catch(() => null) : null
+      const felter: Felter = {
+        ...tomme(),
+        nokkel,
+        wpId: p.id,
+        status: p.status,
+        utdrag: p.utdrag,
+        kategorier: p.kategorier,
+        fremhevet: bilde ? { id: bilde.id, url: (bilde.storrelser.large ?? bilde).url, alt: bilde.alt } : null,
+        slug: p.slug,
+        lenke: p.lenke,
+        endretWp: p.endret,
+        stil,
+      }
+      this.bytt(felter, tilDokument(p.tittel, lest.blokker), false)
+      return { ukjent: [], kopi: false }
+    } finally {
+      this.henter = false
+    }
+  }
+
+  /** Tittelen og treet slik de står i editoren nå. */
+  innhold(): { tittel: string; blokker: Blokk[] } {
+    return this.editor ? innholdet(this.editor) : { tittel: '', blokker: [] }
+  }
+
+  /** Noe er endret: innlegget er ulagret, og arbeidskopien skrives om litt. */
+  merk() {
+    this.ulagret = true
+    if (this.timer) clearTimeout(this.timer)
+    this.timer = setTimeout(() => this.skrivNaa(), 1200)
+  }
+
+  /** Setter et felt rundt innlegget. */
+  sett(endring: Partial<Felter>) {
+    this.felter = { ...this.felter, ...endring }
+    this.merk()
+  }
+
+  /** Skriver arbeidskopien nå. */
+  async skrivNaa() {
+    if (this.timer) clearTimeout(this.timer)
+    this.timer = null
+    if (!this.editor) return
+    const { tittel, blokker } = this.innhold()
+    // Et nytt innlegg som ingen har skrevet i, er ikke verdt en arbeidskopi.
+    if (this.felter.wpId === null && !this.ulagret) return
+    const kopi: Arbeidskopi = { ...$state.snapshot(this.felter), tittel, blokker, ulagret: this.ulagret, endret: Date.now() }
+    try {
+      await kall('PUT', `/api/arbeidskopier/${kopi.nokkel}`, kopi)
+    } catch {
+      /* prøves igjen ved neste endring */
+    }
+  }
+
+  /** Det som hindrer lagring i WordPress. Tom: innlegget kan lagres. */
+  hindrer(): string {
+    const { tittel, blokker } = this.innhold()
+    if (this.lasterOpp > 0 || alle(blokker).some((b) => b.name === 'core/image' && b.attributes.url.startsWith('blob:'))) return 'Et bilde er ikke ferdig lastet opp. Vent litt, og prøv igjen.'
+    if (!tittel && !blokker.length) return 'Innlegget er tomt.'
+    return ''
+  }
+
+  /**
+   * Lagrer innlegget i WordPress. Uten `status` beholder det statusen
+   * det har: et utkast forblir utkast, et publisert innlegg oppdateres.
+   */
+  async lagre(status?: wp.Status): Promise<void> {
+    const hinder = this.hindrer()
+    if (hinder) throw new Error(hinder)
+    const { tittel, blokker } = this.innhold()
+    this.lagrer = true
+    try {
+      const f = this.felter
+      const p = await wp.lagreInnlegg(f.wpId, {
+        tittel,
+        markup: skrivMarkup(blokker, tilMarkupstil(f.stil)),
+        utdrag: f.utdrag,
+        kategorier: f.kategorier,
+        fremhevet: f.fremhevet?.id ?? 0,
+        slug: f.slug || undefined,
+        status: status ?? (f.status === 'ny' ? 'draft' : f.status),
+      })
+      const gammel = f.nokkel
+      this.felter = { ...f, nokkel: `wp-${p.id}`, wpId: p.id, status: p.status, slug: p.slug, lenke: p.lenke, endretWp: p.endret, kategorier: p.kategorier }
+      this.ulagret = false
+      localStorage.setItem(SIST, this.felter.nokkel)
+      await this.skrivNaa()
+      if (gammel !== this.felter.nokkel) await kall('DELETE', `/api/arbeidskopier/${gammel}`).catch(() => null)
+    } finally {
+      this.lagrer = false
+    }
+  }
+
+  /** Forkaster arbeidskopien. Innlegget i WordPress røres ikke. */
+  async forkast(nokkel: string) {
+    await kall('DELETE', `/api/arbeidskopier/${nokkel}`)
+    if (nokkel === this.felter.nokkel) {
+      this.ulagret = false
+      if (this.felter.wpId !== null) await this.aapneWp(this.felter.wpId, true)
+      else this.nytt()
+    }
+  }
+
+  async kopier(): Promise<KopiIListe[]> {
+    return kall<KopiIListe[]>('GET', '/api/arbeidskopier')
+  }
+}
+
+export const lager = new Lager()

@@ -16,6 +16,9 @@ services:
       # på tailnettet.
       BLOGEDITOR_BRUKERE: "${BLOGEDITOR_BRUKERE:-}"
       OPPER_BASE: "${OPPER_BASE:-https://api.opper.ai/v3/compat}"
+      # WordPress: adressen (uten /wp-json) og navnet flaten viser.
+      WORDPRESS_BASE: "${WORDPRESS_BASE:-}"
+      WORDPRESS_NAVN: "${WORDPRESS_NAVN:-kode15.no}"
       TZ: Europe/Oslo
     volumes:
       # Innleggene, samtalene, innstillingene og det brukeren laster opp.
@@ -24,6 +27,8 @@ services:
       # Blogeditor starter også før nøkkelen er levert, og en ny nøkkel
       # gjelder uten omstart.
       - ./secrets/opper:/run/secrets/opper:ro
+      # Hemmeligheten Blogeditor og WordPress deler (wordpress/blogeditor-bro.php).
+      - ./secrets/${WORDPRESS_HEMMELIGHET:-wordpress}:/run/secrets/wordpress:ro
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8510/healthz"]
       interval: 30s

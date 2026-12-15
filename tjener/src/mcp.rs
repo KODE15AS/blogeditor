@@ -1,8 +1,15 @@
-//! MCP-tjeneren `blogeditor`: alt agentene kan gjøre.
+//! MCP-tjenerne `blogeditor` og `blogeditor-les`: alt agentene kan gjøre.
 //!
 //! Agentene har verken terminal eller filer. Modusene deres i Zoo Code
-//! har bare gruppen `mcp`, og den eneste MCP-tjeneren er denne. Det som
-//! ikke er et verktøy her, kan en agent ikke gjøre.
+//! har bare gruppen `mcp`, og de eneste MCP-tjenerne er disse to. Det som
+//! ikke er et verktøy her, kan en agent ikke gjøre. Det finnes ikke noe
+//! verktøy for å publisere.
+//!
+//! `blogeditor-les` (`/mcp/les`) har bare verktøyene som leser. Den er
+//! Kontrollørens: den som bare skal lese, kan heller ikke endre.
+//!
+//! Verktøyene som leser eller endrer innlegget, utføres i vinduet der
+//! editoren er åpen (`bro.rs`, og `flate/src/innlegg/verktoy.ts`).
 //!
 //! Protokollen er MCP over HTTP (Streamable HTTP) uten strøm: hvert
 //! kall er en POST med ett JSON-RPC-kall, og svaret er JSON.
@@ -21,6 +28,8 @@ use crate::{innboks, App};
 
 /// Navnet på tjeneren, slik Zoo Code kjenner den.
 pub const NAVN: &str = "blogeditor";
+/// Tjeneren som bare leser.
+pub const NAVN_LES: &str = "blogeditor-les";
 
 pub async fn ikke_stotte() -> Response {
     (StatusCode::METHOD_NOT_ALLOWED, "Tjeneren svarer bare på POST.\n").into_response()
@@ -29,7 +38,8 @@ pub async fn ikke_stotte() -> Response {
 /// Det tjeneren gir en agent, slik det står i Innstillinger.
 pub fn om(tjener: &str) -> String {
     match tjener {
-        NAVN => "leser og endrer innlegget gjennom verktøyene i Blogeditor".to_string(),
+        NAVN => "leser og endrer innlegget gjennom verktøyene i Blogeditor, og lagrer utkast. Publiserer ikke".to_string(),
+        NAVN_LES => "leser innlegget. Endrer ingenting".to_string(),
         annet => format!("verktøyene fra {annet}"),
     }
 }
@@ -50,25 +60,132 @@ impl Verktoysvar {
     }
 }
 
-fn verktoy() -> Value {
-    json!([{
-        "name": "les_vedlegg",
-        "description": "Leser en fil brukeren har lastet opp til samtalen. En linje «Vedlagt fil: <id>» i oppdraget er en slik fil. Svarer med teksten i fila: Word-dokumenter og PDF-er som Markdown, tekstfiler som de er. Et bilde får du som bilde.",
-        "inputSchema": {
-            "type": "object",
-            "properties": { "id": { "type": "string", "description": "Id-en som står etter «Vedlagt fil:», for eksempel 20261215-093000-utkast." } },
-            "required": ["id"],
-            "additionalProperties": false,
+/// Formatet agentene skriver innhold i.
+const MARKDOWN: &str = "Innholdet skrives som enkel Markdown, med en tom linje mellom blokkene: et avsnitt er ren tekst, en overskrift starter med «## » (eller «### » og «#### » for underoverskrifter), og et sitat starter med «> » (en siste linje «> — Navn» blir kilden). I teksten: **fet**, *kursiv* og [lenketekst](https://adresse). Lister, tabeller, kode og bilder finnes ikke: skriv punktene som avsnitt. Tittelen på innlegget er et eget felt, ikke en overskrift i innholdet.";
+
+/// Verktøyene som utføres i vinduet der editoren er åpen.
+const I_VINDUET: [&str; 8] = ["les_innlegg", "skriv_innlegg", "sett_inn", "endre_blokk", "flytt_blokk", "slett_blokk", "sett_felter", "lagre_utkast"];
+/// Verktøyene som bare leser.
+const LESER: [&str; 2] = ["les_innlegg", "les_vedlegg"];
+
+fn verktoy(bare_lese: bool) -> Value {
+    let streng = |om: &str| json!({ "type": "string", "description": om });
+    let alle = json!([
+        {
+            "name": "les_innlegg",
+            "description": "Leser innlegget som er åpent i editoren: tittelen, utdraget, kategorien, statusen og blokkene. Hver blokk står på en linje som starter med id-en i hakeparentes, for eksempel «[b3kd9x2a] ## En overskrift». Id-ene brukes i de andre verktøyene. Les innlegget før du endrer det, og på nytt når brukeren har arbeidet i mellomtiden.",
+            "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false },
         },
-    }])
+        {
+            "name": "skriv_innlegg",
+            "description": format!("Skriver hele innholdet i innlegget på nytt, og erstatter alle blokkene som står der. Brukes til et førsteutkast, eller når hele teksten skal skrives om. Bilder og gallerier som står i innlegget, går tapt: bruk «endre_blokk» og «sett_inn» når innlegget har bilder som skal beholdes. Brukeren kan angre. {MARKDOWN}"),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "innhold": streng("Hele innholdet, som Markdown."),
+                    "tittel": streng("Tittelen på innlegget. Utelat for å beholde den som står."),
+                    "utdrag": streng("Utdraget (ingressen): én til to setninger som vises i lister og i søk. Utelat for å beholde det som står."),
+                },
+                "required": ["innhold"],
+                "additionalProperties": false,
+            },
+        },
+        {
+            "name": "sett_inn",
+            "description": format!("Setter inn nye blokker i innlegget, etter en blokk som står der. {MARKDOWN}"),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "etter": streng("Id-en til blokken de nye skal stå etter. «start» setter dem først, «slutt» sist."),
+                    "innhold": streng("De nye blokkene, som Markdown."),
+                },
+                "required": ["etter", "innhold"],
+                "additionalProperties": false,
+            },
+        },
+        {
+            "name": "endre_blokk",
+            "description": format!("Endrer én blokk. For et avsnitt, en overskrift eller et sitat: gi «innhold» med den nye teksten. Blokken blir det innholdet sier, så et avsnitt kan bli en overskrift, eller deles i flere blokker. For et bilde: gi «alt» og «bildetekst». {MARKDOWN}"),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "id": streng("Id-en til blokken."),
+                    "innhold": streng("Den nye teksten, som Markdown. Ikke for bilder."),
+                    "alt": streng("Bare for bilder: alt-teksten, som beskriver bildet for den som ikke ser det."),
+                    "bildetekst": streng("Bare for bilder: teksten som står under bildet."),
+                },
+                "required": ["id"],
+                "additionalProperties": false,
+            },
+        },
+        {
+            "name": "flytt_blokk",
+            "description": "Flytter en blokk til en annen plass i innlegget.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "id": streng("Id-en til blokken som flyttes."),
+                    "etter": streng("Id-en til blokken den skal stå etter. «start» setter den først, «slutt» sist."),
+                },
+                "required": ["id", "etter"],
+                "additionalProperties": false,
+            },
+        },
+        {
+            "name": "slett_blokk",
+            "description": "Sletter én blokk fra innlegget. Brukeren kan angre.",
+            "inputSchema": { "type": "object", "properties": { "id": streng("Id-en til blokken.") }, "required": ["id"], "additionalProperties": false },
+        },
+        {
+            "name": "sett_felter",
+            "description": "Setter feltene rundt innlegget: tittelen, utdraget og kategorien. Gi bare feltene som skal endres.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "tittel": streng("Tittelen på innlegget."),
+                    "utdrag": streng("Utdraget (ingressen): én til to setninger som vises i lister og i søk."),
+                    "kategori": streng("Navnet på kategorien. Den må finnes i WordPress: «les_innlegg» viser dem som finnes."),
+                },
+                "additionalProperties": false,
+            },
+        },
+        {
+            "name": "lagre_utkast",
+            "description": "Lagrer innlegget i WordPress. Et innlegg som ikke er publisert, lagres som utkast og blir ikke synlig for leserne. Et innlegg som alt er publisert, lagres ikke herfra: det gjør brukeren selv. Du kan ikke publisere.",
+            "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false },
+        },
+        {
+            "name": "les_vedlegg",
+            "description": "Leser en fil brukeren har lastet opp til samtalen. En linje «Vedlagt fil: <id>» i oppdraget er en slik fil. Svarer med teksten i fila: Word-dokumenter og PDF-er som Markdown, tekstfiler som de er. Et bilde får du som bilde.",
+            "inputSchema": {
+                "type": "object",
+                "properties": { "id": streng("Id-en som står etter «Vedlagt fil:», for eksempel 20261215-093000-utkast.") },
+                "required": ["id"],
+                "additionalProperties": false,
+            },
+        },
+    ]);
+    match alle {
+        Value::Array(liste) => Value::Array(liste.into_iter().filter(|v| !bare_lese || v.get("name").and_then(Value::as_str).is_some_and(|n| LESER.contains(&n))).collect()),
+        annet => annet,
+    }
 }
 
 /// Navnene på verktøyene. Alle godkjennes uten spørsmål (`hugr::skriv_alt`).
-pub fn verktoynavn() -> Vec<String> {
-    verktoy().as_array().map(|a| a.iter().filter_map(|v| v.get("name").and_then(Value::as_str).map(str::to_string)).collect()).unwrap_or_default()
+pub fn verktoynavn(bare_lese: bool) -> Vec<String> {
+    verktoy(bare_lese).as_array().map(|a| a.iter().filter_map(|v| v.get("name").and_then(Value::as_str).map(str::to_string)).collect()).unwrap_or_default()
 }
 
 pub async fn kall(State(app): State<Arc<App>>, Json(k): Json<Value>) -> Response {
+    svar(&app, k, false).await
+}
+
+/// Tjeneren som bare leser (`/mcp/les`).
+pub async fn kall_les(State(app): State<Arc<App>>, Json(k): Json<Value>) -> Response {
+    svar(&app, k, true).await
+}
+
+async fn svar(app: &Arc<App>, k: Value, bare_lese: bool) -> Response {
     let metode = k.get("method").and_then(Value::as_str).unwrap_or_default();
     // Et varsel har ingen id og skal ikke ha svar.
     let Some(id) = k.get("id").cloned() else { return StatusCode::ACCEPTED.into_response() };
@@ -79,11 +196,12 @@ pub async fn kall(State(app): State<Arc<App>>, Json(k): Json<Value>) -> Response
             "serverInfo": { "name": NAVN, "version": env!("CARGO_PKG_VERSION") },
         })),
         "ping" => Ok(json!({})),
-        "tools/list" => Ok(json!({ "tools": verktoy() })),
+        "tools/list" => Ok(json!({ "tools": verktoy(bare_lese) })),
         "tools/call" => {
             let navn = k.pointer("/params/name").and_then(Value::as_str).unwrap_or_default().to_string();
             let arg = k.pointer("/params/arguments").cloned().unwrap_or(Value::Null);
-            match utfor(&app, &navn, &arg).await {
+            let utfort = if bare_lese && !LESER.contains(&navn.as_str()) { None } else { utfor(app, &navn, &arg).await };
+            match utfort {
                 Some(s) => {
                     use base64::Engine;
                     let mut innhold = vec![json!({ "type": "text", "text": s.tekst })];
@@ -109,6 +227,10 @@ async fn utfor(app: &Arc<App>, navn: &str, arg: &Value) -> Option<Verktoysvar> {
     let tekst = |felt: &str| arg.get(felt).and_then(Value::as_str).unwrap_or_default().to_string();
     Some(match navn {
         "les_vedlegg" => les_vedlegg(app, &tekst("id")).await,
+        n if I_VINDUET.contains(&n) => match app.bro.spor(n, arg).await {
+            Ok(svar) => Verktoysvar::ok(svar),
+            Err(grunn) => Verktoysvar::feil(grunn),
+        },
         _ => return None,
     })
 }
@@ -146,5 +268,22 @@ async fn les_vedlegg(app: &App, id: &str) -> Verktoysvar {
         Ok(t) if t.chars().count() > MAKS_TEGN => Verktoysvar::ok(format!("{}\n\n… [resten av «{}» er utelatt: fila er lengre enn {MAKS_TEGN} tegn]", t.chars().take(MAKS_TEGN).collect::<String>(), om.navn)),
         Ok(t) => Verktoysvar::ok(t),
         Err(e) => Verktoysvar::feil(format!("«{}» lot seg ikke lese: {e}", om.navn)),
+    }
+}
+
+#[cfg(test)]
+mod prover {
+    use super::*;
+
+    #[test]
+    fn ingen_verktoy_publiserer_og_lesetjeneren_endrer_ikke() {
+        let alle = verktoynavn(false);
+        assert_eq!(alle.len(), 9);
+        assert!(!alle.iter().any(|n| n.contains("publiser")));
+        assert_eq!(verktoynavn(true), vec!["les_innlegg", "les_vedlegg"]);
+        // Alt som står i lista, kan utføres: i vinduet, eller her.
+        for n in &alle {
+            assert!(I_VINDUET.contains(&n.as_str()) || n == "les_vedlegg", "{n}");
+        }
     }
 }

@@ -10,6 +10,8 @@
 //! Containeren har verken `docker.sock`, `~/dev` eller nøkler til GitHub.
 
 mod api;
+mod arbeidskopi;
+mod bro;
 mod hugr;
 mod innboks;
 mod innstillinger;
@@ -18,6 +20,7 @@ mod mcp;
 mod opphav;
 mod proxy;
 mod samtaler;
+mod wp;
 
 use std::{
     net::SocketAddr,
@@ -56,12 +59,24 @@ pub struct Oppsett {
     pub ide: String,
     /// Tailscale-brukerne som slipper inn. Tom liste: alle på tailnettet.
     pub brukere: Vec<String>,
+    /// Adressen til WordPress, uten `/wp-json`. Tom: ikke koblet til.
+    pub wp_base: String,
+    /// Navnet på nettstedet, slik flaten viser det.
+    pub wp_navn: String,
+    /// Fila med hemmeligheten Blogeditor og WordPress deler, levert av
+    /// Bitvordr. Leses ved hvert kall, som nøkkelen til Opper.
+    pub wp_token_fil: PathBuf,
 }
 
 impl Oppsett {
     /// Nøkkelen til Opper. `None` når Bitvordr ikke har levert den.
     pub fn opper_nokkel(&self) -> Option<String> {
         std::fs::read_to_string(&self.opper_fil).ok().map(|t| t.trim().to_string()).filter(|t| !t.is_empty())
+    }
+
+    /// Hemmeligheten til WordPress. `None` når den ikke er levert.
+    pub fn wp_token(&self) -> Option<String> {
+        std::fs::read_to_string(&self.wp_token_fil).ok().map(|t| t.trim().to_string()).filter(|t| !t.is_empty())
     }
 }
 
@@ -87,6 +102,8 @@ pub struct App {
     pub ide_http: reqwest::Client,
     pub t: Mutex<Tilstand>,
     pub modeller: Mutex<Option<(Instant, Vec<innstillinger::Modell>)>>,
+    /// Veien fra agentene til editoren i vinduet.
+    pub bro: bro::Bro,
 }
 
 impl App {
@@ -114,6 +131,9 @@ async fn main() -> anyhow::Result<()> {
         opper_fil: PathBuf::from(miljo("BLOGEDITOR_OPPER_FIL", "/run/secrets/opper/TOKEN-VALUE")),
         ide: miljo("BLOGEDITOR_IDE", "127.0.0.1:8080"),
         brukere: miljo("BLOGEDITOR_BRUKERE", "").split(',').map(|b| b.trim().to_lowercase()).filter(|b| !b.is_empty()).collect(),
+        wp_base: miljo("WORDPRESS_BASE", ""),
+        wp_navn: miljo("WORDPRESS_NAVN", "WordPress"),
+        wp_token_fil: PathBuf::from(miljo("BLOGEDITOR_WP_TOKEN_FIL", "/run/secrets/wordpress/TOKEN-VALUE")),
     };
     std::fs::create_dir_all(&o.data)?;
     if o.opper_nokkel().is_none() {
@@ -130,6 +150,7 @@ async fn main() -> anyhow::Result<()> {
         ide_http,
         t: Mutex::new(Tilstand { agent: forrige.agent }),
         modeller: Mutex::new(None),
+        bro: bro::Bro::default(),
     });
 
     hugr::skriv_alt(&app).await?;
@@ -167,8 +188,15 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/innboks/{id}", delete(api::slett_opplastet))
         .route("/api/innboks/{id}/sett-inn", post(api::sett_inn_opplastet))
         .route("/api/innboks/{id}/{fil}", get(api::opplastet_fil))
+        // Innlegget: WordPress, arbeidskopiene og broen fra agentene.
+        .route("/api/wp/{*sti}", any(wp::videre).layer(DefaultBodyLimit::max(wp::MAKS_BYTES + 1024)))
+        .route("/api/arbeidskopier", get(arbeidskopi::liste))
+        .route("/api/arbeidskopier/{nokkel}", get(arbeidskopi::les).put(arbeidskopi::skriv).delete(arbeidskopi::slett).layer(DefaultBodyLimit::max(16 * 1024 * 1024)))
+        .route("/api/bro/neste", get(bro::neste))
+        .route("/api/bro/svar", post(bro::svar))
         .route("/intern/opper/{*rest}", any(proxy::opper))
         .route("/mcp", post(mcp::kall).get(mcp::ikke_stotte).delete(mcp::ikke_stotte))
+        .route("/mcp/les", post(mcp::kall_les).get(mcp::ikke_stotte).delete(mcp::ikke_stotte))
         .route("/ide", any(proxy::ide))
         .route("/ide/", any(proxy::ide))
         .route("/ide/{*rest}", any(proxy::ide))

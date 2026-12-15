@@ -39,6 +39,8 @@ export type Tilstand = {
   opper: boolean
   /** Brukeren Tailscale oppgir. */
   bruker: string
+  /** Navnet på nettstedet innleggene publiseres på. Tom: WordPress er ikke koblet til. */
+  wordpress: string
 }
 export type Trinn = { modell: string; tenkenivaa: string }
 export type Innstillinger = {

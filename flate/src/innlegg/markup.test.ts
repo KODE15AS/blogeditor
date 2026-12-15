@@ -13,6 +13,48 @@ const KJENTE = [
   'img_width', 'img_width_left', 'img_wh', 'img_aspect', 'img_aspect_width', 'img_ekstern', 'img_full_size', 'quote', 'quote_uten', 'gallery', 'gallery_3',
 ]
 
+/** Stilen som er overstyrt for innlegget, på avsnitt og overskrifter. */
+const MED_STIL = ['p_stil', 'p_stil_center', 'p_stil_storrelse', 'p_stil_linje', 'p_stil_farge', 'h2_stil', 'h3_stil_center', 'h2_stil_vekt', 'h2_stil_farge']
+
+describe('stil for innlegget', () => {
+  for (const n of MED_STIL) {
+    it(`${n}: markup til tre og stil, og tilbake, er uendret`, () => {
+      expect(f[n].gyldig, n).toBe(true)
+      const lest = lesMarkup(f[n].markup)
+      expect(lest.ukjent).toEqual([])
+      if (!lest.blokker) throw new Error('ikke lest')
+      expect(Object.keys(lest.stil)).toHaveLength(1)
+      expect(skrivMarkup(lest.blokker, lest.stil)).toBe(f[n].markup)
+    })
+  }
+
+  it('stilen gjelder alle avsnittene og overskriftene, men ikke sitatene', () => {
+    const lest = lesMarkup([f.p.markup, f.h2.markup, f.quote.markup, f.p_style_center.markup].join('\n\n'))
+    if (!lest.blokker) throw new Error('ikke lest')
+    expect(lest.stil).toEqual({})
+    const stil = { tekst: { fontSize: '18px', lineHeight: '1.8', color: '#233038' }, overskrift: { fontWeight: '700', color: '#233038' } }
+    const ut = skrivMarkup(lest.blokker, stil)
+    expect(ut.match(/font-size:18px/g)).toHaveLength(2)
+    expect(ut).toContain('<h2 class="wp-block-heading has-text-color" style="color:#233038;font-weight:700">')
+    expect(ut).toContain('<p class="has-text-align-center has-text-color" style="color:#233038;font-size:18px;line-height:1.8">')
+    const igjen = lesMarkup(ut)
+    if (!igjen.blokker) throw new Error(igjen.ukjent.join(' '))
+    expect(igjen.stil).toEqual(stil)
+    expect(skrivMarkup(igjen.blokker)).toBe(skrivMarkup(lest.blokker))
+  })
+
+  it('ulik stil fra avsnitt til avsnitt åpnes ikke', () => {
+    const lest = lesMarkup([f.p_stil.markup, f.p.markup].join('\n\n'))
+    expect(lest.blokker).toBeNull()
+    expect(lest.ukjent.join(' ')).toContain('ulik stil')
+  })
+
+  it('en stil WordPress ikke ville skrevet for attributtene, åpnes ikke', () => {
+    const lest = lesMarkup(f.p_stil.markup.replace('font-size:18px', 'font-size:19px'))
+    expect(lest.blokker).toBeNull()
+  })
+})
+
 describe('markup', () => {
   it('fasiten er gyldig i WordPress', () => {
     for (const n of KJENTE) expect(f[n].gyldig, n).toBe(true)
@@ -76,7 +118,7 @@ describe('markup', () => {
   })
 
   it('et tomt innlegg er et tomt tre', () => {
-    expect(lesMarkup('')).toEqual({ blokker: [], ukjent: [] })
+    expect(lesMarkup('')).toEqual({ blokker: [], ukjent: [], stil: {} })
     expect(skrivMarkup([])).toBe('')
   })
 })

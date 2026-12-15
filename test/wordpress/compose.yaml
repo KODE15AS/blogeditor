@@ -10,11 +10,11 @@ services:
     environment:
       MARIADB_DATABASE: wordpress
       MARIADB_USER: wordpress
-      MARIADB_PASSWORD_FILE: /run/secrets/prove/DB-PASS
+      MARIADB_PASSWORD_FILE: /run/secrets/admin/DB-PASS
       MARIADB_RANDOM_ROOT_PASSWORD: "1"
     volumes:
       - db:/var/lib/mysql
-      - ../../secrets/prove-wordpress:/run/secrets/prove:ro
+      - ../../secrets/prove-wordpress-admin:/run/secrets/admin:ro
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s
@@ -32,7 +32,7 @@ services:
       WORDPRESS_DB_HOST: db
       WORDPRESS_DB_NAME: wordpress
       WORDPRESS_DB_USER: wordpress
-      WORDPRESS_DB_PASSWORD_FILE: /run/secrets/prove/DB-PASS
+      WORDPRESS_DB_PASSWORD_FILE: /run/secrets/admin/DB-PASS
       BLOGEDITOR_TOKEN_FIL: /run/secrets/prove/TOKEN-VALUE
       # Som på kode15.no: HTTPS ender foran WordPress.
       WORDPRESS_CONFIG_EXTRA: |
@@ -45,7 +45,9 @@ services:
     volumes:
       - wp:/var/www/html
       - ../../wordpress/blogeditor-bro.php:/var/www/html/wp-content/mu-plugins/blogeditor-bro.php:ro
+      # Hemmeligheten deles med Blogeditor. Passordene gjør det ikke.
       - ../../secrets/prove-wordpress:/run/secrets/prove:ro
+      - ../../secrets/prove-wordpress-admin:/run/secrets/admin:ro
     networks:
       default:
       blogeditor:

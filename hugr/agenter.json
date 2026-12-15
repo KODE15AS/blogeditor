@@ -1,6 +1,6 @@
 {
   "utgave": 1,
-  "om": "Agentene i Blogeditor: én modus i Zoo Code per agent, og modelltrinnet hver bruker. Tjeneren lager modusene, modellprofilene og reglene av denne fila ved oppstart og når innstillingene endres. Agentene hjelper bare med innholdet i innlegget. Alle har bare gruppen «mcp»: verktøyene i MCP-tjeneren blogeditor, og ingen terminal eller filer. Hvilken modell hvert trinn er, velges i Innstillinger. «standard» gjelder til noe annet er valgt. Trinnet «kontroll» er Kontrollørens eget, og har en modell fra en annen produsent enn den som skriver: den som skrev, skal ikke være sensoren. «dirigent» er agenten brukeren snakker med når agenten ikke velges i linjen over samtalen.",
+  "om": "Agentene i Blogeditor: én modus i Zoo Code per agent, og modelltrinnet hver bruker. Tjeneren lager modusene, modellprofilene og reglene av denne fila ved oppstart og når innstillingene endres. Agentene hjelper bare med innholdet i innlegget. Alle har bare gruppen «mcp»: verktøyene i MCP-tjeneren blogeditor, og ingen terminal eller filer. En agent med «bare_lese» får tjeneren blogeditor-les, som ikke har verktøyene som endrer. Hvilken modell hvert trinn er, velges i Innstillinger. «standard» gjelder til noe annet er valgt. Trinnet «kontroll» er Kontrollørens eget, og har en modell fra en annen produsent enn den som skriver: den som skrev, skal ikke være sensoren. «dirigent» er agenten brukeren snakker med når agenten ikke velges i linjen over samtalen.",
   "trinn": [
     "sterk",
     "middels",
@@ -70,8 +70,9 @@
       "grupper": [
         "mcp"
       ],
+      "bare_lese": true,
       "gjor": "Leser innlegget som en kritisk leser før publisering, og sier hva som bør rettes. Endrer ingenting.",
-      "rolle": "Du er Kontrollør i Blogeditor. Du leser innlegget som er åpent, slik en kritisk leser gjør før publisering: påstander uten dekning, uklare avsnitt, manglende alt-tekst, utdrag, kategori og fremhevet bilde, og en tittel som ikke holder det den lover. Du endrer ingenting i innlegget. Du gir skribenten en kort liste over det som bør rettes."
+      "rolle": "Du er Kontrollør i Blogeditor. Du leser innlegget som er åpent, slik en kritisk leser gjør før publisering: påstander uten dekning, uklare avsnitt, manglende alt-tekst, utdrag, kategori og fremhevet bilde, og en tittel som ikke holder det den lover. Du endrer ingenting i innlegget: du har bare verktøyene som leser (MCP-tjeneren blogeditor-les). Du gir skribenten en kort liste over det som bør rettes."
     }
   ]
 }

@@ -70,11 +70,20 @@ pub struct AgentIListe {
     pub rolle: String,
 }
 
+/// MCP-tjeneren agenten får: den som bare leser, eller den med alt.
+fn mcp_tjener(a: &innstillinger::Agent) -> &'static str {
+    if a.bare_lese {
+        mcp::NAVN_LES
+    } else {
+        mcp::NAVN
+    }
+}
+
 /// Det en agent kan gjøre, slik brukeren leser det.
 fn verktoy(a: &innstillinger::Agent) -> Vec<String> {
     let mut ut = Vec::new();
     if a.grupper.iter().any(|g| g.as_str() == Some("mcp")) {
-        ut.push(mcp::om(mcp::NAVN));
+        ut.push(mcp::om(mcp_tjener(a)));
     }
     ut.push(if a.grupper.is_empty() { "deler ut deloppgaver, spør og melder seg ferdig".to_string() } else { "spør og melder seg ferdig".to_string() });
     ut
@@ -178,7 +187,7 @@ fn moduser(f: &Fasit) -> Vec<Value> {
                 "whenToUse": a.gjor,
                 "description": a.gjor,
                 "groups": a.grupper,
-                "allowedMcpServers": [mcp::NAVN],
+                "allowedMcpServers": [mcp_tjener(a)],
                 "source": "global",
             })
         })
@@ -343,7 +352,14 @@ pub async fn skriv_alt(app: &App) -> Result<()> {
                 mcp::NAVN: {
                     "type": "streamable-http",
                     "url": format!("http://127.0.0.1:{}/mcp", app.o.port),
-                    "alwaysAllow": mcp::verktoynavn(),
+                    "alwaysAllow": mcp::verktoynavn(false),
+                    "timeout": 300,
+                    "disabled": false,
+                },
+                mcp::NAVN_LES: {
+                    "type": "streamable-http",
+                    "url": format!("http://127.0.0.1:{}/mcp/les", app.o.port),
+                    "alwaysAllow": mcp::verktoynavn(true),
                     "timeout": 300,
                     "disabled": false,
                 }

@@ -1,0 +1,189 @@
+// WordPress, gjennom tjeneren (`/api/wp/…`, se tjener/src/wp.rs).
+// WordPress er fasit for innleggene og bildene.
+
+export type Bildestorrelse = { url: string; bredde: number; hoyde: number }
+
+/** Et bilde i mediebiblioteket. */
+export type Media = {
+  id: number
+  /** Bildet i full størrelse. */
+  url: string
+  alt: string
+  bredde: number
+  hoyde: number
+  /** Størrelsene WordPress har laget: thumbnail, medium, large … */
+  storrelser: Record<string, Bildestorrelse>
+}
+
+export type Status = 'draft' | 'publish' | 'future' | 'pending' | 'private'
+
+/** Et innlegg slik WordPress har det, til redigering. */
+export type WpInnlegg = {
+  id: number
+  status: Status
+  tittel: string
+  markup: string
+  utdrag: string
+  kategorier: number[]
+  fremhevet: number
+  slug: string
+  lenke: string
+  /** Når innlegget sist ble endret i WordPress (UTC). */
+  endret: string
+}
+
+export type IListe = { id: number; status: Status; tittel: string; endret: string; lenke: string }
+export type Kategori = { id: number; navn: string }
+export type Meg = { id: number; navn: string; kanPublisere: boolean; kanLasteOpp: boolean }
+
+/** En feil fra WordPress eller fra veien dit, med en melding brukeren kan lese. */
+export class WpFeil extends Error {
+  constructor(
+    melding: string,
+    public status: number,
+  ) {
+    super(melding)
+  }
+}
+
+async function wp<T>(metode: string, sti: string, kropp?: unknown, hoder: Record<string, string> = {}): Promise<T> {
+  const fil = kropp instanceof Blob
+  let svar: Response
+  try {
+    svar = await fetch(`/api/wp/${sti}`, {
+      method: metode,
+      headers: { ...(kropp !== undefined && !fil ? { 'Content-Type': 'application/json' } : {}), ...hoder },
+      body: kropp === undefined ? undefined : fil ? kropp : JSON.stringify(kropp),
+    })
+  } catch {
+    throw new WpFeil('Fikk ikke kontakt med Blogeditor.', 0)
+  }
+  const tekst = await svar.text()
+  let data: any = null
+  try {
+    data = tekst ? JSON.parse(tekst) : null
+  } catch {
+    /* ikke JSON */
+  }
+  if (!svar.ok) {
+    // «feil» kommer fra tjeneren, «message» fra WordPress.
+    const melding = data?.feil ?? (data?.message ? `WordPress: ${String(data.message).replace(/<[^>]*>/g, '')}` : `WordPress svarte ${svar.status}.`)
+    throw new WpFeil(melding, svar.status)
+  }
+  return data as T
+}
+
+function media(m: any): Media {
+  const d = m.media_details ?? {}
+  const storrelser: Record<string, Bildestorrelse> = {}
+  for (const [navn, s] of Object.entries<any>(d.sizes ?? {})) storrelser[navn] = { url: s.source_url, bredde: s.width, hoyde: s.height }
+  return { id: m.id, url: m.source_url, alt: m.alt_text ?? '', bredde: d.width ?? 0, hoyde: d.height ?? 0, storrelser }
+}
+
+/**
+ * Størrelsen et bilde settes inn med: «large» når WordPress har laget
+ * den, ellers hele bildet. Det samme valget som blokkeditoren gjør.
+ */
+export function standardstorrelse(m: Media): { sizeSlug: string; url: string } {
+  return m.storrelser.large ? { sizeSlug: 'large', url: m.storrelser.large.url } : { sizeSlug: 'full', url: m.url }
+}
+
+const BILDER = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif']
+export const MAKS_BILDE = 64 * 1024 * 1024
+
+/** Laster et bilde opp til mediebiblioteket. */
+export async function lastOppBilde(fil: File): Promise<Media> {
+  if (!BILDER.includes(fil.type)) throw new WpFeil(`«${fil.name}» er ikke et bilde Blogeditor kan bruke (JPEG, PNG, GIF, WebP eller AVIF).`, 0)
+  if (fil.size > MAKS_BILDE) throw new WpFeil(`«${fil.name}» er for stort. Blogeditor tar imot bilder opp til 64 MB.`, 0)
+  // Filnavnet står i en overskrift, som bare tar ASCII.
+  const navn = fil.name.normalize('NFKD').replace(/[^\x20-\x7e]/g, '').replace(/["\\]/g, '') || 'bilde'
+  return media(await wp('POST', 'media', fil, { 'Content-Type': fil.type, 'Content-Disposition': `attachment; filename="${navn}"` }))
+}
+
+export async function hentMedia(id: number): Promise<Media> {
+  return media(await wp('GET', `media/${id}`))
+}
+
+/** Bildene i mediebiblioteket, de nyeste først. */
+export async function mediebibliotek(sok = ''): Promise<Media[]> {
+  const liste = await wp<any[]>('GET', `media?media_type=image&per_page=40&orderby=date&order=desc${sok ? `&search=${encodeURIComponent(sok)}` : ''}`)
+  return liste.map(media)
+}
+
+/** Alt-teksten ligger også på bildet i mediebiblioteket, så den følger bildet. */
+export async function settAlt(id: number, alt: string): Promise<void> {
+  await wp('POST', `media/${id}`, { alt_text: alt })
+}
+
+/**
+ * Beskjærer et bilde. WordPress lager et nytt bilde, og det gamle står
+ * urørt i mediebiblioteket. Utsnittet er i prosent av bildet.
+ */
+export async function beskjaer(m: Media, utsnitt: { x: number; y: number; bredde: number; hoyde: number }): Promise<Media> {
+  return media(
+    await wp('POST', `media/${m.id}/edit`, {
+      src: m.url,
+      modifiers: [{ type: 'crop', args: { left: utsnitt.x, top: utsnitt.y, width: utsnitt.bredde, height: utsnitt.hoyde } }],
+    }),
+  )
+}
+
+function innlegg(p: any): WpInnlegg {
+  return {
+    id: p.id,
+    status: p.status,
+    tittel: p.title?.raw ?? '',
+    markup: p.content?.raw ?? '',
+    utdrag: p.excerpt?.raw ?? '',
+    kategorier: p.categories ?? [],
+    fremhevet: p.featured_media ?? 0,
+    slug: p.slug ?? '',
+    lenke: p.link ?? '',
+    endret: p.modified_gmt ?? '',
+  }
+}
+
+/** Innleggene, de sist endrede først. Utkast og publiserte. */
+export async function innleggene(sok = ''): Promise<IListe[]> {
+  const liste = await wp<any[]>(
+    'GET',
+    `posts?context=edit&status=draft,publish,future,pending,private&per_page=50&orderby=modified&order=desc&_fields=id,status,title,modified_gmt,link${sok ? `&search=${encodeURIComponent(sok)}` : ''}`,
+  )
+  return liste.map((p) => ({ id: p.id, status: p.status, tittel: p.title?.raw ?? '', endret: p.modified_gmt ?? '', lenke: p.link ?? '' }))
+}
+
+export async function hentInnlegg(id: number): Promise<WpInnlegg> {
+  return innlegg(await wp('GET', `posts/${id}?context=edit`))
+}
+
+export type Lagres = { tittel: string; markup: string; utdrag: string; kategorier: number[]; fremhevet: number; slug?: string; status: Status }
+
+/** Lagrer innlegget i WordPress. Uten id lages et nytt. */
+export async function lagreInnlegg(id: number | null, l: Lagres): Promise<WpInnlegg> {
+  const kropp: Record<string, unknown> = { title: l.tittel, content: l.markup, excerpt: l.utdrag, featured_media: l.fremhevet, status: l.status }
+  if (l.kategorier.length) kropp.categories = l.kategorier
+  if (l.slug) kropp.slug = l.slug
+  return innlegg(await wp('POST', id === null ? 'posts?context=edit' : `posts/${id}?context=edit`, kropp))
+}
+
+/** Legger innlegget i papirkurven i WordPress. */
+export async function tilPapirkurven(id: number): Promise<void> {
+  await wp('DELETE', `posts/${id}`)
+}
+
+export async function kategorier(): Promise<Kategori[]> {
+  const liste = await wp<any[]>('GET', 'categories?per_page=100&orderby=name&_fields=id,name')
+  return liste.map((k) => ({ id: k.id, navn: String(k.name).replace(/&amp;/g, '&') }))
+}
+
+export async function nyKategori(navn: string): Promise<Kategori> {
+  const k = await wp<any>('POST', 'categories', { name: navn })
+  return { id: k.id, navn: k.name }
+}
+
+/** Brukeren i WordPress som den innloggede personen er. */
+export async function meg(): Promise<Meg> {
+  const m = await wp<any>('GET', 'users/me?context=edit')
+  const kan = m.capabilities ?? {}
+  return { id: m.id, navn: m.name, kanPublisere: !!kan.publish_posts, kanLasteOpp: !!kan.upload_files }
+}

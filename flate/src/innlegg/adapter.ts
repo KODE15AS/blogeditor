@@ -7,7 +7,7 @@
 import { UkjentTekst, fraHtml, tilHtml, type Innhold } from './rik'
 import type { Avsnitt, Bilde, Blokk, Galleri, Overskrift, Sitat } from './tre'
 
-export type Node = { type: string; attrs?: Record<string, unknown>; content?: Node[]; text?: string; marks?: unknown[] }
+export type Node = { type: string; attrs?: Record<string, unknown>; content?: Node[]; text?: string; marks?: { type: string; attrs?: Record<string, unknown> }[] }
 export type Dokument = { type: 'doc'; content: Node[] }
 
 function innhold(html: string): { content?: Node[] } {
@@ -40,7 +40,8 @@ function bilde(b: Bilde): Node {
   }
 }
 
-function tilNode(b: Blokk): Node {
+/** Noden i editoren for en blokk. */
+export function tilNode(b: Blokk): Node {
   switch (b.name) {
     case 'core/paragraph':
       return avsnitt(b)
@@ -108,7 +109,8 @@ function fraBilde(n: Node): Bilde {
   }
 }
 
-function fraNode(n: Node): Blokk {
+/** Blokken for en node i editoren. */
+export function fraNode(n: Node): Blokk {
   const a = n.attrs ?? {}
   switch (n.type) {
     case 'paragraph':
