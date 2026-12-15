@@ -1,0 +1,63 @@
+# Prøve-WordPress for Blogeditor: samme utgave som kode15.no (7.2), med
+# egen database. Den er til for prøvene, så ingenting prøves mot
+# kode15.no. Startes og settes opp med test/wordpress/start.sh.
+name: blogeditor-prove-wordpress
+
+services:
+  db:
+    image: mariadb:11.4
+    container_name: blogeditor-prove-db
+    environment:
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wordpress
+      MARIADB_PASSWORD_FILE: /run/secrets/prove/DB-PASS
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - db:/var/lib/mysql
+      - ../../secrets/prove-wordpress:/run/secrets/prove:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  wordpress:
+    image: wordpress:7.2-php8.3-apache
+    container_name: blogeditor-prove-wordpress
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD_FILE: /run/secrets/prove/DB-PASS
+      BLOGEDITOR_TOKEN_FIL: /run/secrets/prove/TOKEN-VALUE
+      # Som på kode15.no: HTTPS ender foran WordPress.
+      WORDPRESS_CONFIG_EXTRA: |
+        if (isset($$_SERVER['HTTP_X_FORWARDED_PROTO']) && $$_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https') { $$_SERVER['HTTPS'] = 'on'; }
+        define('WP_HOME', '${PROVE_ADRESSE}');
+        define('WP_SITEURL', '${PROVE_ADRESSE}');
+        define('AUTOMATIC_UPDATER_DISABLED', true);
+    ports:
+      - "127.0.0.1:8511:80"
+    volumes:
+      - wp:/var/www/html
+      - ../../wordpress/blogeditor-bro.php:/var/www/html/wp-content/mu-plugins/blogeditor-bro.php:ro
+      - ../../secrets/prove-wordpress:/run/secrets/prove:ro
+    networks:
+      default:
+      blogeditor:
+        aliases: [wordpress-prove]
+    restart: unless-stopped
+
+volumes:
+  db:
+  wp:
+
+networks:
+  # Nettet til Blogeditor, så tjeneren når http://wordpress-prove.
+  blogeditor:
+    name: blogeditor_default
+    external: true
