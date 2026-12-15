@@ -1,0 +1,11 @@
+.git
+.env
+secrets
+data
+docs/*
+!docs/sigma-og-planer.md
+handover
+test
+**/node_modules
+**/dist
+**/target

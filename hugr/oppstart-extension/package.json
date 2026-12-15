@@ -1,0 +1,20 @@
+{
+  "name": "ravnkodr-oppstart",
+  "displayName": "Ravnkodr",
+  "description": "Holder det blanke UI-et i Ravnkodr, og utfører det stripen ber Zoo Code om.",
+  "publisher": "kode15",
+  "version": "0.1.0",
+  "license": "UNLICENSED",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/KODE15AS/ravnkodr"
+  },
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ]
+}

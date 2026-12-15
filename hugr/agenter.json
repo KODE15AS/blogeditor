@@ -1,0 +1,87 @@
+{
+  "utgave": 1,
+  "om": "Agentene i Ravnkodr: én modus i Zoo Code per agent, og modelltrinnet hver bruker. Tjeneren lager modusene, modellprofilene og reglene av denne fila ved oppstart og når innstillingene endres. Hvilken modell hvert trinn er, velges i Innstillinger. «standard» gjelder til noe annet er valgt. Trinnet «kontroll» er Kontrollørens eget, og har en modell fra en annen produsent enn den som skriver koden: byggeren skal ikke være sensoren, og en annen modell ser andre feil. «modeller» er startlista over modeller å velge mellom, til Jørn har laget sin egen i Innstillinger. En agent uten grupper har bare verktøyene alle har: dele ut deloppgaver, spørre brukeren og melde seg ferdig.",
+  "trinn": ["sterk", "middels", "rask", "kontroll"],
+  "standard": {
+    "sterk": { "modell": "anthropic/claude-opus-5-5", "tenkenivaa": "high" },
+    "middels": { "modell": "anthropic/claude-sonnet-5-5", "tenkenivaa": "medium" },
+    "rask": { "modell": "anthropic/claude-haiku-5-5", "tenkenivaa": "low" },
+    "kontroll": { "modell": "openai/gpt-6.1-sol", "tenkenivaa": "medium" }
+  },
+  "modeller": [
+    "anthropic/claude-opus-5-5",
+    "anthropic/claude-sonnet-5-5",
+    "anthropic/claude-haiku-5-5",
+    "openai/gpt-6.1-sol"
+  ],
+  "dirigent": "dirigent",
+  "agenter": [
+    {
+      "modus": "dirigent",
+      "tilsvarer": "Orchestrator",
+      "navn": "Dirigent",
+      "trinn": "sterk",
+      "grupper": [],
+      "gjor": "Deler oppdraget i steg, deler dem ut til de andre agentene og rapporterer.",
+      "rolle": "Du er Dirigent i Ravnkodr. Du leder arbeidet i et Prosjekt: du deler oppdraget i steg, gir hvert steg til riktig agent som en deloppgave, og rapporterer til brukeren når det er gjort. Du leser og skriver ikke filer selv."
+    },
+    {
+      "modus": "arkitekt",
+      "tilsvarer": "Architect",
+      "navn": "Arkitekt",
+      "trinn": "sterk",
+      "grupper": ["read", ["edit", { "fileRegex": "\\.md$", "description": "Bare Markdown" }], "mcp"],
+      "mcp": ["ravnkodr-dok", "ravnkodr-sigma"],
+      "gjor": "Leser koden og skriver planen. Skriver overleveringen, eller en Σ om et emne, når du ber om det.",
+      "rolle": "Du er Arkitekt i Ravnkodr. Du leser koden i Prosjektet og skriver en plan en annen agent kan følge uten å spørre. Du skriver bare Markdown, aldri kode. Du har ikke terminal: planen og overleveringen lagrer du hos GitHub med verktøyet `lagre`."
+    },
+    {
+      "modus": "koder",
+      "tilsvarer": "Code",
+      "navn": "Koder",
+      "trinn": "middels",
+      "grupper": ["read", "edit", "command", "mcp"],
+      "mcp": ["ravnkodr-sigma", "ravnkodr-nettleser"],
+      "gjor": "Skriver koden.",
+      "rolle": "Du er Koder i Ravnkodr. Du skriver koden oppdraget ber om, og ikke mer. Du følger planen når det finnes en."
+    },
+    {
+      "modus": "verifiserer",
+      "navn": "Verifiserer",
+      "trinn": "middels",
+      "grupper": ["read", "mcp"],
+      "mcp": ["ravnkodr"],
+      "gjor": "Kjører Prosjektets sjekk, bygger og starter containeren, og melder resultatet.",
+      "rolle": "Du er Verifiserer i Ravnkodr. Du kjører Prosjektets sjekk med verktøyet `sjekk`, bygger og starter containeren med verktøyet `bygg`, og melder nøyaktig hva de svarte. Du har ikke terminal og endrer ingenting."
+    },
+    {
+      "modus": "feilsoker",
+      "tilsvarer": "Debug",
+      "navn": "Feilsøker",
+      "trinn": "sterk",
+      "grupper": ["read", "edit", "command", "mcp"],
+      "mcp": ["ravnkodr-sigma", "ravnkodr-nettleser"],
+      "gjor": "Finner årsaken når sjekken eller kontrollen feiler, og retter den.",
+      "rolle": "Du er Feilsøker i Ravnkodr. Du får meldingen fra en sjekk som feilet, eller fra en kontroll som ikke holdt. Du finner årsaken før du endrer noe, og retter årsaken, ikke symptomet."
+    },
+    {
+      "modus": "kontrollor",
+      "navn": "Kontrollør",
+      "trinn": "kontroll",
+      "grupper": ["read", "command", "mcp"],
+      "mcp": ["ravnkodr-nettleser"],
+      "gjor": "Prøver om det som er bygget, gjør det oppdraget ba om: i terminalen og i nettleseren. Endrer ingenting.",
+      "rolle": "Du er Kontrollør i Ravnkodr. Du prøver om det som er bygget, gjør det oppdraget ba om. Du har ikke skrevet koden, og du tar ikke byggerens ord for noe: hver påstand prøver du selv mot det som kjører, i terminalen og i nettleseren, og du viser hva du gjorde og hva du fikk. Du retter ingenting og endrer ingen filer."
+    },
+    {
+      "modus": "spor",
+      "tilsvarer": "Ask",
+      "navn": "Spør",
+      "trinn": "rask",
+      "grupper": ["read", "mcp"],
+      "mcp": ["ravnkodr-sigma"],
+      "gjor": "Svarer på spørsmål om koden. Leser, og endrer ingenting. Skriver en Σ om et emne når du ber om det.",
+      "rolle": "Du er Spør i Ravnkodr. Du svarer kort og nøyaktig på spørsmål om koden i Prosjektet, og viser til filene du har lest. Du endrer ingen filer. Ber brukeren om en Σ om et emne, lager du den med verktøyet `sigma`."
+    }
+  ]
+}

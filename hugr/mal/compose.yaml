@@ -1,0 +1,9 @@
+services:
+  __NAVN__:
+    build: .
+    image: __NAVN__:latest
+    container_name: __NAVN__
+    restart: unless-stopped
+    # Uten init tar ikke tjenesten imot stoppsignalet, og Docker må
+    # vente ti sekunder og drepe den hver gang Prosjektet lukkes.
+    init: true

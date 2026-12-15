@@ -1,0 +1,199 @@
+/* Ravnkodr bruker KODE15s web-profil (norm «web-profil»). Fargene og
+   skriftene er de i raven-platform/webprofil-kode15/kode15.css. */
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500&display=swap');
+
+:root {
+  --k15-skifer: #233038;
+  --k15-blaagraa-mork: #525d65;
+  --k15-blaagraa-lys: #77838c;
+  --k15-noytralgraa: #959593;
+  --k15-beige: #bbad9a;
+  --k15-bg: #f7f4ef;
+  --k15-flate: #f4f5f7;
+  --k15-linje: #dbdbdb;
+  --k15-hvit: #ffffff;
+  --k15-signal-gronn: #6b8f78;
+  --k15-signal-gul: #c6a35a;
+  --k15-signal-rod: #a8645c;
+  --k15-font-heading: 'Montserrat', 'Segoe UI', system-ui, sans-serif;
+  --k15-font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --stripe: 48px;
+  /* Linjen over samtalen. */
+  --linje: 42px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--k15-bg);
+  color: var(--k15-skifer);
+  font-family: var(--k15-font-body);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+h2,
+h3 {
+  font-family: var(--k15-font-heading);
+  font-weight: 400;
+  color: var(--k15-blaagraa-mork);
+  line-height: 1.2;
+  margin: 0 0 12px;
+}
+
+h3 {
+  font-weight: 500;
+  font-size: 14px;
+  margin-top: 20px;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+.knapp {
+  border-radius: 999px;
+  padding: 5px 14px;
+  font-family: var(--k15-font-heading);
+  font-size: 11px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  cursor: pointer;
+  background: transparent;
+  color: var(--k15-blaagraa-mork);
+  border: 0.8px solid var(--k15-blaagraa-mork);
+  white-space: nowrap;
+}
+
+.knapp:hover:not(:disabled) {
+  background: var(--k15-flate);
+}
+
+.knapp.primar {
+  background: var(--k15-beige);
+  color: var(--k15-hvit);
+  border-color: var(--k15-beige);
+}
+
+.knapp.primar:hover:not(:disabled) {
+  filter: brightness(0.95);
+  background: var(--k15-beige);
+}
+
+.knapp.fare {
+  color: var(--k15-signal-rod);
+  border-color: var(--k15-signal-rod);
+}
+
+.knapp.aktiv {
+  background: var(--k15-blaagraa-mork);
+  color: var(--k15-hvit);
+}
+
+.knapp:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.felt {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--k15-linje);
+  border-radius: 8px;
+  background: var(--k15-hvit);
+}
+
+.felt:focus {
+  outline: 2px solid var(--k15-blaagraa-lys);
+  outline-offset: 0;
+}
+
+label.rad {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 6px 0;
+  cursor: pointer;
+}
+
+.dempet {
+  color: var(--k15-noytralgraa);
+  font-size: 12px;
+}
+
+.feil {
+  color: var(--k15-signal-rod);
+}
+
+/* Dialoger og paneler ligger over editoren. */
+.slor {
+  position: fixed;
+  inset: var(--stripe) 0 0 0;
+  background: rgba(35, 48, 56, 0.35);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 32px 16px;
+  overflow: auto;
+  z-index: 20;
+}
+
+.dialog {
+  background: var(--k15-hvit);
+  border: 1px solid var(--k15-linje);
+  border-radius: 14px;
+  padding: 20px 24px;
+  width: min(640px, 100%);
+  box-shadow: 0 10px 30px rgba(78, 71, 64, 0.12);
+}
+
+.dialog.bred {
+  width: min(1000px, 100%);
+}
+
+.dialog .knapper {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+pre.logg {
+  background: var(--k15-flate);
+  border: 1px solid var(--k15-linje);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.45;
+  max-height: 46vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0;
+}
+
+pre.logg .pluss {
+  color: var(--k15-signal-gronn);
+}
+
+pre.logg .minus {
+  color: var(--k15-signal-rod);
+}
+
+pre.logg .hode {
+  color: var(--k15-blaagraa-mork);
+  font-weight: 600;
+}

@@ -1,0 +1,27 @@
+[package]
+name = "ravnkodr"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+axum = "0.8"
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+# preserve_order: innstillingene Zoo Code importerer, skrives i samme
+# rekkefølge hver gang, så de kan sammenlignes.
+serde_json = { version = "1", features = ["preserve_order"] }
+# rustls: ingen openssl i imaget. Uten gzip: det som sendes videre til
+# code-server, skal gå uendret.
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream"] }
+jsonwebtoken = "9"
+# WebSocket til code-server sendes videre som rå bytes.
+hyper = "1"
+hyper-util = { version = "0.1", features = ["tokio"] }
+tower-http = { version = "0.6", features = ["fs"] }
+anyhow = "1"
+chrono = "0.4"
+# Bildene nettleseren tar, sendes til agenten som base64 (MCP).
+base64 = "0.22"
+
+[profile.release]
+strip = true

@@ -1,0 +1,23 @@
+# Vakten for ødeleggende kommandoer (dcg) mens Prosjektet som er åpent,
+# er i drift. Tjeneren legger denne fila i ~/.config/dcg/config.toml
+# når et Prosjekt i drift åpnes, og en tom utgave ellers
+# (tjener/src/hugr.rs, skriv_alt). dcg leser den for hver kommando.
+#
+# Hvorfor den finnes: med vakten på spør Zoo Code 3.98.3 bare dcg, og
+# leser aldri «deniedCommands». Prøvd 8.12.2026: Koder fikk kjøre
+# `docker compose up -d` i et Prosjekt i drift, med kommandoen i lista.
+#
+# Sperret: å starte, stoppe eller fjerne Compose-prosjektet i mappen.
+# Veien er verktøyet `bygg`, som spør Jørn først.
+#
+# Slipper gjennom med vilje: `docker compose -p <navn> …`. Slik starter
+# en sjekk sin egen utgave ved siden av den som er i drift. `docker stop`
+# og `docker rm` er heller ikke sperret, fordi agentene rydder
+# prøvecontainere med dem.
+#
+# Prøves med test/sperre.sh.
+
+[overrides]
+block = [
+    { pattern = '(?:docker-compose|docker\s+compose)(?:\s+(?:-f|--file|--env-file|--profile|--project-directory|--ansi|--progress|--parallel)(?:\s+|=)\S+|\s+--(?!project-name)[a-z-]+(?:=\S+)?)*\s+(?:up|down|stop|restart|rm|kill)\b', reason = "Prosjektet er i drift. Terminalen starter, stopper og fjerner ikke det som er i drift. Bruk verktøyet bygg: da spør Ravnkodr Jørn først." },
+]
