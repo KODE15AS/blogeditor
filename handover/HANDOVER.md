@@ -23,6 +23,12 @@ samtale med en agent, som virket. Etter prøven ligger utkastet «Test av
 ny blog bilde ai» (ID 354) på `kode15.no`; det er Jørns. Innlogging
 gjennom Kontakter gjenstår.
 
+**Ny vurdering 19.12.2026, kl. 16:** samtalen Jørn prøvde, viste at Zoo
+Code regnet kostnaden som 0. Det er rettet (se «Prøvd, og hvordan»).
+Den viste også at agenten ikke kjenner editoren, og at det fremhevede
+bildet ikke kan beskjæres (se «Kjent, ikke løst»). Innloggingen får en
+egen rolle i Kontakter (etappe 7).
+
 ## Hva blogeditor er
 
 En editor for blogginnleggene på `kode15.no`, med agenter som hjelper
@@ -253,9 +259,10 @@ skriver og publiserer Jørn.
 
 Ferdig når: «skriv et innlegg av dette dokumentet» gir et utkast i
 editoren som brukeren kan angre, og tiden og kostnaden er målt.
-**Status:** verktøyene er prøvd ved å kalle MCP-tjeneren direkte. **Ingen
-agent har brukt dem:** nøkkelen til Opper mangler. Hele runden med en
-modell, og målingen av tid og kostnad, står igjen. Bilder kan agentene
+**Status:** verktøyene er prøvd ved å kalle MCP-tjeneren direkte. Jørn
+har prøvd én samtale (19.12): agenten brukte `les_innlegg` og svarte.
+Hele runden med «skriv et innlegg av dette dokumentet», og målingen av
+tid og kostnad, står igjen. Bilder kan agentene
 ikke sette inn eller flytte inn fra et vedlegg: de kan endre alt-tekst
 og bildetekst, og flytte og slette bildeblokker.
 
@@ -280,15 +287,23 @@ Se «Åpent» om flytende skriftstørrelse.
 - [ ] Rettigheten `blogeditor:bruk` og den offentlige klienten
       `blogeditor` er registrert i Kontakter
       (`kontakter/docs/koble-til-kontakter.md`).
+- [ ] Rollen «Blogeditor» i Kontakter har `blogeditor:bruk`. Jørn
+      bestemte 19.12.2026: rollen kan gis til super admin og til hvilken
+      som helst annen kontakt. Det erstatter beslutningen fra 15.12 om at
+      bare super admin slipper inn, og ønsket om at rollen «Super admin»
+      skal kunne få nye rettigheter. Ingen endring i Kontakter trengs.
 - [ ] Innlogging med OIDC. Hver sti krever gyldig økt før code-server ser
       den.
 - [ ] `https://blogeditor.kode15.app` i modus «Kun Tailscale». Tailscale
       Serve tas bort.
 
-Ferdig når: en super admin kommer inn med innloggingen fra Kontakter, og
-en innlogget person uten rettigheten gjør det ikke.
-**Status:** ikke påbegynt. Den venter på Kontakter (peker sendt). I dag
-er adgangen Tailscale-brukeren: `BLOGEDITOR_BRUKERE` i `.env`.
+Ferdig når: en person med rollen «Blogeditor» kommer inn med
+innloggingen fra Kontakter, og en innlogget person uten rollen gjør det
+ikke.
+**Status:** ikke påbegynt, men ikke lenger blokkert: med en egen rolle
+venter den ikke på Kontakter. I dag er adgangen Tailscale-brukeren:
+`BLOGEDITOR_BRUKERE` i `.env`. Før andre enn Jørn får rollen, må
+terminalen i code-server være lukket (se «Kjent, ikke løst»).
 
 ## Det som gjenstår
 
@@ -303,7 +318,8 @@ I den rekkefølgen det låser opp mest:
 3. **Første innlegg på `kode15.no`**, publisert av Jørn, og
    sammenligningen av stilen mot editoren (etappe 4 og 6). Veien er
    prøvd 19.12 med et utkast og et bilde som er slettet igjen.
-4. **Innlogging gjennom Kontakter** (etappe 7).
+4. **Innlogging gjennom Kontakter** (etappe 7), med en egen rolle
+   «Blogeditor».
 5. **Terminalen i code-server** må være lukket for mennesker før andre
    enn Jørn slipper inn (se «Åpent»).
 
@@ -317,7 +333,7 @@ eier-repoet. Blogeditor har ikke endret noe hos de andre utenom pekerne.
 | `bitvordr` | `shared/opper` er levert til `secrets/opper/` (19.12). `shared/blogeditor-wordpress` er avlyst (Jørn 19.12) | `bitvordr/handover/2026-12-15-peker-fra-blogeditor-opper-og-wordpress.md` |
 | `wordpress-kode15-no` | Gjort der 19.12: eget nett, en bruker med Jørns e-post, og broen 0.3.0 med `blogeditor-bro.conf` og `BLOGEDITOR_KILDER`. Grensene for opplasting var 512M hele tiden. Ingenting gjenstår | `wordpress-kode15-no/handover/2026-12-19-peker-fra-blogeditor-bro-0-3-0.md` |
 | `rutr-gateway` | Gjort der 19.12: oppføring i drengregisteret, nettet `rutr-blogeditor` og Øst-Vest-ruten for `/wp-json/*`. `rutr-nett.py sjekk` er i orden med containeren på nettet. Senere Nord-Sør `blogeditor.kode15.app` i modus `tailscale` | `rutr-gateway/handover/2026-12-19-peker-fra-blogeditor-staar-paa-nettet.md` |
-| `kontakter` | Rollen «Super admin» må kunne få rettigheter fra andre drenger | `kontakter/handover/2026-12-15-peker-fra-blogeditor-super-admin-rettigheter.md` |
+| `kontakter` | Ingenting å endre. Ønsket om at «Super admin» skal kunne få rettigheter, er trukket (Jørn 19.12). Rollen «Blogeditor» lages av super admin i flaten, eller av agenten på beskjed | `kontakter/handover/2026-12-19-peker-fra-blogeditor-egen-rolle.md` |
 | `deploi-dns` | A-post `blogeditor.kode15.app` til Tailscale-adressen (ordre). Ikke sendt: hører til etappe 7 | |
 | `sikkerhetssjef` | Peker før blogeditor åpnes på åpent nett. Ikke sendt | |
 
@@ -341,6 +357,13 @@ Avgjøres av Jørn:
 
 Kjent, ikke løst:
 
+- **Agenten kjenner ikke editoren.** Jørn spurte hvordan bildet
+  redigeres. Agenten svarte at det må gjøres i et eget bildeprogram,
+  men editoren beskjærer i panelet «Blokk». Reglene
+  (`hugr/regler/felles/`) sier hva agenten kan, ikke hva editoren kan.
+  En kort bruksanvisning som regel løser det.
+- **Det fremhevede bildet kan ikke beskjæres.** Beskjæringen finnes
+  bare for bildeblokker i teksten (`Blokkpanel.svelte`).
 - **Imagify på `kode15.no`.** Hvert bilde som lastes opp, sendes
   automatisk til Imagify og trekker av kvoten på byråets konto. Det
   gjelder også bilder fra Blogeditor.
@@ -361,8 +384,8 @@ Kjent, ikke løst:
 - **Mobil.** Flaten er laget for en bred skjerm. Smal skjerm er ikke
   prøvd.
 - **Fart.** Editoren svarer uten å vente på tjeneren: lagring og
-  opplasting går i bakgrunnen. Farten på agentene er ikke målt, siden
-  ingen modell har svart. Modell og tenkenivå per rolle står i
+  opplasting går i bakgrunnen. Farten på agentene er ikke målt. Én
+  samtale (19.12) tok 17 sekunder med to kall. Modell og tenkenivå per rolle står i
   `hugr/agenter.json`, og kan endres under «Agentene og modellene».
 - **Nettet.** Pekeren i `ravnkodr/handover/` fra 14.12.2026 sier at det
   ikke skal være eget nett per drengr. Norm «rutr» og `rutr-gateway` sier
@@ -433,3 +456,14 @@ kjeden på tvers av drengene. Ingenting i koden her er endret.
   gir 403. Det samme fra internett gir 403.
 - Ikke prøvd: publisering, og et bilde over 263 kB lagret i
   mediebiblioteket (hvert bilde går til Imagify).
+
+Gjort 19.12.2026, kl. 16, etter samtalen Jørn prøvde:
+
+- Zoo Code regnet kostnaden som 0. Oppsettet ble skrevet da containeren
+  startet, før nøkkelen til Opper fantes, så alle fire profilene fikk
+  pris 0, og taket på kostnad talte ingenting. Nå skriver tjeneren
+  oppsettet på nytt når modellene fra Opper kommer første gang
+  (`main.rs`). Prøvd i en egen container: pris 0 før nøkkelen, riktige
+  priser 30 sekunder etter at den ble lagt i mappen. Den ekte og
+  prøve-Blogeditor er startet på nytt og har prisene.
+- `cargo test` (22).

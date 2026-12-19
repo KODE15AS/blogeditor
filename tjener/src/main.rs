@@ -145,6 +145,24 @@ async fn main() -> anyhow::Result<()> {
     });
 
     hugr::skriv_alt(&app).await?;
+    if app.modeller.lock().await.is_none() {
+        // Uten modellene fra Opper får Zoo Code pris 0, og taket på
+        // kostnad teller ingenting. Oppsettet skrives på nytt når de kommer.
+        let app = app.clone();
+        tokio::spawn(async move {
+            loop {
+                tokio::time::sleep(Duration::from_secs(30)).await;
+                if app.o.opper_nokkel().is_none() || innstillinger::modeller(&app).await.is_empty() {
+                    continue;
+                }
+                match hugr::skriv_alt(&app).await {
+                    Ok(()) => eprintln!("Modellene fra Opper er hentet. Oppsettet til Zoo Code er skrevet på nytt med prisene."),
+                    Err(e) => eprintln!("Oppsettet til Zoo Code ble ikke skrevet på nytt: {e}"),
+                }
+                break;
+            }
+        });
+    }
 
     if miljo("BLOGEDITOR_START_IDE", "1") == "1" {
         let mut barn = tokio::process::Command::new("code-server")
