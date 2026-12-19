@@ -17,9 +17,11 @@ ennå), koblingen til `kode15.no`, og innlogging gjennom Kontakter
 **Tilstanden 19.12.2026:** Blogeditor er koblet til `kode15.no` over
 Øst-Vest, uten hemmelighet mot WordPress (Jørn 19.12). Containeren står
 på nettet `rutr-blogeditor`, og lesing som Jørns bruker på `kode15.no`
-er prøvd. Ingenting er skrevet dit ennå. Prøvene har fått sin egen
-Blogeditor mot prøve-WordPress. Nøkkelen til Opper og innlogging gjennom
-Kontakter gjenstår.
+og skriving dit er prøvd. Prøvene har fått sin egen Blogeditor mot
+prøve-WordPress. Nøkkelen til Opper er levert, og Jørn har prøvd en
+samtale med en agent, som virket. Etter prøven ligger utkastet «Test av
+ny blog bilde ai» (ID 354) på `kode15.no`; det er Jørns. Innlogging
+gjennom Kontakter gjenstår.
 
 ## Hva blogeditor er
 
@@ -159,20 +161,20 @@ så de kan gjøres om:
 - [x] Alle agentene har bare gruppen `mcp`, og de innebygde modusene i
       Zoo Code er overstyrt med tomme. Arbeidsmappen til Zoo Code er tom.
       Sett i `custom_modes.yaml` slik Zoo Code har den.
-- [ ] `shared/opper` er levert av Bitvordr til `secrets/opper/`. Peker
-      sendt: `bitvordr/handover/2026-12-15-peker-fra-blogeditor-opper-og-wordpress.md`.
+- [x] `shared/opper` er levert av Bitvordr til `secrets/opper/`
+      (Jørn 19.12.2026). `GET /api/modeller` svarer med modellene fra Opper.
 - [x] Oppe på port 8510 bak Tailscale Serve (`:8447`), bare for Jørns
       Tailscale-bruker.
-- [ ] En samtale mot Opper virker. **Ikke prøvd:** nøkkelen mangler.
-      Flaten sier «Agentene svarer ikke ennå».
+- [x] En samtale mot Opper virker. Prøvd av Jørn 19.12.2026 i flaten.
 - [x] `docs/erfaringsoverforing.md` er ført videre for Blogeditor.
 - [x] `README.md` med «Lenker» og `AGENTS.md`.
 
 Ferdig når: en agent som blir bedt om å lese en fil eller kjøre en
 kommando, ikke har verktøyet til det, og `docker inspect` viser at
 containeren verken har `docker.sock` eller `~/dev`.
-**Status:** `docker inspect` er sett. Prøven med en agent venter på
-nøkkelen.
+**Status:** `docker inspect` er sett. Nøkkelen er på plass, men prøven
+der en agent blir bedt om å lese en fil eller kjøre en kommando, er ikke
+gjort.
 
 ### Etappe 1: blokktreet og WordPress-markup
 
@@ -292,10 +294,11 @@ er adgangen Tailscale-brukeren: `BLOGEDITOR_BRUKERE` i `.env`.
 
 I den rekkefølgen det låser opp mest:
 
-1. **Nøkkelen til Opper** er levert (Jørn 19.12.2026 kl. 15.48), og
-   containeren kan lese den. Ingen samtale er prøvd ennå. Prøv så etappe 0 og 5 med en modell: en agent som
-   blir bedt om å lese en fil, kan ikke, og «skriv et innlegg av dette
-   dokumentet» gir et utkast som kan angres. Mål tid og kostnad.
+1. ~~Nøkkelen til Opper.~~ Levert 19.12.2026, og Jørn har prøvd en
+   samtale med en agent, som virket. Det som står igjen, er prøvene i
+   etappe 0 og 5 med en modell: en agent som blir bedt om å lese en fil,
+   kan ikke, og «skriv et innlegg av dette dokumentet» gir et utkast som
+   kan angres. Mål tid og kostnad.
 2. ~~Koblingen til `kode15.no`.~~ Gjort 19.12.2026, uten hemmelighet.
 3. **Første innlegg på `kode15.no`**, publisert av Jørn, og
    sammenligningen av stilen mot editoren (etappe 4 og 6). Veien er
