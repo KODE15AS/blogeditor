@@ -6,7 +6,10 @@
 # - Nettet kallet kommer fra, er identiteten: prove-rutr-blogeditor
 #   (172.31.250.0/28) er Blogeditor. Alt annet er «ukjent».
 # - X-Rutr-Drengr fra den som kaller, fjernes. Rutr setter sin egen.
-# - Bare blogeditor slipper gjennom, og bare til /wp-json/*.
+# - Bare blogeditor slipper gjennom, og bare til /wp-json/* og til
+#   bildefilene (GET /wp-content/uploads/*). Bildefilene går ikke gjennom
+#   rutr-gateway på kode15.no: der hentes de på den offentlige adressen.
+#   Prøve-WordPress har sin på tailnettet, som containeren ikke når.
 #
 # WordPress ser kallet komme fra 172.31.250.18 (BLOGEDITOR_KILDER der).
 {
@@ -45,6 +48,13 @@
 				request_body @wp_opplasting {
 					max_size 64MiB
 				}
+				reverse_proxy wordpress:80
+			}
+			@bildefil {
+				method GET
+				path /wp-content/uploads/*
+			}
+			handle @bildefil {
 				reverse_proxy wordpress:80
 			}
 			handle {

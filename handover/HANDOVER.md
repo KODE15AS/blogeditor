@@ -33,7 +33,8 @@ egen rolle i Kontakter (etappe 7).
 én visning, ikke Tekstmodus og Bildemodus. Grepene for å flytte blokker
 står nå ved blokken musen er over, og bilder redigeres i et eget
 bildeverktøy: roter, speilvend og beskjær, også det fremhevede bildet.
-Lys, kontrast og filtre kommer som neste steg (se «Åpent»).
+Lys, kontrast, metning og filtre er bygget inn i det samme verktøyet,
+uten Filerobot (Jørn 19.12, se «Avgjort under bygging»).
 
 ## Hva blogeditor er
 
@@ -129,8 +130,10 @@ under bygging».
   flytte blokken. Enter på slutten av et avsnitt gir også et nytt. Alt + pil opp eller ned flytter blokken markøren står i.
 - **Et valgt bilde** har en linje over seg: plassering (venstre, midt,
   høyre, bred), «Rediger bildet», bytt og slett. «Rediger bildet»
-  roterer, speilvender og beskjærer. WordPress lager et nytt bilde, og
-  originalen står urørt i mediebiblioteket.
+  roterer, speilvender og beskjærer, og endrer lys, kontrast og metning,
+  med filtrene svart-hvitt, varm, kald og falmet. Det blir et nytt bilde
+  i mediebiblioteket, og originalen står urørt. Dobbeltklikk på en
+  skyver setter den tilbake.
 - **Panelet «Blokk»** (blyanten i stripen) har det som brukes sjeldnere:
   alt-tekst, bredde, format, «Rediger bildet», og kolonner for galleri.
 - **Feltene rundt innlegget** står over tittelen: fremhevet bilde,
@@ -156,6 +159,7 @@ så de kan gjøres om:
 | Kortene i Bildemodus | Samme editor med en annen CSS. Editor.js ble ikke nødvendig. | Prøven holdt: dra et kort, beskjær, og bilde til venstre med tekst rundt. |
 | Én visning (Jørn 19.12.2026) | Tekstmodus og Bildemodus er slått sammen. Grepet ved blokken musen er over, gjør det kortene gjorde. | Én ting mindre å lære. Bildemodus var bare et annet utseende på det samme dokumentet. |
 | Bilderedigering (Jørn 19.12.2026) | Eget bildeverktøy (`Bilderedigering.svelte`), ikke Editor.js. Rotering, speilvending og beskjæring gjøres av WordPress i ett kall (`POST /media/{id}/edit`, `modifiers`). | Editor.js er en blokkeditor og kan ikke redigere bilder. Lagt inn i dokumentet ville den gitt to angrehistorikker. WordPress 7.2 kan rotere, speilvende og beskjære selv, uten nye biblioteker. |
+| Lys, kontrast og filtre (Jørn 19.12.2026) | I det samme verktøyet, uten Filerobot. Nettleseren regner ut bildet med det samme CSS-filteret som visningen bruker (`bildefilter.ts`), og laster det opp som et nytt bilde. Pikslene hentes gjennom tjeneren (`GET /api/wp-bilde/{id}`), fordi WordPress ikke gir filene med CORS. | Filerobot er 1,45 MB (435 kB komprimert), med React, Konva og et eget utseende, og den nyeste versjonen er en beta. Low latency går foran. |
 | Broen til vinduet | Lang spørring (`/api/bro/neste`), ikke WebSocket. | Enklere gjennom Tailscale Serve og senere rutr, og like rask: kallet ligger og venter på tjeneren. |
 | Blogeditor mot WordPress | Ingen delt hemmelighet (Jørn 19.12.2026). Mu-pluginen `wordpress/blogeditor-bro.php` godtar kallet når det kommer fra rutr-gateway (`BLOGEDITOR_KILDER`) med `X-Rutr-Drengr: blogeditor`, og bruker e-posten til den innloggede. | Norm «kontoer»: ingen hemmeligheter Øst-Vest. Identiteten gir ingen rettigheter alene: kallet gjelder som WordPress-brukeren med samme e-post. Den første løsningen (15.12) var en delt hemmelighet, `shared/blogeditor-wordpress`. Den er avlyst. |
 | Adressen kallet kommer fra | Broen leser adressen på forbindelsen fra Apache (`BLOGEDITOR_AVSENDER`, satt av `wordpress/blogeditor-bro.conf`), ikke `REMOTE_ADDR`. | WordPress-imaget har `mod_remoteip` slått på. Da er `REMOTE_ADDR` det som står i `X-Forwarded-For`, og det kan den som kaller, skrive selv. Målt 19.12: med `REMOTE_ADDR` slapp et kall rett fra verten inn som Jørn, og det ekte kallet gjennom rutr ble avvist. |
@@ -360,10 +364,11 @@ Avgjøres av Jørn:
 - **Stikkord, adresse og publiseringstid** er ikke i flaten.
 - **Bilder fra agentene.** Skal en agent kunne sette inn et bilde fra
   mediebiblioteket eller fra et vedlegg?
-- **Lys, kontrast og filtre** i bildeverktøyet er bestilt som neste
-  steg (Jørn 19.12.2026), med Filerobot Image Editor (MIT). WordPress
-  kan ikke gjøre det, så bildet regnes om i nettleseren og lastes opp
-  som et nytt bilde.
+- **Bildefilene på `kode15.no`** hentes av tjeneren på den offentlige
+  adressen WordPress oppgir, ikke over Øst-Vest: rutr-gateway slipper
+  bare `/wp-json/*` gjennom. Bare filer under `/wp-content/uploads/`
+  hentes, og ingen hemmelighet følger med. Skal det gå over Øst-Vest,
+  må rutr-gateway åpne `GET /wp-content/uploads/*` for Blogeditor.
 - **Hvor innleggene vises på `kode15.no`.** `blog_public=0`, og siden
   som lister innleggene, eier byrået.
 - **Norm «verktøy»** nevner ikke unntaket for blogeditor. Jørn avgjør
@@ -501,3 +506,12 @@ grepet, utenfor blokken, så grepet forsvant før musen nådde den. Nå står
 «+» og grepet på første linje av blokken, og `/`-menyen har «Tekst».
 Prøvd i et hodeløst vindu: musen fra avsnittet til «+», og «Tekst» ga et
 nytt avsnitt å skrive i. Endringene i prøveinnlegget er forkastet.
+
+Gjort 19.12.2026, kl. 17.30, lys, kontrast og filtre:
+
+- Det fremhevede bildet (1600 × 1000) rotert mot høyre, lys 130 % og
+  svart-hvitt i prøve-Blogeditor: et nytt bilde på 1000 × 1600 i
+  mediebiblioteket, grått, lysere og rotert som visningen. Forkastet og
+  slettet etterpå.
+- Den ekte Blogeditor henter en bildefil fra `kode15.no` på 0,07 s.
+- `cargo test` (23), `npm test` (87) og `svelte-check` (0 feil).

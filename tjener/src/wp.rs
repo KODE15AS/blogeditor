@@ -111,6 +111,55 @@ pub async fn videre(State(app): State<Arc<App>>, Path(sti): Path<String>, RawQue
     (status, hoder, bytes).into_response()
 }
 
+/// Er adressen en fil WordPress har lastet opp? Bare den hentes for flaten.
+fn er_opplastet(adresse: &str) -> bool {
+    reqwest::Url::parse(adresse).is_ok_and(|u| matches!(u.scheme(), "http" | "https") && u.query().is_none() && u.path().contains("/wp-content/uploads/") && !u.path().contains(".."))
+}
+
+/// Selve bildefila til et bilde i mediebiblioteket. WordPress gir ikke
+/// filene med CORS, så nettleseren kan ikke lese pikslene i dem selv. Det
+/// trengs for lys, kontrast og filtre. Adressen er den WordPress oppgir
+/// for bildet, som brukeren som er logget inn.
+pub async fn bilde(State(app): State<Arc<App>>, Path(id): Path<String>, h: HeaderMap) -> Response {
+    if !er_tall(&id) {
+        return feil(StatusCode::NOT_FOUND, "Ukjent bilde.");
+    }
+    let bruker = crate::tailscale_bruker(&h);
+    if bruker.is_empty() {
+        return feil(StatusCode::FORBIDDEN, "Blogeditor vet ikke hvem du er, og kan ikke kalle WordPress for deg.");
+    }
+    let maal = format!("{}/wp-json/wp/v2/media/{id}?_fields=source_url,media_type", app.o.wp_base.trim_end_matches('/'));
+    let om: serde_json::Value = match app.http.get(maal).timeout(Duration::from_secs(30)).header("X-Blogeditor-Bruker", bruker).header(header::ACCEPT, "application/json").send().await {
+        Ok(s) if s.status().is_success() => s.json().await.unwrap_or_default(),
+        Ok(s) => return feil(StatusCode::BAD_GATEWAY, format!("WordPress ga ikke bildet (status {}).", s.status().as_u16())),
+        Err(e) => return feil(StatusCode::BAD_GATEWAY, format!("Får ikke kontakt med WordPress: {}", rot(&e))),
+    };
+    let adresse = om["source_url"].as_str().unwrap_or_default();
+    if om["media_type"] != "image" || !er_opplastet(adresse) {
+        return feil(StatusCode::BAD_GATEWAY, "WordPress oppga ikke en bildefil for bildet.");
+    }
+    let adresse = match (app.o.wp_filer.is_empty(), reqwest::Url::parse(adresse)) {
+        (false, Ok(u)) => format!("{}{}", app.o.wp_filer.trim_end_matches('/'), u.path()),
+        _ => adresse.to_string(),
+    };
+    let svar = match app.http.get(&adresse).timeout(Duration::from_secs(120)).send().await {
+        Ok(s) => s,
+        Err(e) => return feil(StatusCode::BAD_GATEWAY, format!("Får ikke hentet bildefila: {}", rot(&e))),
+    };
+    let type_ = svar.headers().get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or_default().to_string();
+    if !svar.status().is_success() || !type_.starts_with("image/") || !er_opplastet(svar.url().as_str()) {
+        return feil(StatusCode::BAD_GATEWAY, format!("Får ikke hentet bildefila (status {}).", svar.status().as_u16()));
+    }
+    if svar.content_length().is_some_and(|n| n as usize > MAKS_BYTES) {
+        return feil(StatusCode::BAD_GATEWAY, "Bildefila er større enn Blogeditor tar imot.");
+    }
+    match svar.bytes().await {
+        Ok(b) if b.len() <= MAKS_BYTES => ([(header::CONTENT_TYPE, type_), (header::CACHE_CONTROL, "private, max-age=300".to_string())], b).into_response(),
+        Ok(_) => feil(StatusCode::BAD_GATEWAY, "Bildefila er større enn Blogeditor tar imot."),
+        Err(e) => feil(StatusCode::BAD_GATEWAY, format!("Bildefila ble brutt underveis: {}", rot(&e))),
+    }
+}
+
 /// Meldingen når svaret ikke er JSON. En kort tekst på én linje (slik
 /// rutr-gateway svarer) tas med. En feilside i HTML gjør det ikke.
 fn uten_json(status: StatusCode, kropp: &[u8]) -> String {
@@ -169,6 +218,20 @@ mod prover {
         ];
         for (m, sti, q) in nei {
             assert!(!tillatt(&m, sti, q), "{m} {sti}");
+        }
+    }
+
+    #[test]
+    fn bare_opplastede_filer_hentes() {
+        assert!(er_opplastet("https://kode15.no/wp-content/uploads/2026/12/kjokken.png"));
+        for nei in [
+            "https://kode15.no/wp-json/wp/v2/users",
+            "https://kode15.no/wp-content/uploads/../../wp-config.php",
+            "https://kode15.no/wp-content/uploads/a.png?x=1",
+            "file:///wp-content/uploads/a.png",
+            "ikke en adresse",
+        ] {
+            assert!(!er_opplastet(nei), "{nei}");
         }
     }
 

@@ -1,9 +1,12 @@
 <script lang="ts">
-  // Rediger et bilde: roter, speilvend og beskjær. WordPress lager et nytt
-  // bilde av resultatet, og det gamle står urørt i mediebiblioteket.
+  // Rediger et bilde: roter, speilvend, beskjær, og lys og farge. Det
+  // blir et nytt bilde i mediebiblioteket, og det gamle står urørt. Uten
+  // lys og farge gjør WordPress jobben. Med dem regner nettleseren ut
+  // bildet (bildefilter.ts) og laster det opp.
   // Visningen viser bildet slik det blir, og utsnittet er i prosent av det.
   import Ikon from '../Ikon.svelte'
-  import { rediger, type Bildeendring, type Media } from './wp'
+  import { cssFilter, erNoytral, FILTRE, NOYTRAL, regnUt, type Farge } from './bildefilter'
+  import { lastOppBilde, rediger, settAlt, type Bildeendring, type Media } from './wp'
 
   let { media, ferdig, lukk }: { media: Media; ferdig: (ny: Media) => void; lukk: () => void } = $props()
 
@@ -21,6 +24,7 @@
   let roter = $state<Bildeendring['roter']>(0)
   let vannrett = $state(false)
   let loddrett = $state(false)
+  let farge = $state<Farge>({ ...NOYTRAL })
   let arbeider = $state(false)
   let feil = $state('')
   let flate = $state<HTMLElement | null>(null)
@@ -32,7 +36,13 @@
   const visForhold = $derived(paaSiden ? 1 / bildeforhold : bildeforhold)
   const visning = $derived((media.storrelser.large ?? media).url)
   const helt = $derived(u.x < 0.5 && u.y < 0.5 && u.b > 99.5 && u.h > 99.5)
-  const endret = $derived(roter !== 0 || vannrett || loddrett || !helt)
+  const endret = $derived(roter !== 0 || vannrett || loddrett || !helt || !erNoytral(farge))
+
+  const SKYVERE = [
+    { navn: 'Lys', felt: 'lys', min: 50, maks: 150 },
+    { navn: 'Kontrast', felt: 'kontrast', min: 50, maks: 150 },
+    { navn: 'Metning', felt: 'metning', min: 0, maks: 200 },
+  ] as const
 
   function drei(grader: 90 | 270) {
     roter = ((roter + grader) % 360) as Bildeendring['roter']
@@ -132,8 +142,15 @@
     if (!endret) return lukk()
     arbeider = true
     feil = ''
+    const endring: Bildeendring = { roter, vannrett, loddrett, utsnitt: helt ? null : { x: u.x, y: u.y, bredde: u.b, hoyde: u.h } }
     try {
-      ferdig(await rediger(media, { roter, vannrett, loddrett, utsnitt: helt ? null : { x: u.x, y: u.y, bredde: u.b, hoyde: u.h } }))
+      if (erNoytral(farge)) return ferdig(await rediger(media, endring))
+      const ny = await lastOppBilde(await regnUt(media, endring, farge))
+      if (media.alt) {
+        await settAlt(ny.id, media.alt).catch(() => null)
+        ny.alt = media.alt
+      }
+      ferdig(ny)
     } catch (e) {
       feil = (e as Error).message
       arbeider = false
@@ -165,7 +182,7 @@
           src={visning}
           alt=""
           draggable="false"
-          style="width: {paaSiden ? bildeforhold * 100 : 100}%; height: {paaSiden ? 100 / bildeforhold : 100}%; transform: translate(-50%, -50%) rotate({roter}deg) scale({vannrett ? -1 : 1}, {loddrett ? -1 : 1})"
+          style="width: {paaSiden ? bildeforhold * 100 : 100}%; height: {paaSiden ? 100 / bildeforhold : 100}%; transform: translate(-50%, -50%) rotate({roter}deg) scale({vannrett ? -1 : 1}, {loddrett ? -1 : 1}); filter: {cssFilter(farge)}"
           data-test="bilderedigering-bilde"
         />
         <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -174,6 +191,22 @@
             <span class="hjorne {g}" onpointerdown={(e) => dra(e, g)}></span>
           {/each}
         </div>
+      </div>
+    </div>
+    <div class="farge">
+      {#each SKYVERE as k}
+        <label class="skyver">
+          <span>{k.navn}</span>
+          <input type="range" min={k.min} max={k.maks} step="1" bind:value={farge[k.felt]} ondblclick={() => (farge[k.felt] = 100)} data-test="farge-{k.felt}" />
+        </label>
+      {/each}
+      <div class="filtre">
+        {#each FILTRE as f}
+          <button class="knapp" class:aktiv={farge.filter === f.css} onclick={() => (farge.filter = f.css)} data-test="filter">{f.navn}</button>
+        {/each}
+        {#if !erNoytral(farge)}
+          <button class="knapp" onclick={() => (farge = { ...NOYTRAL })} title="Lys, kontrast, metning og filter tilbake til bildet slik det var" data-test="farge-null">Nullstill</button>
+        {/if}
       </div>
     </div>
     {#if feil}<p class="feil">{feil}</p>{/if}
@@ -227,6 +260,29 @@
     max-width: none;
     display: block;
     transition: transform 0.2s;
+  }
+  .farge {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 22px;
+    margin-top: 12px;
+  }
+  .skyver {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--k15-blaagraa-mork);
+  }
+  .skyver input {
+    width: 120px;
+    accent-color: var(--k15-beige);
+  }
+  .filtre {
+    display: flex;
+    gap: 6px;
+    margin-left: auto;
   }
   .utsnitt {
     position: absolute;

@@ -92,6 +92,8 @@ services:
     environment:
       BLOGEDITOR_BRUKERE: "${PROVE_EPOST}"
       WORDPRESS_BASE: http://wordpress-prove.rutr.kode15.app
+      # Bildefilene. På kode15.no hentes de på den offentlige adressen.
+      WORDPRESS_FILER: http://wordpress-prove.rutr.kode15.app
       WORDPRESS_NAVN: Prøve-WordPress
       TZ: Europe/Oslo
     ports:

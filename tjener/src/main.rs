@@ -63,6 +63,10 @@ pub struct Oppsett {
     pub wp_base: String,
     /// Navnet på nettstedet, slik flaten viser det.
     pub wp_navn: String,
+    /// Bare i prøven: der hentes bildefilene, i stedet for på adressen
+    /// WordPress oppgir. Prøve-WordPress har en adresse på tailnettet, som
+    /// containeren ikke når.
+    pub wp_filer: String,
 }
 
 impl Oppsett {
@@ -125,6 +129,7 @@ async fn main() -> anyhow::Result<()> {
         brukere: miljo("BLOGEDITOR_BRUKERE", "").split(',').map(|b| b.trim().to_lowercase()).filter(|b| !b.is_empty()).collect(),
         wp_base: miljo("WORDPRESS_BASE", ""),
         wp_navn: miljo("WORDPRESS_NAVN", "WordPress"),
+        wp_filer: miljo("WORDPRESS_FILER", ""),
     };
     std::fs::create_dir_all(&o.data)?;
     if o.opper_nokkel().is_none() {
@@ -199,6 +204,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/innboks/{id}/{fil}", get(api::opplastet_fil))
         // Innlegget: WordPress, arbeidskopiene og broen fra agentene.
         .route("/api/wp/{*sti}", any(wp::videre).layer(DefaultBodyLimit::max(wp::MAKS_BYTES + 1024)))
+        .route("/api/wp-bilde/{id}", get(wp::bilde))
         .route("/api/arbeidskopier", get(arbeidskopi::liste))
         .route("/api/arbeidskopier/{nokkel}", get(arbeidskopi::les).put(arbeidskopi::skriv).delete(arbeidskopi::slett).layer(DefaultBodyLimit::max(16 * 1024 * 1024)))
         .route("/api/bro/neste", get(bro::neste))
