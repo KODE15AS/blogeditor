@@ -2,25 +2,28 @@
 /**
  * Plugin Name: Blogeditor-bro
  * Description: Lar drengen blogeditor bruke REST-API-et på vegne av personen som er logget inn der.
- * Version: 0.1.0
+ * Version: 0.2.0
  *
  * Fasit: KODE15AS/blogeditor, wordpress/blogeditor-bro.php. Legges i
  * wp-content/mu-plugins/ hos WordPress.
  *
- * Blogeditor sender to overskrifter på hvert kall:
+ * Ingen delt hemmelighet (Jørn 19.12.2026). WordPress kjenner igjen
+ * Blogeditor på identiteten fra rutr, etter kontrakten «Identitet i rutr»
+ * i KODE15AS/rutr-gateway (README.md):
  *
- *   X-Blogeditor-Token   hemmeligheten Blogeditor og WordPress deler
- *   X-Blogeditor-Bruker  e-posten til personen som er logget inn i Blogeditor
+ *   TCP-avsenderen (REMOTE_ADDR) er rutr-gateway på WordPress-drengens
+ *   eget nett, og X-Rutr-Drengr er nøyaktig "blogeditor".
  *
- * Stemmer hemmeligheten, og finnes det en bruker i WordPress med den
- * e-posten, gjelder kallet som den brukeren. Alt annet avgjør WordPress
- * selv, med brukerens egne rettigheter. Broen gir ingen rettigheter.
+ * Da bestemmer X-Blogeditor-Bruker (e-posten til personen som er logget
+ * inn i Blogeditor) hvilken WordPress-bruker kallet gjelder som, med
+ * brukerens egne rettigheter. Broen gir ingen rettigheter. Alle andre kall
+ * gjelder som anonyme for broen. X-Forwarded-For brukes aldri, og
+ * mod_remoteip må ikke skrive om REMOTE_ADDR hos WordPress.
  *
  * Oppsett, i wp-config.php eller i miljøet:
  *
- *   BLOGEDITOR_TOKEN_FIL  fila med hemmeligheten. Uten den er broen av.
- *   BLOGEDITOR_KILDER     valgfritt: adressene kallet får komme fra, med
- *                         komma mellom (adressen til rutr-gateway).
+ *   BLOGEDITOR_RUTR  adressen til rutr-gateway på drengens eget nett
+ *                    (.2 i nettet fra drengregisteret). Uten den er broen av.
  */
 
 if (!defined('ABSPATH')) {
@@ -35,33 +38,27 @@ function blogeditor_bro_oppsett($navn) {
     return $verdi === false ? '' : $verdi;
 }
 
-/** Grunnen til at et kall med overskriftene ble avvist. Tom: ikke avvist. */
+function blogeditor_bro_fra_blogeditor() {
+    $rutr = trim((string) blogeditor_bro_oppsett('BLOGEDITOR_RUTR'));
+    return $rutr !== ''
+        && ($_SERVER['REMOTE_ADDR'] ?? '') === $rutr
+        && ($_SERVER['HTTP_X_RUTR_DRENGR'] ?? '') === 'blogeditor';
+}
+
+/** Grunnen til at et kall fra Blogeditor ble avvist. Tom: ikke avvist. */
 $GLOBALS['blogeditor_bro_avvist'] = '';
 
 add_filter('determine_current_user', function ($bruker) {
-    if (!isset($_SERVER['HTTP_X_BLOGEDITOR_TOKEN'])) {
+    if (!blogeditor_bro_fra_blogeditor()) {
         return $bruker;
-    }
-    $avvis = function ($grunn) {
-        $GLOBALS['blogeditor_bro_avvist'] = $grunn;
-        return false;
-    };
-    $fil = blogeditor_bro_oppsett('BLOGEDITOR_TOKEN_FIL');
-    $fasit = ($fil !== '' && is_readable($fil)) ? trim((string) file_get_contents($fil)) : '';
-    if (strlen($fasit) < 32) {
-        return $avvis('Broen til Blogeditor er ikke satt opp i WordPress.');
-    }
-    $kilder = array_filter(array_map('trim', explode(',', (string) blogeditor_bro_oppsett('BLOGEDITOR_KILDER'))));
-    if ($kilder && !in_array($_SERVER['REMOTE_ADDR'] ?? '', $kilder, true)) {
-        return $avvis('Kallet kom ikke fra rutr-gateway.');
-    }
-    if (!hash_equals($fasit, (string) $_SERVER['HTTP_X_BLOGEDITOR_TOKEN'])) {
-        return $avvis('Hemmeligheten fra Blogeditor stemmer ikke.');
     }
     $epost = sanitize_email((string) ($_SERVER['HTTP_X_BLOGEDITOR_BRUKER'] ?? ''));
     $funnet = $epost === '' ? false : get_user_by('email', $epost);
     if (!$funnet) {
-        return $avvis($epost === '' ? 'Blogeditor sa ikke hvem som er logget inn.' : "Ingen bruker i WordPress har e-posten $epost.");
+        $GLOBALS['blogeditor_bro_avvist'] = $epost === ''
+            ? 'Blogeditor sa ikke hvem som er logget inn.'
+            : "Ingen bruker i WordPress har e-posten $epost.";
+        return false;
     }
     return $funnet->ID;
 }, 20);
