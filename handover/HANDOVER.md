@@ -533,3 +533,13 @@ Gjort 19.12.2026, kl. 17.40, sporene under «Aktuelt»:
   huset», i «Alle» med merket «På huset», og ikke under «Uten spor».
   Utkastet, kategorien og arbeidskopien er slettet etterpå.
 - `npm test` (87) og `svelte-check` (0 feil).
+
+Gjort 19.12.2026, kl. 17.50, på `kode15.no`, etter at Jørn ba om det:
+
+- Jørns innlegg «NYE WEB SIDER FOR KODE15» (354) var publisert, men sto
+  i «Ukategorisert», så `/aktuelt/` viste det ikke. Siden henter bare
+  `kommende-arrangementer` og `pa-huset`.
+- «Prøve fra Blogeditor» (366) er publisert i «På huset» gjennom
+  Blogeditor, som Jørn, og vises under «På huset» på `/aktuelt/`. Det
+  står publisert med vilje, så Jørn kan prøve videre. Det slettes når han
+  sier fra.
