@@ -175,6 +175,7 @@
 
   type Kommando = { navn: string; om: string; ikon: string; ord: string; kjor: (e: Editor) => void }
   const KOMMANDOER: Kommando[] = [
+    { navn: 'Tekst', om: 'Et vanlig avsnitt', ikon: 'avsnitt', ord: 'avsnitt paragraf tekstboks paragraph', kjor: (e) => e.chain().focus().setParagraph().run() },
     { navn: 'Overskrift', om: 'Mellomtittel i teksten', ikon: 'H2', ord: 'h2 tittel heading', kjor: (e) => e.chain().focus().setNode('heading', { level: 2 }).run() },
     { navn: 'Underoverskrift', om: 'Mindre mellomtittel', ikon: 'H3', ord: 'h3 heading', kjor: (e) => e.chain().focus().setNode('heading', { level: 3 }).run() },
     { navn: 'Bilde', om: 'Last opp ett eller flere bilder', ikon: 'bilde', ord: 'foto image', kjor: () => velgFiler({ hva: 'bilde' }) },
@@ -291,7 +292,8 @@
   let pek = $state<number | null>(null)
 
   function pekPaa(e: PointerEvent) {
-    if (!spalte || dra) return
+    // Står musen på grepet, gjelder det fortsatt blokken det står ved.
+    if (!spalte || dra || (e.target instanceof Element && e.target.closest('.grep'))) return
     const y = e.clientY - spalte.getBoundingClientRect().top
     const under = kort.filter((k) => y >= k.topp - 6 && y <= k.bunn + 6).sort((a, b) => a.bunn - a.topp - (b.bunn - b.topp))
     pek = under[0]?.indeks ?? null
@@ -366,12 +368,12 @@
         <div bind:this={feste} data-test="editor"></div>
 
         {#each synlige as k (k.id)}
-            <div class="grep" class:valgt={k.valgt} class:dras={dra?.fra === k.indeks} style="top: {k.topp}px; height: {k.bunn - k.topp}px" data-test="kort">
+            <div class="grep" class:valgt={k.valgt} class:dras={dra?.fra === k.indeks} style="top: {k.topp}px" data-test="kort">
+              <button class="ikon ny" title="Ny blokk under denne: tekst, overskrift, bilde, galleri eller sitat" aria-label="Ny blokk under" onmousedown={(e) => e.preventDefault()} onclick={() => nyttEtter(k)} data-test="ny-under">
+                <Ikon navn="pluss" />
+              </button>
               <button class="ikon dra" title="Dra for å flytte blokken. Alt + pil opp eller ned flytter den også." aria-label="Flytt blokken" onpointerdown={(e) => startDra(e, k)} onclick={() => velgKort(k)} data-test="dra">
                 <Ikon navn="grep" tykk />
-              </button>
-              <button class="ikon ny" title="Ny blokk under denne" aria-label="Ny blokk under" onmousedown={(e) => e.preventDefault()} onclick={() => nyttEtter(k)} data-test="ny-under">
-                <Ikon navn="pluss" />
               </button>
             </div>
         {/each}
@@ -568,22 +570,25 @@
   }
   .pluss {
     position: absolute;
-    left: -38px;
+    left: -58px;
     z-index: 5;
     color: var(--k15-blaagraa-lys);
   }
 
-  /* Grepet til venstre for blokken musen står over. */
+  /* «+» og grepet til venstre for blokken musen står over, på første linje. */
   .grep {
     position: absolute;
-    left: -42px;
-    width: 34px;
+    left: -58px;
+    width: 54px;
     display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: 2px;
-    padding-top: 2px;
+    padding-top: 1px;
     color: var(--k15-blaagraa-lys);
+  }
+  .grep .ikon {
+    min-width: 27px;
+    height: 27px;
+    padding: 0;
   }
   .grep .dra {
     cursor: grab;
@@ -597,9 +602,9 @@
   .grep.valgt::after {
     content: '';
     position: absolute;
-    right: -6px;
-    top: 0;
-    bottom: 0;
+    right: -4px;
+    top: 3px;
+    height: 24px;
     width: 3px;
     border-radius: 2px;
     background: var(--k15-beige);
@@ -608,7 +613,7 @@
     color: var(--k15-blaagraa-lys);
   }
   .grep.dras .ny {
-    display: none;
+    visibility: hidden;
   }
   .slipplinje {
     position: absolute;

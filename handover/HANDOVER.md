@@ -123,9 +123,10 @@ under bygging».
   i `/`-menyen. Bildet vises med en gang og lastes opp til WordPress i
   bakgrunnen. «Fra biblioteket» i samme meny setter inn et bilde som
   ligger i WordPress fra før.
-- **Flytt en blokk.** Til venstre for blokken musen står over, er et
-  grep: dra i det for å flytte blokken, eller trykk «+» under det for en
-  ny blokk. Alt + pil opp eller ned flytter blokken markøren står i.
+- **Ny blokk eller flytt en blokk.** Til venstre for blokken musen står
+  over, står «+» og et grep. «+» gir en ny blokk under, med menyen:
+  tekst, overskrift, bilde, galleri eller sitat. Dra i grepet for å
+  flytte blokken. Enter på slutten av et avsnitt gir også et nytt. Alt + pil opp eller ned flytter blokken markøren står i.
 - **Et valgt bilde** har en linje over seg: plassering (venstre, midt,
   høyre, bred), «Rediger bildet», bytt og slett. «Rediger bildet»
   roterer, speilvender og beskjærer. WordPress lager et nytt bilde, og
@@ -494,3 +495,9 @@ prøve-Blogeditor (`:8512`) i et hodeløst vindu:
   4:3: WordPress laget et nytt bilde på 1000 × 750, rotert samme vei som
   visningen. Endringene er forkastet og bildet slettet etterpå.
 - `npm test` (87) og `svelte-check` (0 feil).
+
+Gjort 19.12.2026, kl. 17.15, etter skjermbildet fra Jørn: «+» sto under
+grepet, utenfor blokken, så grepet forsvant før musen nådde den. Nå står
+«+» og grepet på første linje av blokken, og `/`-menyen har «Tekst».
+Prøvd i et hodeløst vindu: musen fra avsnittet til «+», og «Tekst» ga et
+nytt avsnitt å skrive i. Endringene i prøveinnlegget er forkastet.
