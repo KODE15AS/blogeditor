@@ -7,6 +7,7 @@
   import Bilderedigering from './Bilderedigering.svelte'
   import Bildevelger from './Bildevelger.svelte'
   import { lager } from './lager.svelte'
+  import { SPOR } from './spor'
   import { hentMedia, nyKategori, type Media } from './wp'
 
   let { meld }: { meld: (melding: string, erFeil?: boolean) => void } = $props()
@@ -33,6 +34,12 @@
       meld((e as Error).message, true)
     }
   }
+
+  /** Sporene under «Aktuelt» først, så resten i alfabetisk rekkefølge. */
+  const kategorier = $derived([
+    ...SPOR.flatMap((s) => lager.kategoriliste.filter((k) => k.slug === s.slug)),
+    ...lager.kategoriliste.filter((k) => !SPOR.some((s) => s.slug === k.slug)),
+  ])
 
   function bytt(id: number) {
     const k = lager.felter.kategorier
@@ -88,7 +95,7 @@
   <div class="felter">
     <div class="kategorier" data-test="kategorier">
       <span class="k15-kicker">Kategori</span>
-      {#each lager.kategoriliste as k (k.id)}
+      {#each kategorier as k (k.id)}
         <button class="merke" class:valgt={lager.felter.kategorier.includes(k.id)} aria-pressed={lager.felter.kategorier.includes(k.id)} onclick={() => bytt(k.id)} data-test="kategori">{k.navn}</button>
       {/each}
       {#if nyttNavn !== null}

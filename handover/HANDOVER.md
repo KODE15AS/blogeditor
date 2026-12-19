@@ -144,7 +144,9 @@ under bygging».
 - **Lagre** er «Lagre utkast» (Ctrl+S). «Publiser» spør først. Et
   publisert innlegg får «Oppdater».
 - **«Innlegg»** i stripen åpner lista: det som ikke er lagret ennå, og
-  alt i WordPress.
+  alt i WordPress. Fanene skiller sporene under «Aktuelt»: Kommende
+  arrangementer, På huset og Uten spor. «Nytt …» lager et innlegg i
+  sporet som er valgt.
 - **Menyen `···`:** nytt innlegg, stil for innlegget, gjør om til
   utkast, forkast endringene, papirkurven, og agentene og modellene.
 
@@ -169,6 +171,7 @@ så de kan gjøres om:
 | Stil per innlegg | Skrives som WordPress' egne stilattributter på hvert avsnitt og hver overskrift. Fem valg: størrelse, linjehøyde, tekstfarge, farge og vekt på overskriftene. | Ingenting skyves inn i temaet, og innlegget ser likt ut uten Blogeditor. |
 | Σ | Tatt ut. | Blogeditor har ikke noe repo for innhold. |
 | Agentene | Redaktør (hovedagenten, middels), Skribent (sterk), Språkvask (rask) og Kontrollør (modell fra en annen leverandør, kan bare lese). | Rollene for innhold. Kontrollør har tjeneren `blogeditor-les`. |
+| Sporene under «Aktuelt» (Jørn 19.12.2026) | To kategorier i WordPress, kjent igjen på adressen: `kommende-arrangementer` og `pa-huset` (`flate/src/innlegg/spor.ts`). Blogeditor lager dem første gang de trengs. | Siden «Aktuelt» på `kode15.no` lages i `wordpress-kode15-no` og henter innleggene på de samme kategoriene. Ingen ny datamodell. |
 | Stikkord, adresse og publiseringstid | Ikke i flaten. Adressen lager WordPress av tittelen. | Jørn nevnte fremhevet bilde, kategori og utdrag som de viktige. |
 
 ## Etappene
@@ -351,6 +354,7 @@ eier-repoet. Blogeditor har ikke endret noe hos de andre utenom pekerne.
 | `bitvordr` | `shared/opper` er levert til `secrets/opper/` (19.12). `shared/blogeditor-wordpress` er avlyst (Jørn 19.12) | `bitvordr/handover/2026-12-15-peker-fra-blogeditor-opper-og-wordpress.md` |
 | `wordpress-kode15-no` | Gjort der 19.12: eget nett, en bruker med Jørns e-post, og broen 0.3.0 med `blogeditor-bro.conf` og `BLOGEDITOR_KILDER`. Grensene for opplasting var 512M hele tiden. Ingenting gjenstår | `wordpress-kode15-no/handover/2026-12-19-peker-fra-blogeditor-bro-0-3-0.md` |
 | `rutr-gateway` | Gjort der 19.12: oppføring i drengregisteret, nettet `rutr-blogeditor` og Øst-Vest-ruten for `/wp-json/*`. `rutr-nett.py sjekk` er i orden med containeren på nettet. Senere Nord-Sør `blogeditor.kode15.app` i modus `tailscale` | `rutr-gateway/handover/2026-12-19-peker-fra-blogeditor-staar-paa-nettet.md` |
+| `wordpress-kode15-no` (Aktuelt) | Siden «Aktuelt» henter innleggene på kategoriene `kommende-arrangementer` og `pa-huset` | `wordpress-kode15-no/handover/2026-12-19-peker-fra-blogeditor-sporene-under-aktuelt.md` |
 | `kontakter` | Ingenting å endre. Ønsket om at «Super admin» skal kunne få rettigheter, er trukket (Jørn 19.12). Rollen «Blogeditor» lages av super admin i flaten, eller av agenten på beskjed | `kontakter/handover/2026-12-19-peker-fra-blogeditor-egen-rolle.md` |
 | `deploi-dns` | A-post `blogeditor.kode15.app` til Tailscale-adressen (ordre). Ikke sendt: hører til etappe 7 | |
 | `sikkerhetssjef` | Peker før blogeditor åpnes på åpent nett. Ikke sendt | |
@@ -369,10 +373,13 @@ Avgjøres av Jørn:
   bare `/wp-json/*` gjennom. Bare filer under `/wp-content/uploads/`
   hentes, og ingen hemmelighet følger med. Skal det gå over Øst-Vest,
   må rutr-gateway åpne `GET /wp-content/uploads/*` for Blogeditor.
-- **Hvor innleggene vises på `kode15.no`.** Ingen side lister
-  innleggene ennå, og `blog_public=0`. Jørn lager siden selv i
-  `wordpress-kode15-no` (19.12.2026). Det finnes ikke noe byrå: KODE15
-  gjør alt på `kode15.no` selv.
+- **Hvor innleggene vises på `kode15.no`.** Jørn lager «AKTUELT» i
+  menyen i `wordpress-kode15-no` (19.12.2026), med «Kommende
+  arrangementer» øverst og «På huset» under. `blog_public=0`. Det finnes
+  ikke noe byrå: KODE15 gjør alt på `kode15.no` selv.
+- **Datoen for et arrangement.** «Kommende» trenger datoen
+  arrangementet er, ikke datoen innlegget ble publisert. Blogeditor har
+  ikke noe slikt felt. Avgjøres sammen med siden i `wordpress-kode15-no`.
 - **Norm «verktøy»** nevner ikke unntaket for blogeditor. Jørn avgjør
   om normen skal endres i `raven-platform`.
 - **Prøveoppsettet** står oppe på raven: prøve-WordPress (`:8448` på
@@ -517,3 +524,12 @@ Gjort 19.12.2026, kl. 17.30, lys, kontrast og filtre:
   slettet etterpå.
 - Den ekte Blogeditor henter en bildefil fra `kode15.no` på 0,07 s.
 - `cargo test` (23), `npm test` (87) og `svelte-check` (0 feil).
+
+Gjort 19.12.2026, kl. 17.40, sporene under «Aktuelt»:
+
+- I prøve-Blogeditor: fanen «På huset» uten kategorien i WordPress viste
+  «ingen innlegg ennå». «Nytt innlegg i På huset» laget kategorien med
+  `pa-huset` og la det nye innlegget i den. Utkastet sto under «På
+  huset», i «Alle» med merket «På huset», og ikke under «Uten spor».
+  Utkastet, kategorien og arbeidskopien er slettet etterpå.
+- `npm test` (87) og `svelte-check` (0 feil).

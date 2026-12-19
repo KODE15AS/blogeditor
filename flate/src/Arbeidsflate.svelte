@@ -8,6 +8,7 @@
   import Innleggsliste from './innlegg/Innleggsliste.svelte'
   import { lager } from './innlegg/lager.svelte'
   import Redigering from './innlegg/Redigering.svelte'
+  import { SPOR, sporFor } from './innlegg/spor'
   import Stilpanel from './innlegg/Stilpanel.svelte'
   import { alle } from './innlegg/tre'
   import { startVerktoy } from './innlegg/verktoy'
@@ -101,6 +102,7 @@
       punkter: [
         { ok: !!lager.felter.utdrag.trim(), tekst: 'Utdrag', mangler: 'Uten utdrag bruker WordPress starten av teksten.' },
         { ok: lager.felter.kategorier.length > 0, tekst: 'Kategori', mangler: 'Uten kategori havner innlegget i standardkategorien.' },
+        { ok: !!sporFor(lager.felter.kategorier, lager.kategoriliste), tekst: 'Spor under Aktuelt', mangler: `Innlegget er verken i «${SPOR[0].navn}» eller «${SPOR[1].navn}», og vises ikke under Aktuelt.` },
         { ok: !!lager.felter.fremhevet, tekst: 'Fremhevet bilde', mangler: 'Innlegget vises uten bilde i lister.' },
         { ok: utenAlt === 0, tekst: 'Alt-tekst på bildene', mangler: `${utenAlt} ${utenAlt === 1 ? 'bilde mangler' : 'bilder mangler'} alt-tekst.` },
       ],

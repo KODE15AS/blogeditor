@@ -32,8 +32,8 @@ export type WpInnlegg = {
   endret: string
 }
 
-export type IListe = { id: number; status: Status; tittel: string; endret: string; lenke: string }
-export type Kategori = { id: number; navn: string }
+export type IListe = { id: number; status: Status; tittel: string; endret: string; lenke: string; kategorier: number[] }
+export type Kategori = { id: number; navn: string; slug: string }
 export type Meg = { id: number; navn: string; kanPublisere: boolean; kanLasteOpp: boolean }
 
 /** En feil fra WordPress eller fra veien dit, med en melding brukeren kan lese. */
@@ -155,12 +155,13 @@ function innlegg(p: any): WpInnlegg {
 }
 
 /** Innleggene, de sist endrede først. Utkast og publiserte. */
-export async function innleggene(sok = ''): Promise<IListe[]> {
+export async function innleggene(sok = '', utvalg: { i?: number; utenom?: number[] } = {}): Promise<IListe[]> {
+  const filter = (utvalg.i ? `&categories=${utvalg.i}` : '') + (utvalg.utenom?.length ? `&categories_exclude=${utvalg.utenom.join(',')}` : '')
   const liste = await wp<any[]>(
     'GET',
-    `posts?context=edit&status=draft,publish,future,pending,private&per_page=50&orderby=modified&order=desc&_fields=id,status,title,modified_gmt,link${sok ? `&search=${encodeURIComponent(sok)}` : ''}`,
+    `posts?context=edit&status=draft,publish,future,pending,private&per_page=50&orderby=modified&order=desc&_fields=id,status,title,modified_gmt,link,categories${filter}${sok ? `&search=${encodeURIComponent(sok)}` : ''}`,
   )
-  return liste.map((p) => ({ id: p.id, status: p.status, tittel: p.title?.raw ?? '', endret: p.modified_gmt ?? '', lenke: p.link ?? '' }))
+  return liste.map((p) => ({ id: p.id, status: p.status, tittel: p.title?.raw ?? '', endret: p.modified_gmt ?? '', lenke: p.link ?? '', kategorier: p.categories ?? [] }))
 }
 
 export async function hentInnlegg(id: number): Promise<WpInnlegg> {
@@ -183,13 +184,13 @@ export async function tilPapirkurven(id: number): Promise<void> {
 }
 
 export async function kategorier(): Promise<Kategori[]> {
-  const liste = await wp<any[]>('GET', 'categories?per_page=100&orderby=name&_fields=id,name')
-  return liste.map((k) => ({ id: k.id, navn: String(k.name).replace(/&amp;/g, '&') }))
+  const liste = await wp<any[]>('GET', 'categories?per_page=100&orderby=name&_fields=id,name,slug')
+  return liste.map((k) => ({ id: k.id, navn: String(k.name).replace(/&amp;/g, '&'), slug: k.slug ?? '' }))
 }
 
-export async function nyKategori(navn: string): Promise<Kategori> {
-  const k = await wp<any>('POST', 'categories', { name: navn })
-  return { id: k.id, navn: k.name }
+export async function nyKategori(navn: string, slug?: string): Promise<Kategori> {
+  const k = await wp<any>('POST', 'categories', slug ? { name: navn, slug } : { name: navn })
+  return { id: k.id, navn: String(k.name).replace(/&amp;/g, '&'), slug: k.slug ?? '' }
 }
 
 /** Brukeren i WordPress som den innloggede personen er. */
