@@ -91,6 +91,10 @@ forbindelsen fra Apache (`wordpress/blogeditor-bro.conf`), ikke
 Endres pluginen, kjøres `test/wordpress/prov-bro.sh`, og
 `wordpress-kode15-no` får en peker.
 
+Det finnes ikke noe byrå. KODE15 eier og gjør alt på `kode15.no` selv:
+temaet, sidene, menyen og innstillingene (Jørn 19.12.2026). Det gjøres i
+drengen `wordpress-kode15-no`, ikke fra Blogeditor.
+
 Containeren `blogeditor` på port 8510 er koblet til `kode15.no`. **Skriv
 aldri til `kode15.no` i en prøve.** Prøvene har sin egen Blogeditor,
 `blogeditor-prove` på port 8512, mot prøve-WordPress. Den har ingen vei

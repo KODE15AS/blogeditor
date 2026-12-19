@@ -65,7 +65,7 @@ gjennom verktøyene editoren gir dem.
 | Brukere | Alle som er logget inn i Kontakter som super admin. Kan endres senere. |
 | Tilgang | Kun Tailscale først, med innlogging via Kontakter. Åpent nett senere, etter peker til `sikkerhetssjef`. |
 | Publisering | Agentene lagrer bare utkast. Et menneske publiserer, med en knapp. |
-| Stil | Standarden hentes fra WordPress-temaet, som byrået eier. Innstillingene i blogeditor kan overstyre standarden, og overstyringen kan være ulik fra ett innlegg til det neste. |
+| Stil | Standarden hentes fra WordPress-temaet på `kode15.no`. Innstillingene i blogeditor kan overstyre standarden, og overstyringen kan være ulik fra ett innlegg til det neste. |
 | Feltene rundt innlegget | Fremhevet bilde, kategori og utdrag (ingress). Resten etter beste praksis i WordPress. Forfatteren er den som er logget inn. |
 | Lister | Venter. `core/list` er ikke med i første utgave. |
 | Flaten | KODE15s web-profil (norm «web-profil»), med inspirasjon fra `kode15.no`. |
@@ -369,8 +369,10 @@ Avgjøres av Jørn:
   bare `/wp-json/*` gjennom. Bare filer under `/wp-content/uploads/`
   hentes, og ingen hemmelighet følger med. Skal det gå over Øst-Vest,
   må rutr-gateway åpne `GET /wp-content/uploads/*` for Blogeditor.
-- **Hvor innleggene vises på `kode15.no`.** `blog_public=0`, og siden
-  som lister innleggene, eier byrået.
+- **Hvor innleggene vises på `kode15.no`.** Ingen side lister
+  innleggene ennå, og `blog_public=0`. Jørn lager siden selv i
+  `wordpress-kode15-no` (19.12.2026). Det finnes ikke noe byrå: KODE15
+  gjør alt på `kode15.no` selv.
 - **Norm «verktøy»** nevner ikke unntaket for blogeditor. Jørn avgjør
   om normen skal endres i `raven-platform`.
 - **Prøveoppsettet** står oppe på raven: prøve-WordPress (`:8448` på
@@ -386,7 +388,7 @@ Kjent, ikke løst:
   (`hugr/regler/felles/`) sier hva agenten kan, ikke hva editoren kan.
   En kort bruksanvisning som regel løser det.
 - **Imagify på `kode15.no`.** Hvert bilde som lastes opp, sendes
-  automatisk til Imagify og trekker av kvoten på byråets konto. Det
+  automatisk til Imagify og trekker av kvoten på Imagify-kontoen. Det
   gjelder også bilder fra Blogeditor.
 - **Terminalen i code-server.** Agentene har ingen terminal. Et
   menneske som er logget inn og åpner `/ide/` direkte, kan åpne en. I
