@@ -292,10 +292,8 @@ er adgangen Tailscale-brukeren: `BLOGEDITOR_BRUKERE` i `.env`.
 
 I den rekkefølgen det låser opp mest:
 
-1. **Nøkkelen til Opper.** `blogeditor` står i registeret til Bitvordr
-   (19.12). Jørn leverer: `https://bitvordr.kode15.app`, raden
-   `shared/opper`, skriv `blogeditor` i feltet for drengr og trykk
-   «Installer på Raven». Da svarer agentene. Prøv så etappe 0 og 5 med en modell: en agent som
+1. **Nøkkelen til Opper** er levert (Jørn 19.12.2026 kl. 15.48), og
+   containeren kan lese den. Ingen samtale er prøvd ennå. Prøv så etappe 0 og 5 med en modell: en agent som
    blir bedt om å lese en fil, kan ikke, og «skriv et innlegg av dette
    dokumentet» gir et utkast som kan angres. Mål tid og kostnad.
 2. ~~Koblingen til `kode15.no`.~~ Gjort 19.12.2026, uten hemmelighet.
@@ -313,7 +311,7 @@ eier-repoet. Blogeditor har ikke endret noe hos de andre utenom pekerne.
 
 | Drengr | Hva blogeditor trenger | Peker |
 |---|---|---|
-| `bitvordr` | `shared/opper` levert til `secrets/opper/`. `blogeditor` står i `til` i registeret (19.12). Leveringen gjør Jørn, innlogget. `shared/blogeditor-wordpress` er avlyst (Jørn 19.12) | `bitvordr/handover/2026-12-15-peker-fra-blogeditor-opper-og-wordpress.md` |
+| `bitvordr` | `shared/opper` er levert til `secrets/opper/` (19.12). `shared/blogeditor-wordpress` er avlyst (Jørn 19.12) | `bitvordr/handover/2026-12-15-peker-fra-blogeditor-opper-og-wordpress.md` |
 | `wordpress-kode15-no` | Gjort der 19.12: eget nett, en bruker med Jørns e-post, og broen 0.3.0 med `blogeditor-bro.conf` og `BLOGEDITOR_KILDER`. Grensene for opplasting var 512M hele tiden. Ingenting gjenstår | `wordpress-kode15-no/handover/2026-12-19-peker-fra-blogeditor-bro-0-3-0.md` |
 | `rutr-gateway` | Gjort der 19.12: oppføring i drengregisteret, nettet `rutr-blogeditor` og Øst-Vest-ruten for `/wp-json/*`. `rutr-nett.py sjekk` er i orden med containeren på nettet. Senere Nord-Sør `blogeditor.kode15.app` i modus `tailscale` | `rutr-gateway/handover/2026-12-19-peker-fra-blogeditor-staar-paa-nettet.md` |
 | `kontakter` | Rollen «Super admin» må kunne få rettigheter fra andre drenger | `kontakter/handover/2026-12-15-peker-fra-blogeditor-super-admin-rettigheter.md` |
