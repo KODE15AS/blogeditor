@@ -1,13 +1,13 @@
 <script lang="ts">
-  // Feltene rundt innlegget, øverst på arket: fremhevet bilde, kategori
-  // og utdrag. Forfatteren er den som er logget inn. Tittelen er første
+  // Feltene rundt innlegget, øverst på arket: fremhevet bilde, sporet
+  // under «Aktuelt», og utdrag. Andre kategorier ligger bak en knapp. Forfatteren er den som er logget inn. Tittelen er første
   // linje i editoren under.
   import { tick } from 'svelte'
   import Ikon from '../Ikon.svelte'
   import Bilderedigering from './Bilderedigering.svelte'
   import Bildevelger from './Bildevelger.svelte'
   import { lager } from './lager.svelte'
-  import { SPOR } from './spor'
+  import { erStandard, medSpor, SPOR, sporFor, type Spor } from './spor'
   import { hentMedia, nyKategori, type Media } from './wp'
 
   let { meld }: { meld: (melding: string, erFeil?: boolean) => void } = $props()
@@ -35,11 +35,21 @@
     }
   }
 
-  /** Sporene under «Aktuelt» først, så resten i alfabetisk rekkefølge. */
-  const kategorier = $derived([
-    ...SPOR.flatMap((s) => lager.kategoriliste.filter((k) => k.slug === s.slug)),
-    ...lager.kategoriliste.filter((k) => !SPOR.some((s) => s.slug === k.slug)),
-  ])
+  const sporet = $derived(sporFor(lager.felter.kategorier, lager.kategoriliste))
+
+  async function velgSpor(s: Spor) {
+    if (sporet?.slug === s.slug) return
+    try {
+      lager.sett({ kategorier: await medSpor(lager.felter.kategorier, s) })
+    } catch (e) {
+      meld(`Fikk ikke lagt innlegget i «${s.navn}»: ${(e as Error).message}`, true)
+    }
+  }
+
+  /** Kategoriene som ikke er spor. De brukes sjelden, og ligger bak «Andre kategorier». */
+  const andre = $derived(lager.kategoriliste.filter((k) => !SPOR.some((s) => s.slug === k.slug)))
+  const andreValgt = $derived(andre.filter((k) => lager.felter.kategorier.includes(k.id) && !erStandard(k)))
+  let visAndre = $state(false)
 
   function bytt(id: number) {
     const k = lager.felter.kategorier
@@ -93,34 +103,46 @@
     {/if}
   </div>
   <div class="felter">
-    <div class="kategorier" data-test="kategorier">
-      <span class="k15-kicker">Kategori</span>
-      {#each kategorier as k (k.id)}
-        <button class="merke" class:valgt={lager.felter.kategorier.includes(k.id)} aria-pressed={lager.felter.kategorier.includes(k.id)} onclick={() => bytt(k.id)} data-test="kategori">{k.navn}</button>
-      {/each}
-      {#if nyttNavn !== null}
-        <input
-          class="ny"
-          bind:this={nyttFelt}
-          bind:value={nyttNavn}
-          placeholder="Navn på kategorien"
-          onkeydown={(e) => (e.key === 'Enter' ? (e.preventDefault(), lagKategori()) : e.key === 'Escape' ? (nyttNavn = null) : null)}
-          onblur={lagKategori}
-          data-test="kategori-navn"
-        />
-      {:else if !lager.wpFeil}
-        <button
-          class="merke ny-knapp"
-          title="Ny kategori"
-          onclick={async () => {
-            nyttNavn = ''
-            await tick()
-            nyttFelt?.focus()
-          }}
-          data-test="kategori-ny">+ Ny</button
-        >
-      {/if}
+    <div class="sporlinje">
+      <span class="k15-kicker">Spor</span>
+      <div class="segment" role="radiogroup" aria-label="Spor under Aktuelt" data-test="spor">
+        {#each SPOR as s (s.slug)}
+          <button role="radio" aria-checked={sporet?.slug === s.slug} class:valgt={sporet?.slug === s.slug} onclick={() => velgSpor(s)} disabled={!!lager.wpFeil} data-test="spor-valg">{s.navn}</button>
+        {/each}
+      </div>
+      <button class="lenkeknapp" aria-expanded={visAndre} onclick={() => (visAndre = !visAndre)} data-test="andre-kategorier">
+        Andre kategorier{andreValgt.length ? `: ${andreValgt.map((k) => k.navn).join(', ')}` : ''}
+      </button>
     </div>
+    {#if visAndre}
+      <div class="kategorier" data-test="kategorier">
+        {#each andre as k (k.id)}
+          <button class="merke" class:valgt={lager.felter.kategorier.includes(k.id)} aria-pressed={lager.felter.kategorier.includes(k.id)} onclick={() => bytt(k.id)} data-test="kategori">{k.navn}</button>
+        {/each}
+        {#if nyttNavn !== null}
+          <input
+            class="ny"
+            bind:this={nyttFelt}
+            bind:value={nyttNavn}
+            placeholder="Navn på kategorien"
+            onkeydown={(e) => (e.key === 'Enter' ? (e.preventDefault(), lagKategori()) : e.key === 'Escape' ? (nyttNavn = null) : null)}
+            onblur={lagKategori}
+            data-test="kategori-navn"
+          />
+        {:else if !lager.wpFeil}
+          <button
+            class="merke ny-knapp"
+            title="Ny kategori"
+            onclick={async () => {
+              nyttNavn = ''
+              await tick()
+              nyttFelt?.focus()
+            }}
+            data-test="kategori-ny">+ Ny</button
+          >
+        {/if}
+      </div>
+    {/if}
     <textarea
       class="utdrag"
       rows="1"
@@ -211,6 +233,45 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
+  }
+  .sporlinje {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  /* To valg, ett av dem valgt: som modusknappen i web-profilen. */
+  .segment {
+    display: inline-flex;
+    border: 0.8px solid var(--k15-blaagraa-mork);
+    border-radius: var(--k15-radius-knapp);
+    overflow: hidden;
+  }
+  .segment button {
+    border: none;
+    background: var(--k15-hvit);
+    padding: 4px 14px;
+    font-family: var(--k15-font-heading);
+    font-size: 12px;
+    color: var(--k15-blaagraa-mork);
+    cursor: pointer;
+  }
+  .segment button + button {
+    border-left: 0.8px solid var(--k15-blaagraa-mork);
+  }
+  .segment button.valgt {
+    background: var(--k15-blaagraa-mork);
+    color: var(--k15-hvit);
+  }
+  .lenkeknapp {
+    border: none;
+    background: none;
+    padding: 2px 4px;
+    font-size: 12px;
+    color: var(--k15-noytralgraa);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
   }
   .kategorier {
     display: flex;

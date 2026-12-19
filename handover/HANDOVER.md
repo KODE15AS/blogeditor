@@ -144,9 +144,12 @@ under bygging».
 - **Lagre** er «Lagre utkast» (Ctrl+S). «Publiser» spør først. Et
   publisert innlegg får «Oppdater».
 - **«Innlegg»** i stripen åpner lista: det som ikke er lagret ennå, og
-  alt i WordPress. Fanene skiller sporene under «Aktuelt»: Kommende
-  arrangementer, På huset og Uten spor. «Nytt …» lager et innlegg i
-  sporet som er valgt.
+  alt i WordPress. De to sporene under «Aktuelt» står i hver sin
+  kolonne, med hver sin knapp for nytt innlegg. Det som ikke har spor,
+  står under.
+- **Sporet til innlegget** velges med bryteren «Spor» øverst i
+  innlegget: Kommende arrangementer eller På huset, ett klikk. Andre
+  kategorier ligger bak «Andre kategorier».
 - **Menyen `···`:** nytt innlegg, stil for innlegget, gjør om til
   utkast, forkast endringene, papirkurven, og agentene og modellene.
 
@@ -543,3 +546,11 @@ Gjort 19.12.2026, kl. 17.50, på `kode15.no`, etter at Jørn ba om det:
   Blogeditor, som Jørn, og vises under «På huset» på `/aktuelt/`. Det
   står publisert med vilje, så Jørn kan prøve videre. Det slettes når han
   sier fra.
+
+Gjort 19.12.2026, kl. 18, etter at Jørn syntes sporene var fomlete:
+fanene i lista er byttet med to kolonner, og kategoriknappene øverst i
+innlegget med en bryter for sporet. Bryteren bytter sporet og tar bort
+standardkategorien. Prøvd i prøve-Blogeditor: «Nytt arrangement» ga et
+innlegg i det sporet, bryteren flyttet det til «På huset», og etter
+lagring sto det i kolonnen «På huset». Utkastet og kategoriene er
+slettet etterpå.

@@ -1,11 +1,11 @@
 <script lang="ts">
   // Innleggene: det som ikke er lagret i WordPress ennå, og det som
-  // ligger der. Et klikk åpner innlegget i editoren. Fanene skiller de to
-  // sporene under «Aktuelt» (spor.ts), og et nytt innlegg havner i sporet
-  // som er valgt.
+  // ligger der. Et klikk åpner innlegget i editoren. De to sporene under
+  // «Aktuelt» (spor.ts) står i hver sin kolonne, med hver sin knapp for et
+  // nytt innlegg. Det som ikke har spor, står under.
   import { onMount } from 'svelte'
   import { lager, type KopiIListe } from './lager.svelte'
-  import { kategoriFor, SPOR, sporFor } from './spor'
+  import { medSpor, SPOR, sporFor, type Spor } from './spor'
   import { innleggene, type IListe } from './wp'
 
   let { lukk, meld }: { lukk: () => void; meld: (melding: string, erFeil?: boolean) => void } = $props()
@@ -17,31 +17,19 @@
   let aapner = $state('')
   let nr = 0
 
-  const FANE = 'blogeditor-innlegg-fane'
-  const FANER = [{ id: 'alle', navn: 'Alle' }, ...SPOR.map((s) => ({ id: s.slug, navn: s.navn })), { id: 'uten', navn: 'Uten spor' }]
-  let fane = $state(FANER.some((f) => f.id === localStorage.getItem(FANE)) ? localStorage.getItem(FANE)! : 'alle')
-  const sporet = $derived(SPOR.find((s) => s.slug === fane) ?? null)
-
-  function velgFane(id: string) {
-    fane = id
-    localStorage.setItem(FANE, id)
-    liste = null
-    hent()
-  }
+  /** Innleggene i hvert spor, og de uten spor. */
+  const grupper = $derived.by(() => {
+    const ut = new Map<string, IListe[]>([...SPOR.map((s) => [s.slug, []] as [string, IListe[]]), ['uten', []]])
+    for (const p of liste ?? []) ut.get(sporFor(p.kategorier, lager.kategoriliste)?.slug ?? 'uten')!.push(p)
+    return ut
+  })
 
   const STATUS: Record<string, string> = { draft: 'Utkast', publish: 'Publisert', future: 'Planlagt', pending: 'Venter', private: 'Privat', ny: 'Nytt' }
 
   async function hent() {
     const denne = ++nr
-    const sporene = SPOR.map((s) => lager.kategoriliste.find((k) => k.slug === s.slug)?.id).filter((id): id is number => !!id)
-    const i = sporet ? lager.kategoriliste.find((k) => k.slug === sporet.slug)?.id : undefined
-    if (sporet && !i) {
-      // Kategorien er ikke laget ennå, så ingen innlegg er i sporet.
-      liste = []
-      return
-    }
     try {
-      const svar = await innleggene(sok.trim(), fane === 'uten' ? { utenom: sporene } : { i })
+      const svar = await innleggene(sok.trim())
       if (denne === nr) {
         liste = svar
         feil = ''
@@ -102,15 +90,12 @@
     }
   }
 
-  async function nytt() {
-    const s = sporet
+  async function nytt(s: Spor) {
     lager.nytt()
     lukk()
-    if (!s) return
     try {
-      const k = await kategoriFor(s)
       // Ikke en endring: et nytt innlegg ingen har skrevet i, lagres ikke.
-      lager.felter = { ...lager.felter, kategorier: [k.id] }
+      lager.felter = { ...lager.felter, kategorier: await medSpor([], s) }
     } catch (e) {
       meld(`Fikk ikke lagt innlegget i «${s.navn}»: ${(e as Error).message}`, true)
     }
@@ -120,18 +105,12 @@
 <svelte:window onkeydown={(e) => e.key === 'Escape' && (e.preventDefault(), lukk())} />
 
 <div class="slor" role="presentation" onclick={(e) => e.target === e.currentTarget && lukk()}>
-  <div class="dialog" role="dialog" aria-modal="true" aria-label="Innlegg" data-test="innleggsliste">
+  <div class="dialog bred" role="dialog" aria-modal="true" aria-label="Innlegg" data-test="innleggsliste">
     <div class="topp">
       <h2>Innlegg</h2>
       <!-- svelte-ignore a11y_autofocus -->
       <input class="felt sok" type="search" placeholder="Søk" bind:value={sok} oninput={sokEndret} autofocus />
-      <button class="knapp primar" onclick={nytt} data-test="liste-nytt">{sporet?.nytt ?? 'Nytt innlegg'}</button>
       <button class="knapp" onclick={lukk}>Lukk</button>
-    </div>
-    <div class="faner" role="tablist" aria-label="Spor">
-      {#each FANER as f (f.id)}
-        <button class="fane" class:valgt={fane === f.id} role="tab" aria-selected={fane === f.id} onclick={() => velgFane(f.id)} data-test="liste-fane">{f.navn}</button>
-      {/each}
     </div>
     {#if feil}<p class="feil" data-test="liste-feil">{feil}</p>{/if}
 
@@ -150,26 +129,44 @@
       </ul>
     {/if}
 
-    <span class="k15-kicker">{lager.wpFeil ? 'WordPress' : 'I WordPress'}</span>
+    {#snippet rad(p: IListe, merke: boolean)}
+      <li>
+        <button class="rad" class:denne={lager.felter.wpId === p.id} onclick={() => aapne(p)} disabled={!!aapner} data-test="liste-innlegg">
+          <span class="tittel">{p.tittel || 'Uten tittel'}</span>
+          {#if ulagredeWp.has(p.id)}<span class="merke gul">Ulagret</span>{/if}
+          {#if merke}<span class="merke" class:publisert={p.status === 'publish'}>{STATUS[p.status] ?? p.status}</span>{/if}
+          <span class="dempet">{aapner === `wp-${p.id}` ? 'Åpner …' : naar(Date.parse(`${p.endret}Z`))}</span>
+        </button>
+      </li>
+    {/snippet}
+
     {#if liste === null && !feil}
       <p class="dempet">Henter innleggene …</p>
-    {:else if liste && !liste.length}
-      <p class="dempet">{sok ? 'Ingen innlegg passer med søket.' : sporet ? `Det finnes ingen innlegg i «${sporet.navn}» ennå.` : 'Det finnes ingen innlegg ennå.'}</p>
     {:else if liste}
-      <ul>
-        {#each liste as p (p.id)}
-          {@const s = fane === 'alle' ? sporFor(p.kategorier, lager.kategoriliste) : null}
-          <li>
-            <button class="rad" class:denne={lager.felter.wpId === p.id} onclick={() => aapne(p)} disabled={!!aapner} data-test="liste-innlegg">
-              <span class="tittel">{p.tittel || 'Uten tittel'}</span>
-              {#if s}<span class="merke spor" data-test="liste-spor">{s.navn}</span>{/if}
-              {#if ulagredeWp.has(p.id)}<span class="merke gul">Ulagret</span>{/if}
-              <span class="merke" class:publisert={p.status === 'publish'}>{STATUS[p.status] ?? p.status}</span>
-              <span class="dempet">{aapner === `wp-${p.id}` ? 'Åpner …' : naar(Date.parse(`${p.endret}Z`))}</span>
-            </button>
-          </li>
+      <div class="kolonner">
+        {#each SPOR as s (s.slug)}
+          {@const innl = grupper.get(s.slug) ?? []}
+          <section class="kolonne" data-test="liste-spor">
+            <div class="kolonnetopp">
+              <span class="k15-kicker">{s.navn}</span>
+              <button class="knapp primar liten" onclick={() => nytt(s)} disabled={!!lager.wpFeil} data-test="liste-nytt">{s.nytt}</button>
+            </div>
+            {#if innl.length}
+              <ul>
+                {#each innl as p (p.id)}{@render rad(p, true)}{/each}
+              </ul>
+            {:else}
+              <p class="dempet tom">{sok ? 'Ingen passer med søket.' : 'Ingen innlegg ennå.'}</p>
+            {/if}
+          </section>
         {/each}
-      </ul>
+      </div>
+      {#if grupper.get('uten')?.length}
+        <span class="k15-kicker">Uten spor: vises ikke under Aktuelt</span>
+        <ul>
+          {#each grupper.get('uten') ?? [] as p (p.id)}{@render rad(p, true)}{/each}
+        </ul>
+      {/if}
     {/if}
   </div>
 </div>
@@ -189,31 +186,31 @@
     flex: 1;
     min-width: 0;
   }
-  .faner {
+  .kolonner {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  .kolonnetopp {
     display: flex;
-    gap: 4px;
-    border-bottom: 1px solid var(--k15-linje);
-    margin-top: 6px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 2px solid var(--k15-beige);
+    padding-bottom: 6px;
+    margin-top: 14px;
   }
-  .fane {
-    border: none;
-    background: none;
-    padding: 8px 12px;
-    margin-bottom: -1px;
-    border-bottom: 2px solid transparent;
-    font-family: var(--k15-font-heading);
-    font-size: 12px;
-    letter-spacing: 0.4px;
-    color: var(--k15-noytralgraa);
-    cursor: pointer;
-  }
-  .fane.valgt {
+  .kolonnetopp .k15-kicker {
+    margin: 0;
     color: var(--k15-skifer);
-    border-bottom-color: var(--k15-beige);
   }
-  .merke.spor {
-    border-color: var(--k15-beige);
-    color: var(--k15-skifer);
+  .knapp.liten {
+    padding: 4px 12px;
+    font-size: 11px;
+  }
+  .tom {
+    padding: 10px;
+    text-align: left;
   }
   .k15-kicker {
     display: block;

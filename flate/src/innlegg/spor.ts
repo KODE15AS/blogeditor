@@ -20,6 +20,18 @@ export function sporFor(kategorier: number[], liste: Kategori[]): Spor | null {
   return null
 }
 
+/** Standardkategorien i WordPress. Den fjernes når innlegget får et spor. */
+export function erStandard(k: Kategori): boolean {
+  return k.slug === 'uncategorized' || k.slug === 'ukategorisert'
+}
+
+/** Kategoriene med `s` som spor: det andre sporet og standarden byttes ut. */
+export async function medSpor(kategorier: number[], s: Spor): Promise<number[]> {
+  const k = await kategoriFor(s)
+  const ut = new Set(lager.kategoriliste.filter((x) => erStandard(x) || SPOR.some((y) => y.slug === x.slug)).map((x) => x.id))
+  return [k.id, ...kategorier.filter((id) => !ut.has(id))]
+}
+
 /** Kategorien til sporet, laget i WordPress hvis den ikke finnes. */
 export async function kategoriFor(s: Spor): Promise<Kategori> {
   const finnes = lager.kategoriliste.find((k) => k.slug === s.slug)

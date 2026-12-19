@@ -155,11 +155,10 @@ function innlegg(p: any): WpInnlegg {
 }
 
 /** Innleggene, de sist endrede først. Utkast og publiserte. */
-export async function innleggene(sok = '', utvalg: { i?: number; utenom?: number[] } = {}): Promise<IListe[]> {
-  const filter = (utvalg.i ? `&categories=${utvalg.i}` : '') + (utvalg.utenom?.length ? `&categories_exclude=${utvalg.utenom.join(',')}` : '')
+export async function innleggene(sok = ''): Promise<IListe[]> {
   const liste = await wp<any[]>(
     'GET',
-    `posts?context=edit&status=draft,publish,future,pending,private&per_page=50&orderby=modified&order=desc&_fields=id,status,title,modified_gmt,link,categories${filter}${sok ? `&search=${encodeURIComponent(sok)}` : ''}`,
+    `posts?context=edit&status=draft,publish,future,pending,private&per_page=50&orderby=modified&order=desc&_fields=id,status,title,modified_gmt,link,categories${sok ? `&search=${encodeURIComponent(sok)}` : ''}`,
   )
   return liste.map((p) => ({ id: p.id, status: p.status, tittel: p.title?.raw ?? '', endret: p.modified_gmt ?? '', lenke: p.link ?? '', kategorier: p.categories ?? [] }))
 }
