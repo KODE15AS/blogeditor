@@ -29,13 +29,18 @@ Den viste også at agenten ikke kjenner editoren, og at det fremhevede
 bildet ikke kan beskjæres (se «Kjent, ikke løst»). Innloggingen får en
 egen rolle i Kontakter (etappe 7).
 
+**Én visning, 19.12.2026, kl. 17:** Jørn bestemte at editoren skal ha
+én visning, ikke Tekstmodus og Bildemodus. Grepene for å flytte blokker
+står nå ved blokken musen er over, og bilder redigeres i et eget
+bildeverktøy: roter, speilvend og beskjær, også det fremhevede bildet.
+Lys, kontrast og filtre kommer som neste steg (se «Åpent»).
+
 ## Hva blogeditor er
 
 En editor for blogginnleggene på `kode15.no`, med agenter som hjelper
 skribenten. Samtalen med agentene står til venstre, og editoren står fast
-til høyre. Editoren har to visninger av samme innlegg: **Tekstmodus** for
-sammenhengende skriving og **Bildemodus** for komposisjon med bilder.
-Innlegget lagres som WordPress-blokker og publiseres på drengen
+til høyre. Editoren har én visning, der teksten skrives og blokkene og
+bildene ordnes. Innlegget lagres som WordPress-blokker og publiseres på drengen
 `wordpress-kode15-no`.
 
 Blogeditor er en hugr: en drengr med Zoo Code og Opper i containeren. Den
@@ -53,7 +58,7 @@ gjennom verktøyene editoren gir dem.
 | Agentene | Rører aldri programmet. De hjelper bare brukerne som lager innhold, med verktøyene i blogeditor. |
 | Agentflaten | Zoo Code i containeren, som i Ravnkodr. Agentene får bare MCP-verktøy: ingen filer og ingen terminal. Dette er et avtalt unntak fra norm «verktøy», som ellers gir ikke-tekniske brukere en egen flate bak en agentkontrakt. |
 | Database | Ingen. WordPress er fasit for innlegg og media. Arbeidstilstanden ligger i filer hos blogeditor. `wordpress_kode15` røres aldri direkte (norm «stack»). |
-| Editor-motor | Én motor, TipTap gjennom Edra, med to visninger. Kortene i Bildemodus prøves en halv dag før Bildemodus bygges. Editor.js er reserven for Bildemodus hvis prøven ikke holder. |
+| Editor-motor | Én motor, TipTap gjennom Edra, med to visninger. Kortene i Bildemodus prøves en halv dag før Bildemodus bygges. Editor.js er reserven for Bildemodus hvis prøven ikke holder. Endret 19.12.2026: én visning (se «Avgjort under bygging»). |
 | Angre | Skal virke allerede i første utgave. |
 | Omfang | Bare innlegg. WordPress har ingen blogg i dag, så alt lages i blogeditor, og det finnes ingen ukjente blokker. Sidene på `kode15.no` røres ikke. |
 | Brukere | Alle som er logget inn i Kontakter som super admin. Kan endres senere. |
@@ -83,8 +88,7 @@ under bygging».
   ikke.
 - **Innlegget lever i nettleseren** mens det redigeres, som ett dokument
   i TipTap (`flate/src/innlegg/skjema.ts`: tittel og så blokker).
-  Tekstmodus og Bildemodus er samme dokument og samme editor. Byttet er
-  en CSS-klasse, så markøren, markeringen og angrehistorikken står.
+  Tekst og bilder er i det samme dokumentet, med én angrehistorikk.
 - **Blokktreet** i WordPress-format (`core/paragraph`, `core/heading`,
   `core/image`, `core/gallery`, `core/quote`) er formatet for lagring og
   for agentene (`tre.ts`). `adapter.ts` går mellom dokumentet og treet,
@@ -119,14 +123,20 @@ under bygging».
   i `/`-menyen. Bildet vises med en gang og lastes opp til WordPress i
   bakgrunnen. «Fra biblioteket» i samme meny setter inn et bilde som
   ligger i WordPress fra før.
-- **Bildemodus** («Bilde» i stripen) viser hver blokk som et kort. Dra i
-  håndtaket for å flytte. Panelet til høyre har valgene for blokken som
-  er valgt: alt-tekst, plassering, bredde, format, beskjæring, og
-  kolonner for galleri.
+- **Flytt en blokk.** Til venstre for blokken musen står over, er et
+  grep: dra i det for å flytte blokken, eller trykk «+» under det for en
+  ny blokk. Alt + pil opp eller ned flytter blokken markøren står i.
+- **Et valgt bilde** har en linje over seg: plassering (venstre, midt,
+  høyre, bred), «Rediger bildet», bytt og slett. «Rediger bildet»
+  roterer, speilvender og beskjærer. WordPress lager et nytt bilde, og
+  originalen står urørt i mediebiblioteket.
+- **Panelet «Blokk»** (blyanten i stripen) har det som brukes sjeldnere:
+  alt-tekst, bredde, format, «Rediger bildet», og kolonner for galleri.
 - **Feltene rundt innlegget** står over tittelen: fremhevet bilde,
-  kategori (med «+ Ny») og utdrag.
-- **Angre** er Ctrl+Z og Ctrl+Y, eller pilene i stripen, likt i begge
-  modusene. Det en agent gjør, er ett steg.
+  kategori (med «+ Ny») og utdrag. Det fremhevede bildet har «Rediger
+  bildet» og «Fjern» i hjørnet.
+- **Angre** er Ctrl+Z og Ctrl+Y, eller pilene i stripen. Det en agent
+  gjør, er ett steg.
 - **Lagre** er «Lagre utkast» (Ctrl+S). «Publiser» spør først. Et
   publisert innlegg får «Oppdater».
 - **«Innlegg»** i stripen åpner lista: det som ikke er lagret ennå, og
@@ -143,12 +153,14 @@ så de kan gjøres om:
 |---|---|---|
 | Edra | Ikke brukt. Editoren er TipTap 3 direkte, med egne menyer i Svelte. | Edra er en ferdig editor med eget utseende og eget skjema. To visninger av ett dokument og WordPress-blokkene krevde eget skjema uansett, og egne menyer følger web-profilen. |
 | Kortene i Bildemodus | Samme editor med en annen CSS. Editor.js ble ikke nødvendig. | Prøven holdt: dra et kort, beskjær, og bilde til venstre med tekst rundt. |
+| Én visning (Jørn 19.12.2026) | Tekstmodus og Bildemodus er slått sammen. Grepet ved blokken musen er over, gjør det kortene gjorde. | Én ting mindre å lære. Bildemodus var bare et annet utseende på det samme dokumentet. |
+| Bilderedigering (Jørn 19.12.2026) | Eget bildeverktøy (`Bilderedigering.svelte`), ikke Editor.js. Rotering, speilvending og beskjæring gjøres av WordPress i ett kall (`POST /media/{id}/edit`, `modifiers`). | Editor.js er en blokkeditor og kan ikke redigere bilder. Lagt inn i dokumentet ville den gitt to angrehistorikker. WordPress 7.2 kan rotere, speilvende og beskjære selv, uten nye biblioteker. |
 | Broen til vinduet | Lang spørring (`/api/bro/neste`), ikke WebSocket. | Enklere gjennom Tailscale Serve og senere rutr, og like rask: kallet ligger og venter på tjeneren. |
 | Blogeditor mot WordPress | Ingen delt hemmelighet (Jørn 19.12.2026). Mu-pluginen `wordpress/blogeditor-bro.php` godtar kallet når det kommer fra rutr-gateway (`BLOGEDITOR_KILDER`) med `X-Rutr-Drengr: blogeditor`, og bruker e-posten til den innloggede. | Norm «kontoer»: ingen hemmeligheter Øst-Vest. Identiteten gir ingen rettigheter alene: kallet gjelder som WordPress-brukeren med samme e-post. Den første løsningen (15.12) var en delt hemmelighet, `shared/blogeditor-wordpress`. Den er avlyst. |
 | Adressen kallet kommer fra | Broen leser adressen på forbindelsen fra Apache (`BLOGEDITOR_AVSENDER`, satt av `wordpress/blogeditor-bro.conf`), ikke `REMOTE_ADDR`. | WordPress-imaget har `mod_remoteip` slått på. Da er `REMOTE_ADDR` det som står i `X-Forwarded-For`, og det kan den som kaller, skrive selv. Målt 19.12: med `REMOTE_ADDR` slapp et kall rett fra verten inn som Jørn, og det ekte kallet gjennom rutr ble avvist. |
 | Forfatteren | WordPress-brukeren med samme e-post som den som er logget inn. Finnes ingen, svarer WordPress 403, og flaten sier det. | Ingen kobling å vedlikeholde utenom e-posten. |
 | Prøver mot WordPress | Et eget prøveoppsett (`test/wordpress/start.sh`): prøve-WordPress i samme versjon som `kode15.no` (7.2), en liksom-rutr foran den, og en egen prøve-Blogeditor på port 8512 med egne data. | `kode15.no` er i drift, og den ekte Blogeditor er koblet dit. Prøveoppsettet har ingen vei til `kode15.no`, så en prøve kan ikke skrive dit. |
-| Beskjæring | Et nytt bilde i WordPress (`POST /media/{id}/edit`). Originalen står urørt. | Utsnittet følger da med til siden uten egen CSS, og kan gjøres om. |
+| Beskjæring | Et nytt bilde i WordPress (`POST /media/{id}/edit`). Originalen står urørt. Gjelder også rotering og speilvending. | Utsnittet følger da med til siden uten egen CSS, og kan gjøres om. |
 | Stil per innlegg | Skrives som WordPress' egne stilattributter på hvert avsnitt og hver overskrift. Fem valg: størrelse, linjehøyde, tekstfarge, farge og vekt på overskriftene. | Ingenting skyves inn i temaet, og innlegget ser likt ut uten Blogeditor. |
 | Σ | Tatt ut. | Blogeditor har ikke noe repo for innhold. |
 | Agentene | Redaktør (hovedagenten, middels), Skribent (sterk), Språkvask (rask) og Kontrollør (modell fra en annen leverandør, kan bare lese). | Rollene for innhold. Kontrollør har tjeneren `blogeditor-les`. |
@@ -223,7 +235,9 @@ hodeløst vindu.
 - [x] Én angrehistorikk for begge modusene.
 
 Ferdig når: en endring gjort i Bildemodus kan angres i Tekstmodus, og
-omvendt. **Status:** levert, prøvd i et hodeløst vindu.
+omvendt. **Status:** levert, prøvd i et hodeløst vindu. Erstattet
+19.12.2026 av én visning (Jørn): grepene og bildeverktøyet er der, og
+modusene er tatt bort.
 
 ### Etappe 4: WordPress
 
@@ -271,8 +285,7 @@ og bildetekst, og flytte og slette bildeblokker.
 - [x] Editoren viser innlegget med stilen fra temaet på `kode15.no`
       (Sydney, verdiene lest av siden 15.12.2026). All stil går gjennom
       `--editor-*` på roten (`innhold.css`).
-- [x] «Stil for innlegget» endrer variablene mens man ser på, likt i
-      begge modusene.
+- [x] «Stil for innlegget» endrer variablene mens man ser på.
 - [x] En overstyring gjelder ett innlegg og skrives i markupen med
       WordPress' egne stilattributter.
 
@@ -346,6 +359,10 @@ Avgjøres av Jørn:
 - **Stikkord, adresse og publiseringstid** er ikke i flaten.
 - **Bilder fra agentene.** Skal en agent kunne sette inn et bilde fra
   mediebiblioteket eller fra et vedlegg?
+- **Lys, kontrast og filtre** i bildeverktøyet er bestilt som neste
+  steg (Jørn 19.12.2026), med Filerobot Image Editor (MIT). WordPress
+  kan ikke gjøre det, så bildet regnes om i nettleseren og lastes opp
+  som et nytt bilde.
 - **Hvor innleggene vises på `kode15.no`.** `blog_public=0`, og siden
   som lister innleggene, eier byrået.
 - **Norm «verktøy»** nevner ikke unntaket for blogeditor. Jørn avgjør
@@ -359,11 +376,9 @@ Kjent, ikke løst:
 
 - **Agenten kjenner ikke editoren.** Jørn spurte hvordan bildet
   redigeres. Agenten svarte at det må gjøres i et eget bildeprogram,
-  men editoren beskjærer i panelet «Blokk». Reglene
+  men editoren har «Rediger bildet» over et valgt bilde. Reglene
   (`hugr/regler/felles/`) sier hva agenten kan, ikke hva editoren kan.
   En kort bruksanvisning som regel løser det.
-- **Det fremhevede bildet kan ikke beskjæres.** Beskjæringen finnes
-  bare for bildeblokker i teksten (`Blokkpanel.svelte`).
 - **Imagify på `kode15.no`.** Hvert bilde som lastes opp, sendes
   automatisk til Imagify og trekker av kvoten på byråets konto. Det
   gjelder også bilder fra Blogeditor.
@@ -467,3 +482,15 @@ Gjort 19.12.2026, kl. 16, etter samtalen Jørn prøvde:
   priser 30 sekunder etter at den ble lagt i mappen. Den ekte og
   prøve-Blogeditor er startet på nytt og har prisene.
 - `cargo test` (22).
+
+Gjort 19.12.2026, kl. 17, etter at Jørn valgte én visning, mot
+prøve-Blogeditor (`:8512`) i et hodeløst vindu:
+
+- Modusknappen er borte. Grepet står ved avsnittet musen er over, og et
+  avsnitt dratt i grepet ble flyttet, og angret med Ctrl+Z.
+- Linjen over et valgt bilde har «Rediger bildet». Verktøyet viser
+  bildet rotert og speilvendt mens man velger.
+- Det fremhevede bildet (1600 × 1000) rotert mot høyre og beskåret til
+  4:3: WordPress laget et nytt bilde på 1000 × 750, rotert samme vei som
+  visningen. Endringene er forkastet og bildet slettet etterpå.
+- `npm test` (87) og `svelte-check` (0 feil).

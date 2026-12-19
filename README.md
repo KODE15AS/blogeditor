@@ -1,8 +1,8 @@
 # blogeditor
 
 Editor for blogginnleggene på `kode15.no`, med agenter som hjelper
-skribenten. Samtalen står til venstre og editoren til høyre, med Tekstmodus
-og Bildemodus på samme innlegg. Innlegget lagres som WordPress-blokker og
+skribenten. Samtalen står til venstre og editoren til høyre, i én visning
+der teksten skrives og blokkene og bildene ordnes. Innlegget lagres som WordPress-blokker og
 publiseres på drengen `wordpress-kode15-no`.
 
 Blogeditor er en hugr (norm «hugr»): en drengr med Zoo Code og Opper, bygget
@@ -35,7 +35,7 @@ hemmelighet mot WordPress.
 
 | Del | Tilstand |
 |---|---|
-| Editoren: Tekstmodus, Bildemodus, angre, bilder, galleri, beskjæring | Virker |
+| Editoren: tekst, flytting av blokker, angre, bilder, galleri, bildeverktøy (roter, speilvend, beskjær) | Virker |
 | Fremhevet bilde, kategori og utdrag | Virker |
 | Lagre utkast, publiser, oppdater, papirkurv | Virker, mot prøve-WordPress |
 | Stil per innlegg | Virker, ikke sammenlignet med temaet på `kode15.no` |

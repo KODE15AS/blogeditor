@@ -1,6 +1,6 @@
 /* Innlegget i editoren. All stil går gjennom --editor-* på roten
-   (.innlegg), så Tekstmodus og Bildemodus viser det samme, og
-   innstillingene kan endre stilen mens man ser på (stil.ts).
+   (.innlegg), så innstillingene kan endre stilen mens man ser på
+   (stil.ts).
 
    Standarden er temaet på kode15.no (Sydney, lest 15.12.2026): brødtekst
    16px/1,7 i nøytralgrå, overskrifter i blågrå mørk med vekt 600,
@@ -331,78 +331,6 @@
   white-space: pre-wrap;
   word-wrap: break-word;
   font-variant-ligatures: none;
-}
-
-/* --- Bildemodus: hver blokk er et kort --- */
-
-.innlegg.bildemodus .innhold > * {
-  max-width: var(--editor-bredde);
-  float: none;
-  clear: both;
-  box-sizing: content-box;
-  background: var(--editor-bakgrunn);
-  border: 1px solid var(--k15-linje);
-  border-radius: 10px;
-  padding: 14px 18px;
-  margin: 0 auto 12px;
-  transition: box-shadow 0.15s, border-color 0.15s;
-}
-
-.innlegg.bildemodus .innhold > *:hover {
-  border-color: var(--k15-blaagraa-lys);
-}
-
-.innlegg.bildemodus .innhold > h1.tittel {
-  border-style: dashed;
-  margin-bottom: 20px;
-}
-
-.innlegg.bildemodus .innhold > p,
-.innlegg.bildemodus .innhold > h2,
-.innlegg.bildemodus .innhold > h3,
-.innlegg.bildemodus .innhold > h4 {
-  margin-top: 0;
-}
-
-/* Kortet viser hvor bildet står, uten at teksten flyter mellom kortene. */
-.innlegg.bildemodus .innhold > figure[data-align='left'],
-.innlegg.bildemodus .innhold > figure[data-align='right'],
-.innlegg.bildemodus .innhold > figure[data-align='center'] {
-  float: none;
-  width: auto;
-  max-width: var(--editor-bredde);
-  margin: 0 auto 12px;
-}
-
-.innlegg.bildemodus .innhold > figure[data-align='left'] > img {
-  margin-right: auto;
-  max-width: 50%;
-}
-
-.innlegg.bildemodus .innhold > figure[data-align='right'] > img {
-  margin-left: auto;
-  max-width: 50%;
-}
-
-.innlegg.bildemodus .innhold > figure[data-align='wide'],
-.innlegg.bildemodus .innhold > figure[data-align='full'] {
-  max-width: min(var(--editor-bred), 100% - 38px);
-}
-
-.innlegg.bildemodus .innhold > blockquote {
-  border-left: 3px solid var(--editor-sitat-kant);
-  border-radius: 0 10px 10px 0;
-  background: var(--editor-sitat-bakgrunn);
-}
-
-.innlegg.bildemodus .innhold > .ProseMirror-selectednode {
-  outline-offset: 0;
-  border-radius: 10px;
-}
-
-.innlegg.bildemodus .innhold .ProseMirror-selectednode,
-.innlegg.bildemodus .innhold figure[data-bilde].har-fokus {
-  outline-offset: 0;
 }
 
 /* Det ProseMirror trenger av stil (editoren setter ikke inn sin egen). */

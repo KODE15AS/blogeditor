@@ -115,17 +115,28 @@ export async function settAlt(id: number, alt: string): Promise<void> {
   await wp('POST', `media/${id}`, { alt_text: alt })
 }
 
+export type Bildeendring = {
+  /** Med klokka, i grader. */
+  roter: 0 | 90 | 180 | 270
+  /** Speilvendt, venstre mot høyre. */
+  vannrett: boolean
+  /** Snudd, opp mot ned. */
+  loddrett: boolean
+  /** I prosent av bildet etter speilvending og rotering. `null`: hele bildet. */
+  utsnitt: { x: number; y: number; bredde: number; hoyde: number } | null
+}
+
 /**
- * Beskjærer et bilde. WordPress lager et nytt bilde, og det gamle står
- * urørt i mediebiblioteket. Utsnittet er i prosent av bildet.
+ * Roterer, speilvender og beskjærer et bilde. WordPress lager et nytt
+ * bilde, og det gamle står urørt i mediebiblioteket.
  */
-export async function beskjaer(m: Media, utsnitt: { x: number; y: number; bredde: number; hoyde: number }): Promise<Media> {
-  return media(
-    await wp('POST', `media/${m.id}/edit`, {
-      src: m.url,
-      modifiers: [{ type: 'crop', args: { left: utsnitt.x, top: utsnitt.y, width: utsnitt.bredde, height: utsnitt.hoyde } }],
-    }),
-  )
+export async function rediger(m: Media, e: Bildeendring): Promise<Media> {
+  // WordPress gjør endringene i denne rekkefølgen, uansett rekkefølgen i lista.
+  const modifiers: unknown[] = []
+  if (e.vannrett || e.loddrett) modifiers.push({ type: 'flip', args: { flip: { horizontal: e.vannrett, vertical: e.loddrett } } })
+  if (e.roter) modifiers.push({ type: 'rotate', args: { angle: e.roter } })
+  if (e.utsnitt) modifiers.push({ type: 'crop', args: { left: e.utsnitt.x, top: e.utsnitt.y, width: e.utsnitt.bredde, height: e.utsnitt.hoyde } })
+  return media(await wp('POST', `media/${m.id}/edit`, { src: m.url, modifiers }))
 }
 
 function innlegg(p: any): WpInnlegg {

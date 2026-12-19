@@ -1,7 +1,9 @@
 <script lang="ts">
-  // Beskjær et bilde. WordPress lager et nytt bilde av utsnittet, og det
-  // gamle står urørt i mediebiblioteket. Utsnittet er i prosent av bildet.
-  import { beskjaer, type Media } from './wp'
+  // Rediger et bilde: roter, speilvend og beskjær. WordPress lager et nytt
+  // bilde av resultatet, og det gamle står urørt i mediebiblioteket.
+  // Visningen viser bildet slik det blir, og utsnittet er i prosent av det.
+  import Ikon from '../Ikon.svelte'
+  import { rediger, type Bildeendring, type Media } from './wp'
 
   let { media, ferdig, lukk }: { media: Media; ferdig: (ny: Media) => void; lukk: () => void } = $props()
 
@@ -12,16 +14,43 @@
     { navn: '1:1', forhold: 1 },
     { navn: '3:4', forhold: 3 / 4 },
   ]
+  const HELE = { x: 0, y: 0, b: 100, h: 100 }
 
-  let u = $state({ x: 10, y: 10, b: 80, h: 80 })
+  let u = $state({ ...HELE })
   let forhold = $state(0)
+  let roter = $state<Bildeendring['roter']>(0)
+  let vannrett = $state(false)
+  let loddrett = $state(false)
   let arbeider = $state(false)
   let feil = $state('')
   let flate = $state<HTMLElement | null>(null)
 
-  /** Forholdet mellom bredden og høyden på bildet. */
+  /** Forholdet mellom bredden og høyden på bildet slik det ligger i biblioteket. */
   const bildeforhold = $derived(media.bredde && media.hoyde ? media.bredde / media.hoyde : 1.5)
+  const paaSiden = $derived(roter % 180 !== 0)
+  /** Forholdet mellom bredden og høyden på bildet slik det blir. */
+  const visForhold = $derived(paaSiden ? 1 / bildeforhold : bildeforhold)
   const visning = $derived((media.storrelser.large ?? media).url)
+  const helt = $derived(u.x < 0.5 && u.y < 0.5 && u.b > 99.5 && u.h > 99.5)
+  const endret = $derived(roter !== 0 || vannrett || loddrett || !helt)
+
+  function drei(grader: 90 | 270) {
+    roter = ((roter + grader) % 360) as Bildeendring['roter']
+    // Utsnittet gjaldt bildet slik det sto.
+    u = { ...HELE }
+    forhold = 0
+  }
+
+  // Bildet speilvendes før det roteres, både her og i WordPress. Står det
+  // på siden, er det som ser vannrett ut, loddrett før roteringen.
+  function speilvend() {
+    if (paaSiden) loddrett = !loddrett
+    else vannrett = !vannrett
+  }
+  function snu() {
+    if (paaSiden) vannrett = !vannrett
+    else loddrett = !loddrett
+  }
 
   function velgFormat(f: number) {
     forhold = f
@@ -30,14 +59,14 @@
     const midtX = u.x + u.b / 2
     const midtY = u.y + u.h / 2
     let b = u.b
-    let h = (b * bildeforhold) / f
+    let h = (b * visForhold) / f
     if (h > 100) {
       h = 100
-      b = (h * f) / bildeforhold
+      b = (h * f) / visForhold
     }
     if (b > 100) {
       b = 100
-      h = (b * bildeforhold) / f
+      h = (b * visForhold) / f
     }
     u = { b, h, x: Math.max(0, Math.min(midtX - b / 2, 100 - b)), y: Math.max(0, Math.min(midtY - h / 2, 100 - h)) }
   }
@@ -76,11 +105,11 @@
       if (forhold) {
         // Bredden styrer, og høyden følger formatet.
         let b = hoyre - venstre
-        let h = (b * bildeforhold) / forhold
+        let h = (b * visForhold) / forhold
         const plass = grep === 'nv' || grep === 'no' ? bunn : 100 - topp
         if (h > plass) {
           h = plass
-          b = (h * forhold) / bildeforhold
+          b = (h * forhold) / visForhold
         }
         if (grep === 'nv' || grep === 'sv') venstre = hoyre - b
         else hoyre = venstre + b
@@ -100,10 +129,11 @@
   }
 
   async function bruk() {
+    if (!endret) return lukk()
     arbeider = true
     feil = ''
     try {
-      ferdig(await beskjaer(media, { x: u.x, y: u.y, bredde: u.b, hoyde: u.h }))
+      ferdig(await rediger(media, { roter, vannrett, loddrett, utsnitt: helt ? null : { x: u.x, y: u.y, bredde: u.b, hoyde: u.h } }))
     } catch (e) {
       feil = (e as Error).message
       arbeider = false
@@ -114,9 +144,15 @@
 <svelte:window onkeydown={(e) => e.key === 'Escape' && !arbeider && (e.preventDefault(), lukk())} />
 
 <div class="slor" role="presentation">
-  <div class="dialog bred" role="dialog" aria-modal="true" aria-label="Beskjær bildet" data-test="beskjaer">
+  <div class="dialog bred" role="dialog" aria-modal="true" aria-label="Rediger bildet" data-test="bilderedigering">
     <div class="topp">
-      <h2>Beskjær bildet</h2>
+      <h2>Rediger bildet</h2>
+      <div class="verktoy">
+        <button class="ikon" title="Roter mot venstre" aria-label="Roter mot venstre" onclick={() => drei(270)} data-test="roter-venstre"><Ikon navn="roter-venstre" /></button>
+        <button class="ikon" title="Roter mot høyre" aria-label="Roter mot høyre" onclick={() => drei(90)} data-test="roter-hoyre"><Ikon navn="roter-hoyre" /></button>
+        <button class="ikon" title="Speilvend" aria-label="Speilvend" onclick={speilvend} data-test="speilvend"><Ikon navn="speil" /></button>
+        <button class="ikon" title="Snu opp ned" aria-label="Snu opp ned" onclick={snu} data-test="snu"><Ikon navn="vend" /></button>
+      </div>
       <div class="formater">
         {#each FORMATER as f}
           <button class="knapp" class:aktiv={forhold === f.forhold} onclick={() => velgFormat(f.forhold)} data-test="format">{f.navn}</button>
@@ -124,8 +160,14 @@
       </div>
     </div>
     <div class="ramme">
-      <div class="flate" bind:this={flate}>
-        <img src={visning} alt="" draggable="false" />
+      <div class="flate" bind:this={flate} style="aspect-ratio: {visForhold}; width: min(100%, calc(58vh * {visForhold}))">
+        <img
+          src={visning}
+          alt=""
+          draggable="false"
+          style="width: {paaSiden ? bildeforhold * 100 : 100}%; height: {paaSiden ? 100 / bildeforhold : 100}%; transform: translate(-50%, -50%) rotate({roter}deg) scale({vannrett ? -1 : 1}, {loddrett ? -1 : 1})"
+          data-test="bilderedigering-bilde"
+        />
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div class="utsnitt" style="left: {u.x}%; top: {u.y}%; width: {u.b}%; height: {u.h}%" onpointerdown={(e) => dra(e, 'flytt')} data-test="utsnitt">
           {#each ['nv', 'no', 'sv', 'so'] as const as g}
@@ -136,9 +178,9 @@
     </div>
     {#if feil}<p class="feil">{feil}</p>{/if}
     <div class="knapper">
-      <span class="dempet">Det gamle bildet står urørt i mediebiblioteket.</span>
+      <span class="dempet">Dra i hjørnene for å beskjære. Det gamle bildet står urørt i mediebiblioteket.</span>
       <button class="knapp" onclick={lukk} disabled={arbeider}>Avbryt</button>
-      <button class="knapp primar" onclick={bruk} disabled={arbeider} data-test="beskjaer-bruk">{arbeider ? 'Beskjærer …' : 'Beskjær'}</button>
+      <button class="knapp primar" onclick={bruk} disabled={arbeider || !endret} data-test="bilderedigering-bruk">{arbeider ? 'Lagrer …' : 'Bruk'}</button>
     </div>
   </div>
 </div>
@@ -149,14 +191,20 @@
     align-items: center;
     gap: 16px;
     margin-bottom: 14px;
+    flex-wrap: wrap;
   }
   .topp h2 {
     margin: 0;
     font-size: 18px;
   }
+  .verktoy,
   .formater {
     display: flex;
     gap: 6px;
+  }
+  .verktoy {
+    padding-right: 10px;
+    border-right: 1px solid var(--k15-linje);
   }
   .ramme {
     display: flex;
@@ -167,14 +215,18 @@
   }
   .flate {
     position: relative;
+    overflow: hidden;
     user-select: none;
     touch-action: none;
     line-height: 0;
   }
   .flate img {
-    max-width: 100%;
-    max-height: 58vh;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    max-width: none;
     display: block;
+    transition: transform 0.2s;
   }
   .utsnitt {
     position: absolute;
@@ -183,9 +235,7 @@
     box-shadow: 0 0 0 9999px rgba(35, 48, 56, 0.55);
     cursor: move;
   }
-  .flate {
-    overflow: hidden;
-  }
+  /* Hjørnene står innenfor utsnittet, så de synes også ved kanten av bildet. */
   .hjorne {
     position: absolute;
     width: 16px;
@@ -195,23 +245,23 @@
     border-radius: 50%;
   }
   .hjorne.nv {
-    left: -9px;
-    top: -9px;
+    left: -2px;
+    top: -2px;
     cursor: nwse-resize;
   }
   .hjorne.no {
-    right: -9px;
-    top: -9px;
+    right: -2px;
+    top: -2px;
     cursor: nesw-resize;
   }
   .hjorne.sv {
-    left: -9px;
-    bottom: -9px;
+    left: -2px;
+    bottom: -2px;
     cursor: nesw-resize;
   }
   .hjorne.so {
-    right: -9px;
-    bottom: -9px;
+    right: -2px;
+    bottom: -2px;
     cursor: nwse-resize;
   }
   .knapper {

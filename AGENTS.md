@@ -27,7 +27,7 @@ tilpasning prøves. Les den før Zoo Code eller code-server oppgraderes.
 ## Editoren
 
 Editoren ligger i `flate/src/innlegg/`. Innlegget er ett dokument i TipTap,
-og Tekstmodus og Bildemodus er to utseender på det samme dokumentet.
+i én visning (Jørn 19.12.2026: ingen Tekstmodus og Bildemodus).
 
 | Fil | Hva |
 |---|---|
@@ -36,7 +36,8 @@ og Tekstmodus og Bildemodus er to utseender på det samme dokumentet.
 | `skjema.ts`, `adapter.ts` | Dokumentet i TipTap, og veien mellom det og treet |
 | `editor.ts` | Alt som endrer dokumentet: sett inn, flytt, slett, attributter |
 | `lager.svelte.ts` | Innlegget som er åpent: feltene, arbeidskopien og lagringen |
-| `Redigering.svelte` | Editoren med boblen, `/`-menyen og kortene i Bildemodus |
+| `Redigering.svelte` | Editoren med boblen, `/`-menyen, grepet ved blokken og linjen over et bilde |
+| `Bilderedigering.svelte` | Roter, speilvend og beskjær. WordPress lager et nytt bilde |
 | `Blokkpanel.svelte`, `Hode.svelte`, `Stilpanel.svelte` | Valgene for en blokk, feltene rundt innlegget, og stil per innlegg |
 | `bilder.ts`, `wp.ts` | Bilder inn i innlegget, og kallene til WordPress |
 | `verktoy.ts` | Utfører verktøyene til agentene i vinduet, ett angresteg per kall |

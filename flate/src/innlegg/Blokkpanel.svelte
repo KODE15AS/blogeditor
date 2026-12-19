@@ -4,7 +4,7 @@
   // steg i angrehistorikken.
   import type { Editor } from '@tiptap/core'
   import Ikon from '../Ikon.svelte'
-  import Beskjaer from './Beskjaer.svelte'
+  import Bilderedigering from './Bilderedigering.svelte'
   import { fraMedia } from './bilder'
   import { flyttValgt, settAttributter, slett, valgtBilde, valgtBlokk } from './editor'
   import { lager } from './lager.svelte'
@@ -88,27 +88,27 @@
     if (typeof mediaId === 'number' && alt.trim()) settAlt(mediaId, alt.trim()).catch(() => null)
   }
 
-  let beskjaeres = $state<{ id: string; media: Media } | null>(null)
+  let redigeres = $state<{ id: string; media: Media } | null>(null)
   let feil = $state('')
 
-  async function aapneBeskjaer(hvem: string, mediaId: unknown) {
+  async function aapneRedigering(hvem: string, mediaId: unknown) {
     feil = ''
     if (typeof mediaId !== 'number') {
       feil = 'Bildet er ikke ferdig lastet opp.'
       return
     }
     try {
-      beskjaeres = { id: hvem, media: await hentMedia(mediaId) }
+      redigeres = { id: hvem, media: await hentMedia(mediaId) }
     } catch (e) {
       feil = (e as Error).message
     }
   }
 
-  function beskaret(ny: Media) {
-    if (!beskjaeres) return
+  function redigert(ny: Media) {
+    if (!redigeres) return
     // Utsnittet i visningen gjaldt det gamle bildet.
-    settAttributter(editor, beskjaeres.id, { ...fraMedia(ny), aspectRatio: null, scale: null })
-    beskjaeres = null
+    settAttributter(editor, redigeres.id, { ...fraMedia(ny), aspectRatio: null, scale: null })
+    redigeres = null
   }
 </script>
 
@@ -148,7 +148,7 @@
       {/each}
     </div>
     <div class="handlinger">
-      <button class="knapp" onclick={() => aapneBeskjaer(bildet.id, a.mediaId)} data-test="panel-beskjaer">Beskjær</button>
+      <button class="knapp" onclick={() => aapneRedigering(bildet.id, a.mediaId)} data-test="panel-rediger">Rediger bildet</button>
       <button class="knapp" onclick={() => velgFiler({ hva: 'bytt', id: bildet.id })} data-test="panel-bytt">Bytt bilde</button>
     </div>
     {#if feil}<p class="feil">{feil}</p>{/if}
@@ -217,8 +217,8 @@
   {/if}
 </aside>
 
-{#if beskjaeres}
-  <Beskjaer media={beskjaeres.media} ferdig={beskaret} lukk={() => (beskjaeres = null)} />
+{#if redigeres}
+  <Bilderedigering media={redigeres.media} ferdig={redigert} lukk={() => (redigeres = null)} />
 {/if}
 
 <style>

@@ -1,6 +1,5 @@
-// Dokumentet i editoren: nodene og merkene (TipTap). Det er ett skjema
-// for både Tekstmodus og Bildemodus, så de to er utseender på det samme
-// dokumentet, med én angrehistorikk.
+// Dokumentet i editoren: nodene og merkene (TipTap). Tekst og bilder er
+// i det samme dokumentet, med én angrehistorikk.
 //
 // Skjemaet har bare det blokktreet kan lagre (adapter.ts): det som ikke
 // kan lagres, kan heller ikke skrives eller limes inn.

@@ -1,6 +1,6 @@
 // Stilen for ett innlegg. Standarden er temaet på kode15.no, og står i
 // innhold.css. Det som er overstyrt for innlegget, er en liste med
-// `--editor-*` og verdier, og gjelder likt i Tekstmodus og Bildemodus.
+// `--editor-*` og verdier.
 //
 // Overstyringen følger innlegget til den publiserte siden gjennom
 // WordPress' egne stilattributter på blokkene (markup.ts, `Stil`):

@@ -1,6 +1,6 @@
 <script lang="ts">
   // Høyre rute: innlegget. Linjen øverst har det som brukes hele tiden:
-  // innleggene, angre, modusen, lagre og publisere. Det som brukes
+  // innleggene, angre, panelet «Blokk», lagre og publisere. Det som brukes
   // sjeldnere, ligger i menyen til høyre.
   import { onMount } from 'svelte'
   import Bekreft from './Bekreft.svelte'
@@ -28,11 +28,8 @@
     wordpress: string
   } = $props()
 
-  const MODUS = 'blogeditor-modus'
-  const PANEL = 'blogeditor-blokkpanel-'
-  let modus = $state<'tekst' | 'bilde'>(localStorage.getItem(MODUS) === 'bilde' ? 'bilde' : 'tekst')
-  // Panelet «Blokk» står åpent i Bildemodus og lukket i Tekstmodus, til brukeren velger noe annet.
-  let panel = $state({ tekst: localStorage.getItem(`${PANEL}tekst`) === 'ja', bilde: localStorage.getItem(`${PANEL}bilde`) !== 'nei' })
+  const PANEL = 'blogeditor-blokkpanel'
+  let panel = $state(localStorage.getItem(PANEL) === 'ja')
   let klar = $state(false)
   let aapen = $state<'' | 'liste' | 'publiser' | 'papirkurv' | 'forkast' | 'meny' | 'stil'>('')
   let arbeider = $state(false)
@@ -49,16 +46,9 @@
     }
   })
 
-  function settModus(m: 'tekst' | 'bilde') {
-    modus = m
-    localStorage.setItem(MODUS, m)
-    lager.puls += 1
-    lager.editor?.commands.focus()
-  }
-
   function byttPanel() {
-    panel[modus] = !panel[modus]
-    localStorage.setItem(`${PANEL}${modus}`, panel[modus] ? 'ja' : 'nei')
+    panel = !panel
+    localStorage.setItem(PANEL, panel ? 'ja' : 'nei')
   }
 
   const kan = $derived.by(() => {
@@ -171,11 +161,7 @@
     <span class="luft"></span>
     <button class="ikon" disabled={!kan.angre} onclick={() => lager.editor?.chain().focus().undo().run()} title="Angre (Ctrl+Z)" aria-label="Angre" data-test="angre"><Ikon navn="angre" /></button>
     <button class="ikon" disabled={!kan.gjorOm} onclick={() => lager.editor?.chain().focus().redo().run()} title="Gjør om (Ctrl+Y)" aria-label="Gjør om" data-test="gjor-om"><Ikon navn="gjorom" /></button>
-    <div class="modus" role="group" aria-label="Modus">
-      <button class:valgt={modus === 'tekst'} aria-pressed={modus === 'tekst'} onclick={() => settModus('tekst')} title="Tekstmodus: skriv sammenhengende" data-test="tekstmodus">Tekst</button>
-      <button class:valgt={modus === 'bilde'} aria-pressed={modus === 'bilde'} onclick={() => settModus('bilde')} title="Bildemodus: flytt blokkene og arbeid med bildene" data-test="bildemodus">Bilde</button>
-    </div>
-    <button class="ikon" class:aktiv={panel[modus]} onclick={byttPanel} title="Valgene for blokken markøren står i" aria-label="Vis eller skjul panelet Blokk" data-test="bytt-panel"><Ikon navn="stil" /></button>
+    <button class="ikon" class:aktiv={panel} onclick={byttPanel} title="Valgene for blokken markøren står i" aria-label="Vis eller skjul panelet Blokk" data-test="bytt-panel"><Ikon navn="stil" /></button>
     {#if publisert}
       <button class="knapp primar" disabled={!lager.ulagret || lager.lagrer || !!lager.wpFeil} onclick={() => lagre()} title="Lagrer endringene på {nettsted}. De er synlige med en gang. (Ctrl+S)" data-test="oppdater">Oppdater</button>
     {:else}
@@ -217,7 +203,7 @@
   <div class="under">
     {#if klar}
       {#key lager.aapnet}
-        <Redigering {modus} panel={panel[modus]} {meld} />
+        <Redigering {panel} {meld} />
       {/key}
     {:else}
       <p class="dempet venter">Henter innlegget …</p>
@@ -320,29 +306,6 @@
     flex: 1;
   }
   /* Tekst eller Bilde: to utseender på det samme innlegget. */
-  .modus {
-    flex: none;
-    display: flex;
-    border: 0.8px solid var(--k15-blaagraa-mork);
-    border-radius: var(--k15-radius-knapp);
-    overflow: hidden;
-    margin: 0 4px;
-  }
-  .modus button {
-    border: none;
-    background: none;
-    padding: 5px 14px;
-    font-family: var(--k15-font-heading);
-    font-size: 11px;
-    letter-spacing: 0.4px;
-    text-transform: uppercase;
-    color: var(--k15-blaagraa-mork);
-    cursor: pointer;
-  }
-  .modus button.valgt {
-    background: var(--k15-blaagraa-mork);
-    color: var(--k15-hvit);
-  }
   .menyfeste {
     position: relative;
     flex: none;

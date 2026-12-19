@@ -4,9 +4,10 @@
   // linje i editoren under.
   import { tick } from 'svelte'
   import Ikon from '../Ikon.svelte'
+  import Bilderedigering from './Bilderedigering.svelte'
   import Bildevelger from './Bildevelger.svelte'
   import { lager } from './lager.svelte'
-  import { nyKategori, type Media } from './wp'
+  import { hentMedia, nyKategori, type Media } from './wp'
 
   let { meld }: { meld: (melding: string, erFeil?: boolean) => void } = $props()
 
@@ -16,7 +17,21 @@
 
   function velgFremhevet(m: Media) {
     velger = false
+    redigeres = null
     lager.sett({ fremhevet: { id: m.id, url: (m.storrelser.large ?? m).url, alt: m.alt } })
+  }
+
+  /** Det fremhevede bildet er åpent i Bilderedigering.svelte. */
+  let redigeres = $state<Media | null>(null)
+
+  async function rediger() {
+    const f = lager.felter.fremhevet
+    if (!f) return
+    try {
+      redigeres = await hentMedia(f.id)
+    } catch (e) {
+      meld((e as Error).message, true)
+    }
   }
 
   function bytt(id: number) {
@@ -61,6 +76,7 @@
       <button class="bilde" onclick={() => (velger = true)} title="Bytt det fremhevede bildet" data-test="fremhevet">
         <img src={lager.felter.fremhevet.url} alt={lager.felter.fremhevet.alt} />
       </button>
+      <button class="ikon rediger" title="Rediger bildet: roter, speilvend og beskjær" aria-label="Rediger det fremhevede bildet" onclick={rediger} data-test="fremhevet-rediger"><Ikon navn="beskjaer" /></button>
       <button class="ikon fjern" title="Fjern det fremhevede bildet" aria-label="Fjern det fremhevede bildet" onclick={() => lager.sett({ fremhevet: null })} data-test="fremhevet-fjern"><Ikon navn="lukk" /></button>
     {:else}
       <button class="bilde tom" onclick={() => (velger = true)} title="Bildet som vises øverst i innlegget og i lister" data-test="fremhevet">
@@ -112,6 +128,9 @@
 
 {#if velger}
   <Bildevelger tittel="Fremhevet bilde" velg={velgFremhevet} lukk={() => (velger = false)} />
+{/if}
+{#if redigeres}
+  <Bilderedigering media={redigeres} ferdig={velgFremhevet} lukk={() => (redigeres = null)} />
 {/if}
 
 <style>
@@ -165,7 +184,8 @@
   .bilde:hover {
     border-color: var(--k15-blaagraa-lys);
   }
-  .fjern {
+  .fjern,
+  .rediger {
     position: absolute;
     top: 4px;
     right: 4px;
@@ -174,6 +194,9 @@
     padding: 0;
     background: var(--k15-hvit);
     border-color: var(--k15-linje);
+  }
+  .rediger {
+    right: 32px;
   }
   .felter {
     flex: 1;

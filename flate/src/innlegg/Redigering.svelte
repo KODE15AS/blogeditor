@@ -1,16 +1,15 @@
 <script lang="ts">
-  // Innlegget i editoren. Tekstmodus og Bildemodus er to utseender på
-  // det samme dokumentet: modusen er en klasse på roten, så markøren,
-  // markeringen og angrehistorikken står urørt når man bytter.
-  //
-  // Det som brukes hele tiden, ligger ved teksten: boblen ved markering,
-  // menyen ved «/», og linjen over et valgt bilde. Det som brukes
-  // sjeldnere, ligger i panelet «Blokk» (Blokkpanel.svelte).
+  // Innlegget i editoren: én visning, der teksten skrives og blokkene
+  // flyttes. Det som brukes hele tiden, ligger ved teksten: boblen ved
+  // markering, menyen ved «/», grepet ved blokken musen står over, og
+  // linjen over et valgt bilde. Det som brukes sjeldnere, ligger i
+  // panelet «Blokk» (Blokkpanel.svelte).
   import type { Editor } from '@tiptap/core'
   import { NodeSelection } from '@tiptap/pm/state'
   import { onMount, tick } from 'svelte'
   import Ikon from '../Ikon.svelte'
   import { byttBilde, fraMedia, leggTilIGalleri, rettMidlertidige, settInnBilder } from './bilder'
+  import Bilderedigering from './Bilderedigering.svelte'
   import Bildevelger from './Bildevelger.svelte'
   import Blokkpanel from './Blokkpanel.svelte'
   import { flyttTil, lagEditor, settAttributter, settInnHer, slett, toppblokker, valgtBilde, valgtBlokk } from './editor'
@@ -19,14 +18,12 @@
   import { lager } from './lager.svelte'
   import { stilattributt } from './stil'
   import { nyId } from './tre'
-  import type { Media } from './wp'
+  import { hentMedia, type Media } from './wp'
 
   let {
-    modus,
     panel,
     meld,
   }: {
-    modus: 'tekst' | 'bilde'
     /** Panelet «Blokk» er åpent. */
     panel: boolean
     meld: (melding: string, erFeil?: boolean) => void
@@ -256,12 +253,31 @@
     if (editor) settAttributter(editor, id, { align: naa === align ? null : align })
   }
 
-  // --- Bildemodus: kortene, grepene og dra-og-slipp ---
+  /** Bildet som redigeres (Bilderedigering.svelte). */
+  let redigeres = $state<{ id: string; media: Media } | null>(null)
+
+  async function rediger(id: string, mediaId: unknown) {
+    if (typeof mediaId !== 'number') return meld('Bildet er ikke ferdig lastet opp.', true)
+    try {
+      redigeres = { id, media: await hentMedia(mediaId) }
+    } catch (e) {
+      meld((e as Error).message, true)
+    }
+  }
+
+  function redigert(ny: Media) {
+    const r = redigeres
+    redigeres = null
+    // Formatet i visningen gjaldt det gamle bildet.
+    if (r && editor) settAttributter(editor, r.id, { ...fraMedia(ny), aspectRatio: null, scale: null })
+  }
+
+  // --- Grepet ved blokken musen står over: dra, eller ny blokk under ---
 
   type Kort = { id: string; indeks: number; topp: number; bunn: number; valgt: boolean }
   const kort = $derived.by((): Kort[] => {
     lager.puls
-    if (!editor || modus !== 'bilde') return []
+    if (!editor) return []
     const valgt = valgtBlokk(editor)
     return toppblokker(editor).flatMap((p) => {
       const r = nodeRute(p.pos)
@@ -271,6 +287,17 @@
 
   /** Kortet som dras, og plassen det slippes på. */
   let dra = $state<{ fra: number; til: number } | null>(null)
+  /** Blokken musen står over. Et bilde ved siden av tekst er innenfor teksten, så den minste vinner. */
+  let pek = $state<number | null>(null)
+
+  function pekPaa(e: PointerEvent) {
+    if (!spalte || dra) return
+    const y = e.clientY - spalte.getBoundingClientRect().top
+    const under = kort.filter((k) => y >= k.topp - 6 && y <= k.bunn + 6).sort((a, b) => a.bunn - a.topp - (b.bunn - b.topp))
+    pek = under[0]?.indeks ?? null
+  }
+
+  const synlige = $derived(kort.filter((k) => dra?.fra === k.indeks || (!dra && pek === k.indeks && !(tomLinje && k.valgt))))
 
   const slipplinje = $derived.by(() => {
     if (!dra || !kort.length) return null
@@ -332,13 +359,13 @@
 
 <div class="rute">
   <div class="rulle" bind:this={rulle}>
-    <div class="ark innlegg" class:bildemodus={modus === 'bilde'} style={stilattributt(lager.felter.stil)} data-test="innlegg">
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div class="ark innlegg" style={stilattributt(lager.felter.stil)} onpointermove={pekPaa} onpointerleave={() => (pek = null)} data-test="innlegg">
       <Hode {meld} />
       <div class="spalte" bind:this={spalte}>
         <div bind:this={feste} data-test="editor"></div>
 
-        {#if modus === 'bilde'}
-          {#each kort as k (k.id)}
+        {#each synlige as k (k.id)}
             <div class="grep" class:valgt={k.valgt} class:dras={dra?.fra === k.indeks} style="top: {k.topp}px; height: {k.bunn - k.topp}px" data-test="kort">
               <button class="ikon dra" title="Dra for å flytte blokken. Alt + pil opp eller ned flytter den også." aria-label="Flytt blokken" onpointerdown={(e) => startDra(e, k)} onclick={() => velgKort(k)} data-test="dra">
                 <Ikon navn="grep" tykk />
@@ -347,11 +374,10 @@
                 <Ikon navn="pluss" />
               </button>
             </div>
-          {/each}
-          {#if slipplinje !== null}<div class="slipplinje" style="top: {slipplinje}px" data-test="slipplinje"></div>{/if}
-        {/if}
+        {/each}
+        {#if slipplinje !== null}<div class="slipplinje" style="top: {slipplinje}px" data-test="slipplinje"></div>{/if}
 
-        {#if tomLinje && modus === 'tekst'}
+        {#if tomLinje}
           <button class="ikon pluss" style="top: {tomLinje.topp - 2}px" title="Sett inn overskrift, bilde, galleri eller sitat. Du kan også skrive /" aria-label="Sett inn" onmousedown={(e) => e.preventDefault()} onclick={aapneMeny} data-test="sett-inn">
             <Ikon navn="pluss" />
           </button>
@@ -386,7 +412,7 @@
           </div>
         {/if}
 
-        {#if bildet && modus === 'tekst' && !boble}
+        {#if bildet && !boble && !dra}
           {@const a = bildet.node.attrs}
           <!-- svelte-ignore a11y_no_static_element_interactions -->
           <div class="flyt bildelinje" style="top: {bildet.topp - 46}px; left: {(bildet.venstre + bildet.hoyre) / 2}px" onmousedown={(e) => e.preventDefault()} data-test="bildelinje">
@@ -397,6 +423,7 @@
               <button class="ikon" class:aktiv={a.align === 'wide'} title="Bredere enn teksten" aria-label="Bred" onclick={() => juster(bildet.id, 'wide', a.align)} data-test="bilde-bred"><Ikon navn="bred" /></button>
               <span class="strek"></span>
             {/if}
+            <button class="ikon" title="Rediger bildet: roter, speilvend og beskjær" aria-label="Rediger bildet" onclick={() => rediger(bildet.id, a.mediaId)} data-test="bilde-rediger"><Ikon navn="beskjaer" /></button>
             <button class="ikon" title="Bytt bildet" aria-label="Bytt bildet" onclick={() => velgFiler({ hva: 'bytt', id: bildet.id })} data-test="bilde-bytt"><Ikon navn="bytt" /></button>
             <button class="ikon" title="Slett bildet" aria-label="Slett bildet" onclick={() => editor && slett(editor, bildet.id)} data-test="bilde-slett"><Ikon navn="slett" /></button>
           </div>
@@ -421,6 +448,10 @@
     <Blokkpanel {editor} {velgFiler} />
   {/if}
 </div>
+
+{#if redigeres}
+  <Bilderedigering media={redigeres.media} ferdig={redigert} lukk={() => (redigeres = null)} />
+{/if}
 
 {#if bibliotek}
   <Bildevelger tittel="Sett inn et bilde fra biblioteket" velg={settInnFraBibliotek} lukk={() => (bibliotek = false)} />
@@ -450,10 +481,6 @@
     margin: 0 auto;
     padding: 36px var(--marg) 64px;
     min-height: calc(100% + 30vh);
-  }
-  .ark.bildemodus {
-    background: transparent;
-    border-color: transparent;
   }
   .spalte {
     position: relative;
@@ -546,7 +573,7 @@
     color: var(--k15-blaagraa-lys);
   }
 
-  /* Bildemodus: grepet til venstre for hvert kort. */
+  /* Grepet til venstre for blokken musen står over. */
   .grep {
     position: absolute;
     left: -42px;
@@ -555,14 +582,8 @@
     flex-direction: column;
     align-items: center;
     gap: 2px;
-    padding-top: 6px;
-    opacity: 0.45;
-    transition: opacity 0.15s;
-  }
-  .grep:hover,
-  .grep.valgt,
-  .grep.dras {
-    opacity: 1;
+    padding-top: 2px;
+    color: var(--k15-blaagraa-lys);
   }
   .grep .dra {
     cursor: grab;
@@ -584,12 +605,10 @@
     background: var(--k15-beige);
   }
   .grep .ny {
-    display: none;
     color: var(--k15-blaagraa-lys);
   }
-  .grep:hover .ny,
-  .grep.valgt .ny {
-    display: inline-flex;
+  .grep.dras .ny {
+    display: none;
   }
   .slipplinje {
     position: absolute;
