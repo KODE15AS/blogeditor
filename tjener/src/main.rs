@@ -63,20 +63,12 @@ pub struct Oppsett {
     pub wp_base: String,
     /// Navnet på nettstedet, slik flaten viser det.
     pub wp_navn: String,
-    /// Fila med hemmeligheten Blogeditor og WordPress deler, levert av
-    /// Bitvordr. Leses ved hvert kall, som nøkkelen til Opper.
-    pub wp_token_fil: PathBuf,
 }
 
 impl Oppsett {
     /// Nøkkelen til Opper. `None` når Bitvordr ikke har levert den.
     pub fn opper_nokkel(&self) -> Option<String> {
         std::fs::read_to_string(&self.opper_fil).ok().map(|t| t.trim().to_string()).filter(|t| !t.is_empty())
-    }
-
-    /// Hemmeligheten til WordPress. `None` når den ikke er levert.
-    pub fn wp_token(&self) -> Option<String> {
-        std::fs::read_to_string(&self.wp_token_fil).ok().map(|t| t.trim().to_string()).filter(|t| !t.is_empty())
     }
 }
 
@@ -133,7 +125,6 @@ async fn main() -> anyhow::Result<()> {
         brukere: miljo("BLOGEDITOR_BRUKERE", "").split(',').map(|b| b.trim().to_lowercase()).filter(|b| !b.is_empty()).collect(),
         wp_base: miljo("WORDPRESS_BASE", ""),
         wp_navn: miljo("WORDPRESS_NAVN", "WordPress"),
-        wp_token_fil: PathBuf::from(miljo("BLOGEDITOR_WP_TOKEN_FIL", "/run/secrets/wordpress/TOKEN-VALUE")),
     };
     std::fs::create_dir_all(&o.data)?;
     if o.opper_nokkel().is_none() {

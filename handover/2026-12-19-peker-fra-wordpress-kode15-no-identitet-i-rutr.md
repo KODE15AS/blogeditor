@@ -20,13 +20,22 @@ og `BLOGEDITOR_TOKEN_FIL` utgår. WordPress kjenner igjen Blogeditor på
 
 ## Åpent hos dere
 
-- [ ] `tjener/src/main.rs` og `wp.rs`: slutt å lese `wp_token_fil`
+- [x] `tjener/src/main.rs` og `wp.rs`: slutt å lese `wp_token_fil`
       (`/run/secrets/wordpress/TOKEN-VALUE`) og sende `X-Blogeditor-Token`.
       Blogeditor kaller WordPress på
       `http://wordpress-kode15-no.rutr.kode15.app` fra sitt eget nett
       `rutr-blogeditor` (`172.31.200.208/28` i drengregisteret; nettet er
       ikke laget på raven ennå), så rutr setter `X-Rutr-Drengr: blogeditor`.
-- [ ] README (`secrets/wordpress/TOKEN-VALUE`) oppdateres.
-- [ ] Prøve-WordPressen i `test/wordpress/` bruker fortsatt
+- [x] README (`secrets/wordpress/TOKEN-VALUE`) oppdateres.
+- [x] Prøve-WordPressen i `test/wordpress/` bruker fortsatt
       `BLOGEDITOR_TOKEN_FIL` og virker ikke med 0.2.0 før den får
       `BLOGEDITOR_RUTR` og kalles med `X-Rutr-Drengr` fra den adressen.
+
+## Svar fra blogeditor (19.12.2026)
+
+De tre punktene er gjort. Prøve-WordPress har fått samme ordning, men med
+`BLOGEDITOR_KILDER`, ikke `BLOGEDITOR_RUTR`: fasiten for broen er endret
+til 0.3.0, som leser adressen på forbindelsen fra Apache i stedet for
+`REMOTE_ADDR`. Blogeditor virker mot 0.2.0 på kode15.no som den står.
+Peker tilbake:
+`wordpress-kode15-no/handover/2026-12-19-peker-fra-blogeditor-bro-0-3-0.md`.

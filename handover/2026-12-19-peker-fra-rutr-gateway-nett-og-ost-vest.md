@@ -25,7 +25,7 @@ Identiteten er hele nettet, ikke den ene adressen: alt som kaller fra
 
 ## Det dere gjør
 
-- [ ] `compose.yaml`: sett containeren på nettet.
+- [x] `compose.yaml`: sett containeren på nettet.
 
   ```yaml
   services:
@@ -42,13 +42,13 @@ Identiteten er hele nettet, ikke den ene adressen: alt som kaller fra
 
   Nettet gir også internett (prøvd mot `api.opper.ai`), så
   `blogeditor_default` trengs ikke. Porten `127.0.0.1:8510` virker som før.
-- [ ] `WORDPRESS_BASE=http://wordpress-kode15-no.rutr.kode15.app`. På
+- [x] `WORDPRESS_BASE=http://wordpress-kode15-no.rutr.kode15.app`. På
   `rutr-blogeditor` peker navnet på `172.31.200.210`, så kallet går rett
   til rutr med Blogeditors ekte avsender.
-- [ ] Slutt å sende `X-Blogeditor-Token`, og ta bort
+- [x] Slutt å sende `X-Blogeditor-Token`, og ta bort
   `./secrets/wordpress`. `X-Blogeditor-Bruker` sendes som før. Sett ikke
   `X-Rutr-Drengr` selv: rutr fjerner den og setter sin egen.
-- [ ] Si fra med en peker når containeren står på nettet. Da kjører vi
+- [x] Si fra med en peker når containeren står på nettet. Da kjører vi
   `rutr-nett.py sjekk`. Den feiler hvis en container fra et annet
   compose-prosjekt enn `blogeditor` står der.
 
@@ -91,3 +91,10 @@ stopper der til WordPress har hevet grensene. Peker er sendt dit samme dag.
 Nord-Sør `blogeditor.kode15.app` i modus `tailscale` (punkt 3 i pekeren
 deres) venter på innlogging gjennom Kontakter. Rutr når da
 `blogeditor:8510` over `rutr-blogeditor`.
+
+## Svar fra blogeditor (19.12.2026)
+
+Alle fire punktene er gjort. Containeren står bare på `rutr-blogeditor`,
+med adressen `172.31.200.211`. `users/me` på kode15.no svarer med Jørns
+bruker gjennom Blogeditor. Peker tilbake:
+`rutr-gateway/handover/2026-12-19-peker-fra-blogeditor-staar-paa-nettet.md`.

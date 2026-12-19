@@ -3,10 +3,16 @@
 //! Nettleseren snakker aldri med WordPress selv: flaten kaller
 //! `/api/wp/…` her, og tjeneren sender kallet videre.
 //!
-//! WordPress kjenner Blogeditor på hemmeligheten de deler, og personen
-//! på e-posten (`wordpress/blogeditor-bro.php`). Kallet gjelder da som
-//! den personens bruker i WordPress, med de rettighetene brukeren har
-//! der. Personen er den som er logget inn i Blogeditor.
+//! Kallet går over Øst-Vest, gjennom rutr-gateway (norm «rutr»). Det er
+//! ingen hemmelighet mellom Blogeditor og WordPress (norm «kontoer»):
+//! rutr ser hvilket nett kallet kommer fra, og setter `X-Rutr-Drengr:
+//! blogeditor` på det. WordPress stoler på den overskriften bare når
+//! kallet kommer fra rutr (`wordpress/blogeditor-bro.php`). Blogeditor
+//! setter den aldri selv.
+//!
+//! Det Blogeditor sier, er hvem personen er: `X-Blogeditor-Bruker` er
+//! e-posten til den som er logget inn. Kallet gjelder da som den
+//! personens bruker i WordPress, med de rettighetene brukeren har der.
 //!
 //! Bare det editoren trenger, sendes videre: innlegg, media, kategorier,
 //! stikkord og «meg». Alt annet i WordPress er stengt herfra.
@@ -62,9 +68,6 @@ pub async fn videre(State(app): State<Arc<App>>, Path(sti): Path<String>, RawQue
     if app.o.wp_base.is_empty() {
         return feil(StatusCode::SERVICE_UNAVAILABLE, "Blogeditor er ikke koblet til WordPress ennå (WORDPRESS_BASE er ikke satt).");
     }
-    let Some(token) = app.o.wp_token() else {
-        return feil(StatusCode::SERVICE_UNAVAILABLE, "Blogeditor har ikke fått hemmeligheten til WordPress ennå. Den leveres av Bitvordr.");
-    };
     let bruker = crate::tailscale_bruker(&h);
     if bruker.is_empty() {
         return feil(StatusCode::FORBIDDEN, "Blogeditor vet ikke hvem du er, og kan ikke kalle WordPress for deg.");
@@ -74,7 +77,6 @@ pub async fn videre(State(app): State<Arc<App>>, Path(sti): Path<String>, RawQue
         .http
         .request(metode, maal)
         .timeout(Duration::from_secs(180))
-        .header("X-Blogeditor-Token", token)
         .header("X-Blogeditor-Bruker", bruker)
         .header(header::ACCEPT, "application/json");
     for navn in [header::CONTENT_TYPE, header::CONTENT_DISPOSITION] {
@@ -101,11 +103,25 @@ pub async fn videre(State(app): State<Arc<App>>, Path(sti): Path<String>, RawQue
         Err(e) => return feil(StatusCode::BAD_GATEWAY, format!("Svaret fra WordPress ble brutt: {}", rot(&e))),
     };
     if !json {
-        // En feilside fra noe foran WordPress, eller en omdirigering.
-        return feil(StatusCode::BAD_GATEWAY, format!("WordPress svarte ikke med JSON (status {}).", status.as_u16()));
+        // Svaret kom ikke fra REST-API-et. Oftest er det rutr-gateway som
+        // ikke slapp kallet gjennom, og sier hvorfor i en kort tekst.
+        return feil(StatusCode::BAD_GATEWAY, uten_json(status, &bytes));
     }
     hoder.insert(header::CONTENT_TYPE, header::HeaderValue::from_static("application/json"));
     (status, hoder, bytes).into_response()
+}
+
+/// Meldingen når svaret ikke er JSON. En kort tekst på én linje (slik
+/// rutr-gateway svarer) tas med. En feilside i HTML gjør det ikke.
+fn uten_json(status: StatusCode, kropp: &[u8]) -> String {
+    let tekst = String::from_utf8_lossy(kropp);
+    let tekst = tekst.trim();
+    let kort = !tekst.is_empty() && tekst.chars().count() <= 200 && !tekst.contains('\n') && !tekst.starts_with('<');
+    match (status.as_u16(), kort) {
+        (403, true) => format!("rutr-gateway slapp ikke kallet gjennom til WordPress: {tekst}"),
+        (kode, true) => format!("WordPress svarte ikke med JSON (status {kode}): {tekst}"),
+        (kode, false) => format!("WordPress svarte ikke med JSON (status {kode})."),
+    }
 }
 
 /// Den innerste grunnen til en feil fra reqwest.
@@ -154,5 +170,13 @@ mod prover {
         for (m, sti, q) in nei {
             assert!(!tillatt(&m, sti, q), "{m} {sti}");
         }
+    }
+
+    #[test]
+    fn svar_uten_json_sier_hva_rutr_svarte() {
+        assert_eq!(uten_json(StatusCode::FORBIDDEN, b"Ingen tilgang for ukjent.\n"), "rutr-gateway slapp ikke kallet gjennom til WordPress: Ingen tilgang for ukjent.");
+        assert_eq!(uten_json(StatusCode::NOT_FOUND, b"Ingen rute."), "WordPress svarte ikke med JSON (status 404): Ingen rute.");
+        assert_eq!(uten_json(StatusCode::BAD_GATEWAY, b"<html><body>502</body></html>"), "WordPress svarte ikke med JSON (status 502).");
+        assert_eq!(uten_json(StatusCode::FOUND, b""), "WordPress svarte ikke med JSON (status 302).");
     }
 }

@@ -1,6 +1,18 @@
-# Prøve-WordPress for Blogeditor: samme utgave som kode15.no (7.2), med
-# egen database. Den er til for prøvene, så ingenting prøves mot
-# kode15.no. Startes og settes opp med test/wordpress/start.sh.
+# Prøveoppsettet for Blogeditor: en prøve-WordPress i samme utgave som
+# kode15.no (7.2) med egen database, en liksom-rutr foran den, og en egen
+# Blogeditor for prøvene. Ingenting her når kode15.no, så en prøve kan
+# aldri skrive dit. Startes og settes opp med test/wordpress/start.sh.
+#
+# Prøve-Blogeditor når prøve-WordPress slik den ekte når kode15.no: over
+# Øst-Vest gjennom en rutr, uten hemmelighet (norm «kontoer»). `rutr`
+# gjør det rutr-gateway gjør (rutr.Caddyfile), på to nett som likner på
+# dem rutr-gateway tildeler:
+#
+#   prove-rutr-blogeditor  172.31.250.0/28   Blogeditor og rutr (.2)
+#   prove-rutr-wordpress   172.31.250.16/28  WordPress og rutr (.18)
+#
+#   127.0.0.1:8511  wp-admin i prøve-WordPress
+#   127.0.0.1:8512  prøve-Blogeditor
 name: blogeditor-prove-wordpress
 
 services:
@@ -33,7 +45,9 @@ services:
       WORDPRESS_DB_NAME: wordpress
       WORDPRESS_DB_USER: wordpress
       WORDPRESS_DB_PASSWORD_FILE: /run/secrets/admin/DB-PASS
-      BLOGEDITOR_TOKEN_FIL: /run/secrets/prove/TOKEN-VALUE
+      # Adressen til rutr på nettet til WordPress. Bare kall derfra, med
+      # X-Rutr-Drengr: blogeditor, gjelder som Blogeditor.
+      BLOGEDITOR_KILDER: 172.31.250.18
       # Som på kode15.no: HTTPS ender foran WordPress.
       WORDPRESS_CONFIG_EXTRA: |
         if (isset($$_SERVER['HTTP_X_FORWARDED_PROTO']) && $$_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https') { $$_SERVER['HTTPS'] = 'on'; }
@@ -41,25 +55,74 @@ services:
         define('WP_SITEURL', '${PROVE_ADRESSE}');
         define('AUTOMATIC_UPDATER_DISABLED', true);
     ports:
+      # wp-admin for den som prøver (Tailscale Serve på 8448). Kall hit
+      # kommer ikke fra rutr, og gjelder aldri som Blogeditor.
       - "127.0.0.1:8511:80"
     volumes:
       - wp:/var/www/html
       - ../../wordpress/blogeditor-bro.php:/var/www/html/wp-content/mu-plugins/blogeditor-bro.php:ro
-      # Hemmeligheten deles med Blogeditor. Passordene gjør det ikke.
-      - ../../secrets/prove-wordpress:/run/secrets/prove:ro
+      - ../../wordpress/blogeditor-bro.conf:/etc/apache2/conf-enabled/blogeditor-bro.conf:ro
       - ../../secrets/prove-wordpress-admin:/run/secrets/admin:ro
     networks:
-      default:
-      blogeditor:
-        aliases: [wordpress-prove]
+      - default
+      - rutr-wordpress
+    restart: unless-stopped
+
+  rutr:
+    image: caddy:2-alpine
+    container_name: blogeditor-prove-rutr
+    volumes:
+      - ./rutr.Caddyfile:/etc/caddy/Caddyfile:ro
+    networks:
+      rutr-blogeditor:
+        ipv4_address: 172.31.250.2
+        # Navnet Blogeditor kaller, slik navnene er alias for rutr-gateway
+        # på nettet til en drengr.
+        aliases: [wordpress-prove.rutr.kode15.app]
+      rutr-wordpress:
+        ipv4_address: 172.31.250.18
+    restart: unless-stopped
+
+  # Blogeditor for prøvene: samme image som den ekte, med egne data og
+  # bare nettet til liksom-rutren. Den ekte står urørt mens en prøve går.
+  blogeditor:
+    build: ../..
+    image: blogeditor:latest
+    container_name: blogeditor-prove
+    environment:
+      BLOGEDITOR_BRUKERE: "${PROVE_EPOST}"
+      WORDPRESS_BASE: http://wordpress-prove.rutr.kode15.app
+      WORDPRESS_NAVN: Prøve-WordPress
+      TZ: Europe/Oslo
+    ports:
+      - "127.0.0.1:8512:8510"
+    volumes:
+      - blogeditor:/data
+      # Samme nøkkel til Opper som den ekte, så agentene svarer i en prøve.
+      - ../../secrets/opper:/run/secrets/opper:ro
+    networks:
+      - rutr-blogeditor
     restart: unless-stopped
 
 volumes:
   db:
   wp:
+  blogeditor:
 
 networks:
-  # Nettet til Blogeditor, så tjeneren når http://wordpress-prove.
-  blogeditor:
-    name: blogeditor_default
-    external: true
+  # ip_range: Docker deler ut adresser fra øvre halvdel, så rutr alltid
+  # får den faste adressen sin.
+  rutr-blogeditor:
+    name: prove-rutr-blogeditor
+    ipam:
+      config:
+        - subnet: 172.31.250.0/28
+          gateway: 172.31.250.1
+          ip_range: 172.31.250.8/29
+  rutr-wordpress:
+    name: prove-rutr-wordpress
+    ipam:
+      config:
+        - subnet: 172.31.250.16/28
+          gateway: 172.31.250.17
+          ip_range: 172.31.250.24/29

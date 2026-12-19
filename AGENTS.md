@@ -78,12 +78,22 @@ Innleggene og bildene eies av WordPress (`wordpress-kode15-no`). Blogeditor
 når den bare gjennom REST-API-et over Øst-Vest (norm «rutr»), aldri
 databasen. Nettleseren kaller `/api/wp/…` hos tjeneren, som slipper
 gjennom bare stiene editoren trenger (`tjener/src/wp.rs`, `tillatt`) og
-legger på hemmeligheten og e-posten til den som er logget inn. WordPress
-kjenner dem igjen med mu-pluginen `wordpress/blogeditor-bro.php`.
+legger på e-posten til den som er logget inn (`X-Blogeditor-Bruker`).
 
-I dag er Blogeditor koblet til prøve-WordPress
-(`test/wordpress/start.sh`), ikke til `kode15.no`. Skriv aldri til
-`kode15.no` i en prøve.
+Det er ingen hemmelighet mellom Blogeditor og WordPress (norm «kontoer»).
+Containeren står bare på nettet `rutr-blogeditor`, rutr-gateway setter
+`X-Rutr-Drengr: blogeditor` på kallet, og mu-pluginen
+`wordpress/blogeditor-bro.php` godtar det når det kommer fra rutr.
+Tjeneren setter aldri `X-Rutr-Drengr` selv. Pluginen leser adressen på
+forbindelsen fra Apache (`wordpress/blogeditor-bro.conf`), ikke
+`REMOTE_ADDR`: WordPress-imaget lar `X-Forwarded-For` bestemme den.
+Endres pluginen, kjøres `test/wordpress/prov-bro.sh`, og
+`wordpress-kode15-no` får en peker.
+
+Containeren `blogeditor` på port 8510 er koblet til `kode15.no`. **Skriv
+aldri til `kode15.no` i en prøve.** Prøvene har sin egen Blogeditor,
+`blogeditor-prove` på port 8512, mot prøve-WordPress. Den har ingen vei
+til `kode15.no`.
 
 ## Flaten
 
@@ -116,26 +126,36 @@ Flaten nås på tailnettet: `https://cadify104raven.tail14de1b.ts.net:8447/`
 
 `cd tjener && cargo test` og `cd flate && npm run check && npm test`.
 
-`test/vindu.mjs` holder et hodeløst nettleservindu mot flaten, og
-`test/v.sh` styrer det (klikk, tekst, taster, JavaScript og skjermbilde):
+Prøveoppsettet er prøve-WordPress (7.2), en liksom-rutr foran den og
+prøve-Blogeditor (`test/wordpress/compose.yaml`):
 
 ```sh
-BLOGEDITOR_BRUKER=jorn.watvedt@gmail.com node test/vindu.mjs e http://127.0.0.1:8510/ 30 &
+test/wordpress/start.sh       # start. «bygg» bygger prøve-Blogeditor på nytt fra kilden
+test/wordpress/prov-bro.sh    # veien fra Blogeditor til WordPress, og alt som ikke skal slippe inn
+```
+
+`test/vindu.mjs` holder et hodeløst nettleservindu mot flaten, og
+`test/v.sh` styrer det (klikk, tekst, taster, JavaScript og skjermbilde).
+Bruk port 8512, ikke 8510:
+
+```sh
+BLOGEDITOR_BRUKER=jorn.watvedt@gmail.com node test/vindu.mjs e http://127.0.0.1:8512/ 30 &
 test/v.sh e bilde        # /tmp/blogeditor-vindu/e.png
 touch /tmp/blogeditor-vindu/e.stopp
 ```
 
 I det vinduet står samtalen tom og Montserrat mangler. Det er vinduet,
 ikke flaten (`docs/erfaringsoverforing.md`, E15). Samtalen prøves
-gjennom Tailscale-adressen, uten `BLOGEDITOR_BRUKER`.
+gjennom Tailscale-adressen, uten `BLOGEDITOR_BRUKER`. Den adressen går
+til den ekte Blogeditor: prøv samtalen der uten å lagre i WordPress.
 
 Verktøyene til agentene prøves uten modell, mens et vindu er åpent:
 
 ```sh
-docker exec blogeditor curl -s -X POST http://127.0.0.1:8510/mcp \
+docker exec blogeditor-prove curl -s -X POST http://127.0.0.1:8510/mcp \
   -H 'content-type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"les_innlegg","arguments":{}}}'
 ```
 
-Prøver går mot prøve-WordPress. Det en prøve lager, rydder den bort
+Prøver går mot prøveoppsettet. Det en prøve lager, rydder den bort
 etterpå.

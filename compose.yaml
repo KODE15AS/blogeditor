@@ -3,6 +3,9 @@
 #
 # Containeren har ikke docker.sock, ikke ~/dev og ingen nøkler til
 # GitHub. Det eneste den når utenfor seg selv, er Opper og WordPress.
+#
+# Prøvene går ikke mot denne containeren. De har sin egen Blogeditor mot
+# prøve-WordPress (test/wordpress/), så en prøve aldri skriver til kode15.no.
 services:
   blogeditor:
     build: .
@@ -16,21 +19,34 @@ services:
       # på tailnettet.
       BLOGEDITOR_BRUKERE: "${BLOGEDITOR_BRUKERE:-}"
       OPPER_BASE: "${OPPER_BASE:-https://api.opper.ai/v3/compat}"
-      # WordPress: adressen (uten /wp-json) og navnet flaten viser.
-      WORDPRESS_BASE: "${WORDPRESS_BASE:-}"
-      WORDPRESS_NAVN: "${WORDPRESS_NAVN:-kode15.no}"
+      # WordPress over Øst-Vest (norm «rutr»): adressen (uten /wp-json)
+      # og navnet flaten viser. Ingen hemmelighet (norm «kontoer»):
+      # rutr-gateway kjenner Blogeditor på nettet rutr-blogeditor, og
+      # setter X-Rutr-Drengr på kallet.
+      WORDPRESS_BASE: http://wordpress-kode15-no.rutr.kode15.app
+      WORDPRESS_NAVN: kode15.no
       TZ: Europe/Oslo
     volumes:
       # Innleggene, samtalene, innstillingene og det brukeren laster opp.
       - ./data:/data
       # Levert av Bitvordr: shared/opper. Mappen monteres, ikke fila, så
       # Blogeditor starter også før nøkkelen er levert, og en ny nøkkel
-      # gjelder uten omstart.
+      # gjelder uten omstart. Dette er den eneste hemmeligheten.
       - ./secrets/opper:/run/secrets/opper:ro
-      # Hemmeligheten Blogeditor og WordPress deler (wordpress/blogeditor-bro.php).
-      - ./secrets/${WORDPRESS_HEMMELIGHET:-wordpress}:/run/secrets/wordpress:ro
+    networks:
+      # Det eneste nettet. Her står bare Blogeditor og rutr-gateway, og
+      # nettet er identiteten til Blogeditor i rutr. Det gir også veien
+      # ut til Opper. Adressen er den rutr-gateway har tildelt.
+      rutr-blogeditor:
+        ipv4_address: 172.31.200.211
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8510/healthz"]
       interval: 30s
       timeout: 5s
       retries: 3
+
+networks:
+  # Tildelt og laget av rutr-gateway (feltet nett i drengregisteret).
+  rutr-blogeditor:
+    name: rutr-blogeditor
+    external: true

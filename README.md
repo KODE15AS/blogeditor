@@ -15,9 +15,10 @@ med innholdet, og de publiserer aldri.
 |---|---|---|
 | Blogeditor | 🔒 Kun Tailscale (bare Jørns bruker) | https://cadify104raven.tail14de1b.ts.net:8447/ |
 | Healthcheck | 🔒 Kun lokalt på raven | http://127.0.0.1:8510/healthz |
-| Prøve-WordPress (det Blogeditor er koblet til i dag) | 🔒 Kun Tailscale | https://cadify104raven.tail14de1b.ts.net:8448/ |
+| Nettsiden innleggene publiseres på | 🌐 Offentlig | https://kode15.no |
+| Prøve-Blogeditor (for prøvene, mot prøve-WordPress) | 🔒 Kun lokalt på raven | http://127.0.0.1:8512/ |
+| Prøve-WordPress | 🔒 Kun Tailscale | https://cadify104raven.tail14de1b.ts.net:8448/ |
 | wp-admin i prøve-WordPress | 🔒 Kun Tailscale (krever innlogging) | https://cadify104raven.tail14de1b.ts.net:8448/wp-admin/ |
-| Nettsiden innleggene skal publiseres på | 🌐 Offentlig | https://kode15.no |
 | Dette repoet på GitHub | 🌐 Offentlig (krever innlogging) | https://github.com/KODE15AS/blogeditor |
 | Plattformnormer (fasit) | 🌐 Offentlig (krever innlogging) | https://github.com/KODE15AS/raven-platform |
 
@@ -29,6 +30,8 @@ Brukeren i prøve-WordPress er `prove`, med passordet i
 ## Status
 
 Chat 0 (15.12.2026): editoren er bygget og prøvd mot prøve-WordPress.
+19.12.2026: Blogeditor er koblet til `kode15.no` over Øst-Vest, uten
+hemmelighet mot WordPress.
 
 | Del | Tilstand |
 |---|---|
@@ -38,7 +41,7 @@ Chat 0 (15.12.2026): editoren er bygget og prøvd mot prøve-WordPress.
 | Stil per innlegg | Virker, ikke sammenlignet med temaet på `kode15.no` |
 | Agentenes verktøy | Virker når de kalles direkte |
 | Agentene | **Svarer ikke:** nøkkelen til Opper er ikke levert |
-| `kode15.no` | **Ikke koblet til.** Ingenting er skrevet dit |
+| `kode15.no` | Koblet til. Lesing er prøvd, ingenting er skrevet dit ennå. Bilder over 2 MB stopper i WordPress |
 | Innlogging gjennom Kontakter | Ikke påbegynt. Adgangen er Tailscale-brukeren |
 
 Hva som gjenstår, og i hvilken rekkefølge, står i
@@ -62,12 +65,19 @@ curl -fsS http://127.0.0.1:8510/healthz
 docker logs -f blogeditor
 ```
 
-Oppsettet står i `.env` (se `.env.example`). Hemmelighetene er filer i
-`secrets/`, levert av Bitvordr: `opper/TOKEN-VALUE` og
-`wordpress/TOKEN-VALUE`.
+Oppsettet står i `.env` (se `.env.example`). Den eneste hemmeligheten er
+nøkkelen til Opper, en fil i `secrets/opper/TOKEN-VALUE` levert av
+Bitvordr.
 
-Prøve-WordPress startes og fjernes med `test/wordpress/start.sh` og
-`test/wordpress/start.sh fjern`.
+WordPress nås over Øst-Vest på `http://wordpress-kode15-no.rutr.kode15.app`,
+uten hemmelighet: containeren står på nettet `rutr-blogeditor`, og
+rutr-gateway forteller WordPress at kallet kommer fra Blogeditor
+(`X-Rutr-Drengr`).
+
+Prøveoppsettet (prøve-WordPress, en liksom-rutr og en egen
+prøve-Blogeditor) startes og fjernes med `test/wordpress/start.sh` og
+`test/wordpress/start.sh fjern`. `test/wordpress/prov-bro.sh` prøver
+veien fra Blogeditor til WordPress.
 
 ## Dokumentene
 
@@ -77,7 +87,7 @@ Prøve-WordPress startes og fjernes med `test/wordpress/start.sh` og
 | [`AGENTS.md`](AGENTS.md) | For den som utvikler Blogeditor: oppbygningen, grensen for agentene og prøvene |
 | [`docs/erfaringsoverforing.md`](docs/erfaringsoverforing.md) | Alt som er lagt rundt Zoo Code, og hvordan hver tilpasning prøves |
 | [`docs/2026-12-15-konsept-dual-mode-editor.md`](docs/2026-12-15-konsept-dual-mode-editor.md) | Konseptet fra Jørn |
-| [`wordpress/blogeditor-bro.php`](wordpress/blogeditor-bro.php) | Mu-pluginen WordPress trenger |
+| [`wordpress/blogeditor-bro.php`](wordpress/blogeditor-bro.php) | Mu-pluginen WordPress trenger, med Apache-oppsettet [`blogeditor-bro.conf`](wordpress/blogeditor-bro.conf) |
 
 ## Slik jobber vi
 

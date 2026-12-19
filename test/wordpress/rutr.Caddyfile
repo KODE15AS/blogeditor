@@ -1,0 +1,56 @@
+# Liksom-rutr for prøvene: gjør det rutr-gateway gjør med et Øst-Vest-kall
+# til WordPress (rutr-gateway/README.md, «Identitet i rutr og
+# X-Rutr-Drengr»), så prøve-WordPress kjenner igjen Blogeditor på samme
+# måte som kode15.no, uten noen hemmelighet.
+#
+# - Nettet kallet kommer fra, er identiteten: prove-rutr-blogeditor
+#   (172.31.250.0/28) er Blogeditor. Alt annet er «ukjent».
+# - X-Rutr-Drengr fra den som kaller, fjernes. Rutr setter sin egen.
+# - Bare blogeditor slipper gjennom, og bare til /wp-json/*.
+#
+# WordPress ser kallet komme fra 172.31.250.18 (BLOGEDITOR_KILDER der).
+{
+	auto_https off
+	admin off
+}
+
+:80 {
+	# Docker-gatewayen på de to nettene er verten, ikke en drengr.
+	@vert remote_ip 172.31.250.1/32 172.31.250.17/32
+	@fra_blogeditor remote_ip 172.31.250.0/28
+	@identifisert not vars rutr_drengr ukjent
+	@ikke_blogeditor not vars rutr_drengr blogeditor
+	@wordpress host wordpress-prove.rutr.kode15.app
+	@wp_opplasting {
+		method POST
+		path /wp-json/wp/v2/media
+	}
+
+	# route: direktivene kjøres i den rekkefølgen de står.
+	route {
+		abort @vert
+
+		vars rutr_drengr ukjent
+		vars @fra_blogeditor rutr_drengr blogeditor
+		request_header -X-Rutr-Drengr
+		request_header @identifisert X-Rutr-Drengr {vars.rutr_drengr}
+
+		respond /rutr-helse "rutr ok" 200
+		respond /rutr-hvem "{vars.rutr_drengr}" 200
+
+		respond @ikke_blogeditor "Ingen tilgang for {vars.rutr_drengr}." 403
+		handle @wordpress {
+			handle /wp-json/* {
+				# Bildeopplasting: kropper opp til 64 MiB, som i rutr-gateway.
+				request_body @wp_opplasting {
+					max_size 64MiB
+				}
+				reverse_proxy wordpress:80
+			}
+			handle {
+				respond 404
+			}
+		}
+		respond "Ingen Øst-Vest-rute for {host}." 404
+	}
+}

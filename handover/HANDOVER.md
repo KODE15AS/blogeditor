@@ -14,6 +14,13 @@ Blogeditor er i bruk: nøkkelen til Opper (agentene har ikke svart
 ennå), koblingen til `kode15.no`, og innlogging gjennom Kontakter
 (etappe 7). De står under «Det som gjenstår» nederst.
 
+**Tilstanden 19.12.2026:** Blogeditor er koblet til `kode15.no` over
+Øst-Vest, uten hemmelighet mot WordPress (Jørn 19.12). Containeren står
+på nettet `rutr-blogeditor`, og lesing som Jørns bruker på `kode15.no`
+er prøvd. Ingenting er skrevet dit ennå. Prøvene har fått sin egen
+Blogeditor mot prøve-WordPress. Nøkkelen til Opper og innlogging gjennom
+Kontakter gjenstår.
+
 ## Hva blogeditor er
 
 En editor for blogginnleggene på `kode15.no`, med agenter som hjelper
@@ -83,12 +90,17 @@ under bygging».
   (`verktoy.ts`) og svarer. Er flere vinduer åpne, går kallet til det
   som sist ble brukt.
 - **Lagring** går fra nettleseren til tjeneren (`/api/wp/…`), som kaller
-  REST-API-et til WordPress med hemmeligheten og e-posten til den som er
-  logget inn (`tjener/src/wp.rs`). Bare stiene editoren trenger, slipper
-  gjennom. Nettleseren snakker aldri med WordPress selv.
+  REST-API-et til WordPress med e-posten til den som er logget inn
+  (`tjener/src/wp.rs`). Bare stiene editoren trenger, slipper gjennom.
+  Nettleseren snakker aldri med WordPress selv.
+- **Veien til WordPress** er Øst-Vest gjennom rutr-gateway
+  (`http://wordpress-kode15-no.rutr.kode15.app`), uten hemmelighet.
+  Rutr kjenner Blogeditor på nettet kallet kommer fra, og setter
+  `X-Rutr-Drengr: blogeditor`. WordPress godtar kallet når det kommer
+  fra rutr med den overskriften (`wordpress/blogeditor-bro.php`).
 - **Containeren** har ikke `docker.sock`, ikke `~/dev` og ingen nøkkel
-  til GitHub. Montert er `data/`, `secrets/opper` og hemmeligheten mot
-  WordPress, de to siste skrivebeskyttet.
+  til GitHub. Den står bare på nettet `rutr-blogeditor`. Montert er
+  `data/` og `secrets/opper`, den siste skrivebeskyttet.
 
 ## Slik brukes editoren
 
@@ -124,9 +136,10 @@ så de kan gjøres om:
 | Edra | Ikke brukt. Editoren er TipTap 3 direkte, med egne menyer i Svelte. | Edra er en ferdig editor med eget utseende og eget skjema. To visninger av ett dokument og WordPress-blokkene krevde eget skjema uansett, og egne menyer følger web-profilen. |
 | Kortene i Bildemodus | Samme editor med en annen CSS. Editor.js ble ikke nødvendig. | Prøven holdt: dra et kort, beskjær, og bilde til venstre med tekst rundt. |
 | Broen til vinduet | Lang spørring (`/api/bro/neste`), ikke WebSocket. | Enklere gjennom Tailscale Serve og senere rutr, og like rask: kallet ligger og venter på tjeneren. |
-| Blogeditor mot WordPress | Mu-pluginen `wordpress/blogeditor-bro.php` med en delt hemmelighet og e-posten til den innloggede. | WordPress kjenner ikke `X-Rutr-Drengr`. Hemmeligheten gir ingen rettigheter alene: kallet gjelder som WordPress-brukeren med samme e-post. Dette er en ny intern hemmelighet (norm «kontoer»), bestilt hos Bitvordr. |
+| Blogeditor mot WordPress | Ingen delt hemmelighet (Jørn 19.12.2026). Mu-pluginen `wordpress/blogeditor-bro.php` godtar kallet når det kommer fra rutr-gateway (`BLOGEDITOR_KILDER`) med `X-Rutr-Drengr: blogeditor`, og bruker e-posten til den innloggede. | Norm «kontoer»: ingen hemmeligheter Øst-Vest. Identiteten gir ingen rettigheter alene: kallet gjelder som WordPress-brukeren med samme e-post. Den første løsningen (15.12) var en delt hemmelighet, `shared/blogeditor-wordpress`. Den er avlyst. |
+| Adressen kallet kommer fra | Broen leser adressen på forbindelsen fra Apache (`BLOGEDITOR_AVSENDER`, satt av `wordpress/blogeditor-bro.conf`), ikke `REMOTE_ADDR`. | WordPress-imaget har `mod_remoteip` slått på. Da er `REMOTE_ADDR` det som står i `X-Forwarded-For`, og det kan den som kaller, skrive selv. Målt 19.12: med `REMOTE_ADDR` slapp et kall rett fra verten inn som Jørn, og det ekte kallet gjennom rutr ble avvist. |
 | Forfatteren | WordPress-brukeren med samme e-post som den som er logget inn. Finnes ingen, svarer WordPress 403, og flaten sier det. | Ingen kobling å vedlikeholde utenom e-posten. |
-| Prøver mot WordPress | En egen prøve-WordPress (`test/wordpress/start.sh`), samme versjon som `kode15.no` (7.2). | `kode15.no` er i drift. |
+| Prøver mot WordPress | Et eget prøveoppsett (`test/wordpress/start.sh`): prøve-WordPress i samme versjon som `kode15.no` (7.2), en liksom-rutr foran den, og en egen prøve-Blogeditor på port 8512 med egne data. | `kode15.no` er i drift, og den ekte Blogeditor er koblet dit. Prøveoppsettet har ingen vei til `kode15.no`, så en prøve kan ikke skrive dit. |
 | Beskjæring | Et nytt bilde i WordPress (`POST /media/{id}/edit`). Originalen står urørt. | Utsnittet følger da med til siden uten egen CSS, og kan gjøres om. |
 | Stil per innlegg | Skrives som WordPress' egne stilattributter på hvert avsnitt og hver overskrift. Fem valg: størrelse, linjehøyde, tekstfarge, farge og vekt på overskriftene. | Ingenting skyves inn i temaet, og innlegget ser likt ut uten Blogeditor. |
 | Σ | Tatt ut. | Blogeditor har ikke noe repo for innhold. |
@@ -206,8 +219,9 @@ omvendt. **Status:** levert, prøvd i et hodeløst vindu.
 
 ### Etappe 4: WordPress
 
-- [ ] Øst-Vest-ruten til `wordpress-kode15-no` er bestilt og virker.
-      Pekere er sendt (se «Hos andre drenger»). Ingenting er koblet.
+- [x] Øst-Vest-ruten til `wordpress-kode15-no` virker (19.12.2026):
+      `GET /rutr-hvem` svarer `blogeditor`, og `users/me` gjennom
+      Blogeditor svarer med Jørns bruker på `kode15.no` (administrator).
 - [x] Liste over innleggene, åpne, og lagre som utkast.
 - [x] Bilder lastes opp til `/wp-json/wp/v2/media`. `id` og adressene
       settes i bildeblokken.
@@ -218,7 +232,9 @@ omvendt. **Status:** levert, prøvd i et hodeløst vindu.
 Ferdig når: et innlegg med alle de fem blokkene er skrevet i
 blogeditor, lagret som utkast, publisert av Jørn og lest på `kode15.no`.
 **Status:** alt er gjort mot prøve-WordPress, der «Prøveinnlegg fra
-Blogeditor» ligger publisert. Ingenting er skrevet til `kode15.no`.
+Blogeditor» ligger publisert. Blogeditor er koblet til `kode15.no`, og
+lesing er prøvd. Ingenting er skrevet til `kode15.no`: det første
+innlegget der skriver Jørn.
 
 ### Etappe 5: agentene
 
@@ -279,13 +295,11 @@ I den rekkefølgen det låser opp mest:
    svarer agentene. Prøv så etappe 0 og 5 med en modell: en agent som
    blir bedt om å lese en fil, kan ikke, og «skriv et innlegg av dette
    dokumentet» gir et utkast som kan angres. Mål tid og kostnad.
-2. **Koblingen til `kode15.no`:** hemmeligheten fra Bitvordr,
-   mu-pluginen og en WordPress-bruker med Jørns e-post hos
-   `wordpress-kode15-no`, og Øst-Vest-ruten hos `rutr-gateway`. Sett så
-   `WORDPRESS_BASE` og `WORDPRESS_NAVN` i `.env` som i `.env.example`, ta
-   bort `WORDPRESS_HEMMELIGHET`, og start på nytt.
+2. ~~Koblingen til `kode15.no`.~~ Gjort 19.12.2026, uten hemmelighet.
 3. **Første innlegg på `kode15.no`**, publisert av Jørn, og
-   sammenligningen av stilen mot editoren (etappe 4 og 6).
+   sammenligningen av stilen mot editoren (etappe 4 og 6). Bilder over
+   2 MB stopper i WordPress til grensene der er hevet (se «Kjent, ikke
+   løst»).
 4. **Innlogging gjennom Kontakter** (etappe 7).
 5. **Terminalen i code-server** må være lukket for mennesker før andre
    enn Jørn slipper inn (se «Åpent»).
@@ -295,11 +309,11 @@ I den rekkefølgen det låser opp mest:
 Ingen drengr endrer en annens fasit. Behovene er meldt som pekere i
 eier-repoet. Blogeditor har ikke endret noe hos de andre utenom pekerne.
 
-| Drengr | Hva blogeditor trenger | Peker (15.12.2026) |
+| Drengr | Hva blogeditor trenger | Peker |
 |---|---|---|
-| `bitvordr` | `shared/opper` levert til `secrets/opper/`. Ny hemmelighet `shared/blogeditor-wordpress` til `secrets/wordpress/` og til WordPress | `bitvordr/handover/2026-12-15-peker-fra-blogeditor-opper-og-wordpress.md` |
-| `wordpress-kode15-no` | Mu-pluginen `blogeditor-bro.php`, en WordPress-bruker per skribent, og eget nett `rutr-wordpress-kode15-no` | `wordpress-kode15-no/handover/2026-12-15-peker-fra-blogeditor-rest-over-ost-vest.md` |
-| `rutr-gateway` | Oppføring i drengregisteret, nettet `rutr-blogeditor`, Øst-Vest-rute for `/wp-json/*` med `brukes_av: [blogeditor]`. Senere Nord-Sør `blogeditor.kode15.app` i modus `tailscale` | `rutr-gateway/handover/2026-12-15-peker-fra-blogeditor-register-og-ost-vest.md` |
+| `bitvordr` | `shared/opper` levert til `secrets/opper/`. Ikke levert 19.12. `shared/blogeditor-wordpress` er avlyst (Jørn 19.12) | `bitvordr/handover/2026-12-15-peker-fra-blogeditor-opper-og-wordpress.md` |
+| `wordpress-kode15-no` | Gjort der 19.12: eget nett, bro 0.2.0 og en bruker med Jørns e-post. Gjenstår: ta inn fasiten 0.3.0 (`blogeditor-bro.php` og `blogeditor-bro.conf`, `BLOGEDITOR_KILDER`), og heve grensene for opplasting | `wordpress-kode15-no/handover/2026-12-19-peker-fra-blogeditor-bro-0-3-0.md` |
+| `rutr-gateway` | Gjort der 19.12: oppføring i drengregisteret, nettet `rutr-blogeditor` og Øst-Vest-ruten for `/wp-json/*`. Gjenstår: `rutr-nett.py sjekk` nå som containeren står på nettet. Senere Nord-Sør `blogeditor.kode15.app` i modus `tailscale` | `rutr-gateway/handover/2026-12-19-peker-fra-blogeditor-staar-paa-nettet.md` |
 | `kontakter` | Rollen «Super admin» må kunne få rettigheter fra andre drenger | `kontakter/handover/2026-12-15-peker-fra-blogeditor-super-admin-rettigheter.md` |
 | `deploi-dns` | A-post `blogeditor.kode15.app` til Tailscale-adressen (ordre). Ikke sendt: hører til etappe 7 | |
 | `sikkerhetssjef` | Peker før blogeditor åpnes på åpent nett. Ikke sendt | |
@@ -317,12 +331,21 @@ Avgjøres av Jørn:
   som lister innleggene, eier byrået.
 - **Norm «verktøy»** nevner ikke unntaket for blogeditor. Jørn avgjør
   om normen skal endres i `raven-platform`.
-- **Prøve-WordPress** står oppe på raven (`:8448` på tailnettet).
-  `test/wordpress/start.sh fjern` tar den bort når `kode15.no` er koblet
-  til.
+- **Prøveoppsettet** står oppe på raven: prøve-WordPress (`:8448` på
+  tailnettet), liksom-rutren og prøve-Blogeditor (`127.0.0.1:8512`).
+  Det er der prøvene går nå som den ekte er koblet til `kode15.no`.
+  `test/wordpress/start.sh fjern` tar det bort.
 
 Kjent, ikke løst:
 
+- **To utgaver av broen.** `kode15.no` kjører 0.2.0, som
+  `wordpress-kode15-no` skrev 19.12: den leser `REMOTE_ADDR` og
+  `BLOGEDITOR_RUTR`, og er trygg så lenge `mod_remoteip` er slått av
+  der (det er den). Fasiten her er 0.3.0, som ikke trenger den
+  forutsetningen. Blogeditor virker mot begge. Peker er sendt.
+- **Store bilder til `kode15.no`.** PHP der tar 2 MB per fil og 8 MB per
+  kropp (målt av `rutr-gateway` 19.12). Blogeditor og rutr tar 64 MiB.
+  Større bilder stopper i WordPress til grensene er hevet der.
 - **Terminalen i code-server.** Agentene har ingen terminal. Et
   menneske som er logget inn og åpner `/ide/` direkte, kan åpne en. I
   dag er det bare Jørn. Før flere slipper inn, må det være vist at en
@@ -370,4 +393,24 @@ prøve-WordPress, i et hodeløst Chromium-vindu (`test/vindu.mjs`).
 
 Ikke prøvd: alt som trenger en modell, en vanlig nettleser med en
 person ved tastaturet (fildialogen, dra med mus, lim inn bilde), store
-bilder gjennom Tailscale Serve, smal skjerm, og `kode15.no`.
+bilder gjennom Tailscale Serve, smal skjerm, og skriving til `kode15.no`.
+
+Gjort 19.12.2026, etter at hemmeligheten mot WordPress ble tatt bort:
+
+- `test/wordpress/prov-bro.sh` (18 punkter, alle holdt): et kall gjennom
+  liksom-rutren fra nettet til Blogeditor gjelder som brukeren, og
+  `X-Rutr-Drengr` fra den som kaller, erstattes. Et kall fra et annet
+  nett stoppes av rutr. Et kall rett til WordPress får 403, også med
+  `X-Rutr-Drengr: blogeditor`, `X-Forwarded-For` satt til adressen til
+  rutr, eller en overskrift med samme navn som variabelen fra Apache.
+  Gjennom prøve-Blogeditor: utkast laget, bilde lastet opp, utkastet i
+  papirkurven, og alt slettet etterpå.
+- Motprøve: med `REMOTE_ADDR` i broen i stedet for adressen på
+  forbindelsen feilet fem av punktene. Kallet rett fra verten med
+  `X-Forwarded-For` slapp inn som Jørn, og det ekte kallet ble avvist.
+- Den ekte Blogeditor på `rutr-blogeditor` (`172.31.200.211`):
+  `/rutr-hvem` svarer `blogeditor`, `api.opper.ai` nås, og `users/me`,
+  innleggslista og kategoriene på `kode15.no` leses som Jørns bruker
+  (ID 2, administrator). Flaten åpnet i et hodeløst vindu mot begge.
+  Bare lesing: ingenting er skrevet til `kode15.no`.
+- `cargo test` (22), `npm test` (87) og `svelte-check` (0 feil).
