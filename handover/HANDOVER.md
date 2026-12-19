@@ -233,8 +233,9 @@ Ferdig når: et innlegg med alle de fem blokkene er skrevet i
 blogeditor, lagret som utkast, publisert av Jørn og lest på `kode15.no`.
 **Status:** alt er gjort mot prøve-WordPress, der «Prøveinnlegg fra
 Blogeditor» ligger publisert. Blogeditor er koblet til `kode15.no`, og
-lesing er prøvd. Ingenting er skrevet til `kode15.no`: det første
-innlegget der skriver Jørn.
+lesing og skriving er prøvd 19.12 (utkast, endring, bilde, papirkurv;
+prøvene er slettet for godt). Det første innlegget som blir stående,
+skriver og publiserer Jørn.
 
 ### Etappe 5: agentene
 
@@ -291,15 +292,16 @@ er adgangen Tailscale-brukeren: `BLOGEDITOR_BRUKERE` i `.env`.
 
 I den rekkefølgen det låser opp mest:
 
-1. **Nøkkelen til Opper** (Jørn i Bitvordr, «Installer på Raven»). Da
-   svarer agentene. Prøv så etappe 0 og 5 med en modell: en agent som
+1. **Nøkkelen til Opper.** `blogeditor` står i registeret til Bitvordr
+   (19.12). Jørn leverer: `https://bitvordr.kode15.app`, raden
+   `shared/opper`, skriv `blogeditor` i feltet for drengr og trykk
+   «Installer på Raven». Da svarer agentene. Prøv så etappe 0 og 5 med en modell: en agent som
    blir bedt om å lese en fil, kan ikke, og «skriv et innlegg av dette
    dokumentet» gir et utkast som kan angres. Mål tid og kostnad.
 2. ~~Koblingen til `kode15.no`.~~ Gjort 19.12.2026, uten hemmelighet.
 3. **Første innlegg på `kode15.no`**, publisert av Jørn, og
-   sammenligningen av stilen mot editoren (etappe 4 og 6). Bilder over
-   2 MB stopper i WordPress til grensene der er hevet (se «Kjent, ikke
-   løst»).
+   sammenligningen av stilen mot editoren (etappe 4 og 6). Veien er
+   prøvd 19.12 med et utkast og et bilde som er slettet igjen.
 4. **Innlogging gjennom Kontakter** (etappe 7).
 5. **Terminalen i code-server** må være lukket for mennesker før andre
    enn Jørn slipper inn (se «Åpent»).
@@ -311,9 +313,9 @@ eier-repoet. Blogeditor har ikke endret noe hos de andre utenom pekerne.
 
 | Drengr | Hva blogeditor trenger | Peker |
 |---|---|---|
-| `bitvordr` | `shared/opper` levert til `secrets/opper/`. Ikke levert 19.12. `shared/blogeditor-wordpress` er avlyst (Jørn 19.12) | `bitvordr/handover/2026-12-15-peker-fra-blogeditor-opper-og-wordpress.md` |
-| `wordpress-kode15-no` | Gjort der 19.12: eget nett, bro 0.2.0 og en bruker med Jørns e-post. Gjenstår: ta inn fasiten 0.3.0 (`blogeditor-bro.php` og `blogeditor-bro.conf`, `BLOGEDITOR_KILDER`), og heve grensene for opplasting | `wordpress-kode15-no/handover/2026-12-19-peker-fra-blogeditor-bro-0-3-0.md` |
-| `rutr-gateway` | Gjort der 19.12: oppføring i drengregisteret, nettet `rutr-blogeditor` og Øst-Vest-ruten for `/wp-json/*`. Gjenstår: `rutr-nett.py sjekk` nå som containeren står på nettet. Senere Nord-Sør `blogeditor.kode15.app` i modus `tailscale` | `rutr-gateway/handover/2026-12-19-peker-fra-blogeditor-staar-paa-nettet.md` |
+| `bitvordr` | `shared/opper` levert til `secrets/opper/`. `blogeditor` står i `til` i registeret (19.12). Leveringen gjør Jørn, innlogget. `shared/blogeditor-wordpress` er avlyst (Jørn 19.12) | `bitvordr/handover/2026-12-15-peker-fra-blogeditor-opper-og-wordpress.md` |
+| `wordpress-kode15-no` | Gjort der 19.12: eget nett, en bruker med Jørns e-post, og broen 0.3.0 med `blogeditor-bro.conf` og `BLOGEDITOR_KILDER`. Grensene for opplasting var 512M hele tiden. Ingenting gjenstår | `wordpress-kode15-no/handover/2026-12-19-peker-fra-blogeditor-bro-0-3-0.md` |
+| `rutr-gateway` | Gjort der 19.12: oppføring i drengregisteret, nettet `rutr-blogeditor` og Øst-Vest-ruten for `/wp-json/*`. `rutr-nett.py sjekk` er i orden med containeren på nettet. Senere Nord-Sør `blogeditor.kode15.app` i modus `tailscale` | `rutr-gateway/handover/2026-12-19-peker-fra-blogeditor-staar-paa-nettet.md` |
 | `kontakter` | Rollen «Super admin» må kunne få rettigheter fra andre drenger | `kontakter/handover/2026-12-15-peker-fra-blogeditor-super-admin-rettigheter.md` |
 | `deploi-dns` | A-post `blogeditor.kode15.app` til Tailscale-adressen (ordre). Ikke sendt: hører til etappe 7 | |
 | `sikkerhetssjef` | Peker før blogeditor åpnes på åpent nett. Ikke sendt | |
@@ -338,14 +340,9 @@ Avgjøres av Jørn:
 
 Kjent, ikke løst:
 
-- **To utgaver av broen.** `kode15.no` kjører 0.2.0, som
-  `wordpress-kode15-no` skrev 19.12: den leser `REMOTE_ADDR` og
-  `BLOGEDITOR_RUTR`, og er trygg så lenge `mod_remoteip` er slått av
-  der (det er den). Fasiten her er 0.3.0, som ikke trenger den
-  forutsetningen. Blogeditor virker mot begge. Peker er sendt.
-- **Store bilder til `kode15.no`.** PHP der tar 2 MB per fil og 8 MB per
-  kropp (målt av `rutr-gateway` 19.12). Blogeditor og rutr tar 64 MiB.
-  Større bilder stopper i WordPress til grensene er hevet der.
+- **Imagify på `kode15.no`.** Hvert bilde som lastes opp, sendes
+  automatisk til Imagify og trekker av kvoten på byråets konto. Det
+  gjelder også bilder fra Blogeditor.
 - **Terminalen i code-server.** Agentene har ingen terminal. Et
   menneske som er logget inn og åpner `/ide/` direkte, kan åpne en. I
   dag er det bare Jørn. Før flere slipper inn, må det være vist at en
@@ -414,3 +411,24 @@ Gjort 19.12.2026, etter at hemmeligheten mot WordPress ble tatt bort:
   (ID 2, administrator). Flaten åpnet i et hodeløst vindu mot begge.
   Bare lesing: ingenting er skrevet til `kode15.no`.
 - `cargo test` (22), `npm test` (87) og `svelte-check` (0 feil).
+
+Gjort 19.12.2026 av agenten i `rutr-gateway`, som Jørn ba gjøre ferdig
+kjeden på tvers av drengene. Ingenting i koden her er endret.
+
+- `kode15.no` kjører broen 0.3.0 (wordpress-kode15-no `3d530b5`), og
+  `mod_remoteip` der stoler bare på rutr-gateway.
+- Gjennom den ekte Blogeditor som Jørn (`127.0.0.1:8510`), mot
+  `kode15.no`: `users/me` 200, nytt utkast 201, endring med fremhevet
+  bilde 200, bilde på 263 kB lastet opp 201 og nådd på `kode15.no`,
+  alt-tekst 200, papirkurv 200. `?force=true` ble stoppet av Blogeditor
+  (403). Utkastet (351) og bildet (352) er slettet for godt i WordPress
+  etterpå, med filene.
+- En kropp på 64 MiB til `media` kom helt fram til WordPress (400 uten
+  `Content-Disposition`, så ingenting ble lagret). 64 MiB + 1 byte gir
+  413 fra rutr, og Blogeditor svarer «WordPress svarte ikke med JSON
+  (status 413)». Flaten stopper slike filer før de sendes.
+- Forfalskning mot `kode15.no`: port 8095 med `X-Rutr-Drengr`,
+  `X-Blogeditor-Bruker` og `X-Forwarded-For` satt til adressen til rutr
+  gir 403. Det samme fra internett gir 403.
+- Ikke prøvd: publisering, og et bilde over 263 kB lagret i
+  mediebiblioteket (hvert bilde går til Imagify).

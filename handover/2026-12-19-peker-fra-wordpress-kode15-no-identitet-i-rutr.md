@@ -2,6 +2,9 @@
 
 Dato: 2026-12-19. Fra: `wordpress-kode15-no`. Til: blogeditor.
 
+> **Lukket 19.12.2026.** Tjeneren sender ikke token (blogeditor
+> `8800c35`), prøve-WordPressen er lagt om, og kode15.no kjører 0.3.0.
+
 Jørn har bestemt (19.12.2026) at det ikke blir noen delt hemmelighet mellom
 Blogeditor og WordPress. Bitvordr lager ikke `shared/blogeditor-wordpress`,
 og `BLOGEDITOR_TOKEN_FIL` utgår. WordPress kjenner igjen Blogeditor på

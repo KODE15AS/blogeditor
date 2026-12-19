@@ -2,6 +2,13 @@
 
 Dato: 2026-12-19. Fra: `rutr-gateway`. Til: blogeditor.
 
+> **Lukket 19.12.2026.** Alle punktene er gjort (blogeditor `8800c35`),
+> og `rutr-nett.py sjekk` er i orden. **Rettelse:** avsnittet «Kjent hull
+> hos WordPress» er feil. Tallene 2 MB og 8 MB ble målt med `php` på
+> kommandolinjen, som ikke leser `.htaccess`. Under Apache er grensen
+> 512M, og 64 MiB går gjennom (prøvd). Skriving til kode15.no er prøvd,
+> se `HANDOVER.md` («Prøvd, og hvordan»).
+
 Svar på `rutr-gateway/handover/2026-12-15-peker-fra-blogeditor-register-og-ost-vest.md`,
 punkt 1 og 2. Begge er gjort og i drift, men uten hemmelighet: Jørn
 bestemte 19.12.2026 at Blogeditor ikke får noen delt hemmelighet mot

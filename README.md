@@ -41,7 +41,7 @@ hemmelighet mot WordPress.
 | Stil per innlegg | Virker, ikke sammenlignet med temaet på `kode15.no` |
 | Agentenes verktøy | Virker når de kalles direkte |
 | Agentene | **Svarer ikke:** nøkkelen til Opper er ikke levert |
-| `kode15.no` | Koblet til. Lesing er prøvd, ingenting er skrevet dit ennå. Bilder over 2 MB stopper i WordPress |
+| `kode15.no` | Koblet til. Lesing, utkast, endring, opplasting av bilde og papirkurv er prøvd 19.12 (prøvene er slettet). Ingenting er publisert der ennå |
 | Innlogging gjennom Kontakter | Ikke påbegynt. Adgangen er Tailscale-brukeren |
 
 Hva som gjenstår, og i hvilken rekkefølge, står i
