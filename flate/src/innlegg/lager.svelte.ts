@@ -9,6 +9,7 @@ import { kall } from '../api'
 import { tilDokument, ukjentTekst, type Dokument } from './adapter'
 import { innholdet } from './editor'
 import { lesMarkup, skrivMarkup } from './markup'
+import { SPOR, sporFor } from './spor'
 import { fraMarkupstil, tilMarkupstil } from './stil'
 import { alle, type Blokk } from './tre'
 import * as wp from './wp'
@@ -227,6 +228,7 @@ class Lager {
     const { tittel, blokker } = this.innhold()
     if (this.lasterOpp > 0 || alle(blokker).some((b) => b.name === 'core/image' && b.attributes.url.startsWith('blob:'))) return 'Et bilde er ikke ferdig lastet opp. Vent litt, og prøv igjen.'
     if (!tittel && !blokker.length) return 'Innlegget er tomt.'
+    if (!sporFor(this.felter.kategorier, this.kategoriliste)) return `Velg spor øverst i innlegget: «${SPOR[0].navn}» eller «${SPOR[1].navn}».`
     return ''
   }
 

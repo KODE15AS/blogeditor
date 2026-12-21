@@ -32,6 +32,16 @@ export async function medSpor(kategorier: number[], s: Spor): Promise<number[]> 
   return [k.id, ...kategorier.filter((id) => !ut.has(id))]
 }
 
+/**
+ * Et nytt innlegg i sporet. Nye innlegg lages bare slik: et innlegg uten
+ * spor kan ikke lagres (`lager.hindrer`).
+ */
+export async function nyttISpor(s: Spor) {
+  lager.nytt()
+  // Ikke en endring: et nytt innlegg ingen har skrevet i, lagres ikke.
+  lager.felter = { ...lager.felter, kategorier: await medSpor([], s) }
+}
+
 /** Kategorien til sporet, laget i WordPress hvis den ikke finnes. */
 export async function kategoriFor(s: Spor): Promise<Kategori> {
   const finnes = lager.kategoriliste.find((k) => k.slug === s.slug)

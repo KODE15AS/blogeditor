@@ -151,7 +151,7 @@ fn verktoy(bare_lese: bool) -> Value {
         },
         {
             "name": "lagre_utkast",
-            "description": "Lagrer innlegget i WordPress. Et innlegg som ikke er publisert, lagres som utkast og blir ikke synlig for leserne. Et innlegg som alt er publisert, lagres ikke herfra: det gjør brukeren selv. Du kan ikke publisere.",
+            "description": "Lagrer innlegget i WordPress. Et innlegg som ikke er publisert, lagres som utkast og blir ikke synlig for leserne. Et innlegg som alt er publisert, lagres ikke herfra: det gjør brukeren selv. Innlegget må ha et av sporene «Kommende arrangementer» eller «På huset» som kategori. Du kan ikke publisere.",
             "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false },
         },
         {

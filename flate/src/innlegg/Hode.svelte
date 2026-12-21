@@ -1,7 +1,8 @@
 <script lang="ts">
   // Feltene rundt innlegget, øverst på arket: fremhevet bilde, sporet
-  // under «Aktuelt», og utdrag. Andre kategorier ligger bak en knapp. Forfatteren er den som er logget inn. Tittelen er første
-  // linje i editoren under.
+  // under «Aktuelt», og utdrag. Uten spor kan innlegget ikke lagres.
+  // Andre kategorier ligger bak en knapp. Forfatteren er den som er
+  // logget inn. Tittelen er første linje i editoren under.
   import { tick } from 'svelte'
   import Ikon from '../Ikon.svelte'
   import Bilderedigering from './Bilderedigering.svelte'
@@ -103,8 +104,8 @@
     {/if}
   </div>
   <div class="felter">
-    <div class="sporlinje">
-      <span class="k15-kicker">Spor</span>
+    <div class="sporlinje" class:mangler={!sporet && !lager.wpFeil}>
+      <span class="k15-kicker">{sporet || lager.wpFeil ? 'Spor' : 'Velg spor'}</span>
       <div class="segment" role="radiogroup" aria-label="Spor under Aktuelt" data-test="spor">
         {#each SPOR as s (s.slug)}
           <button role="radio" aria-checked={sporet?.slug === s.slug} class:valgt={sporet?.slug === s.slug} onclick={() => velgSpor(s)} disabled={!!lager.wpFeil} data-test="spor-valg">{s.navn}</button>
@@ -262,6 +263,17 @@
   .segment button.valgt {
     background: var(--k15-blaagraa-mork);
     color: var(--k15-hvit);
+  }
+  /* Uten spor kan innlegget ikke lagres (lager.hindrer). */
+  .mangler .segment {
+    border-color: var(--k15-signal-gul);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--k15-signal-gul) 30%, transparent);
+  }
+  .mangler .segment button + button {
+    border-left-color: var(--k15-signal-gul);
+  }
+  .mangler .k15-kicker {
+    color: var(--k15-signal-gul);
   }
   .lenkeknapp {
     border: none;

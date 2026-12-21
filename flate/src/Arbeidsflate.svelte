@@ -8,7 +8,7 @@
   import Innleggsliste from './innlegg/Innleggsliste.svelte'
   import { lager } from './innlegg/lager.svelte'
   import Redigering from './innlegg/Redigering.svelte'
-  import { SPOR, sporFor } from './innlegg/spor'
+  import { nyttISpor, SPOR, type Spor } from './innlegg/spor'
   import Stilpanel from './innlegg/Stilpanel.svelte'
   import { alle } from './innlegg/tre'
   import { startVerktoy } from './innlegg/verktoy'
@@ -91,7 +91,7 @@
     }
   }
 
-  // Det som bør være på plass før publisering. Bare tittelen er et krav.
+  // Det som bør være på plass før publisering. Bare tittelen og sporet er krav.
   const sjekk = $derived.by(() => {
     if (aapen !== 'publiser') return null
     const { tittel, blokker } = lager.innhold()
@@ -101,12 +101,20 @@
       hinder: !tittel ? 'Innlegget mangler tittel.' : lager.hindrer(),
       punkter: [
         { ok: !!lager.felter.utdrag.trim(), tekst: 'Utdrag', mangler: 'Uten utdrag bruker WordPress starten av teksten.' },
-        { ok: !!sporFor(lager.felter.kategorier, lager.kategoriliste), tekst: 'Spor under Aktuelt', mangler: `Innlegget er verken i «${SPOR[0].navn}» eller «${SPOR[1].navn}», og vises ikke under Aktuelt.` },
         { ok: !!lager.felter.fremhevet, tekst: 'Fremhevet bilde', mangler: 'Innlegget vises uten bilde i lister.' },
         { ok: utenAlt === 0, tekst: 'Alt-tekst på bildene', mangler: `${utenAlt} ${utenAlt === 1 ? 'bilde mangler' : 'bilder mangler'} alt-tekst.` },
       ],
     }
   })
+
+  async function nytt(s: Spor) {
+    aapen = ''
+    try {
+      await nyttISpor(s)
+    } catch (e) {
+      meld(`Fikk ikke lagt innlegget i «${s.navn}»: ${(e as Error).message}`, true)
+    }
+  }
 
   async function publiser() {
     arbeider = true
@@ -173,7 +181,10 @@
       <button class="ikon" onclick={(e) => (e.stopPropagation(), (aapen = aapen === 'meny' ? '' : 'meny'))} title="Mer" aria-label="Mer" aria-expanded={aapen === 'meny'} data-test="mer"><Ikon navn="meny" tykk /></button>
       {#if aapen === 'meny'}
         <div class="meny" role="menu" data-test="meny">
-          <button role="menuitem" onclick={() => (lager.nytt(), (aapen = ''))} data-test="meny-nytt">Nytt innlegg</button>
+          {#each SPOR as s (s.slug)}
+            <button role="menuitem" onclick={() => nytt(s)} data-test="meny-nytt">{s.nytt}</button>
+          {/each}
+          <hr />
           <button role="menuitem" onclick={() => (aapen = 'stil')} data-test="meny-stil">Stil for innlegget</button>
           {#if lager.felter.lenke && lager.felter.status === 'publish'}
             <a role="menuitem" href={lager.felter.lenke} target="_blank" rel="noopener">Åpne på {nettsted}</a>

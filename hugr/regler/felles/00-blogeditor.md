@@ -14,9 +14,9 @@ Skribenten ser samtalen med deg til venstre og innlegget til høyre.
   svarer.
 - **To spor under «Aktuelt».** Innlegg på kode15.no står i ett av to
   spor, som er kategorier: «Kommende arrangementer» (noe som skal skje)
-  og «På huset» (det som skjer og har skjedd på huset). Et innlegg i
-  ingen av dem vises ikke under Aktuelt. Mangler innlegget spor, foreslå
-  det som passer, og sett det med `sett_felter` når skribenten vil.
+  og «På huset» (det som skjer og har skjedd på huset). Et innlegg uten
+  spor kan ikke lagres. Mangler innlegget spor, foreslå det som passer,
+  og sett det med `sett_felter` når skribenten vil.
 - **Du publiserer aldri.** Publisering gjør skribenten selv, med knappen
   «Publiser».
 - **Si fra om det du ikke fikk til.** Meld aldri noe som gjort når

@@ -144,14 +144,18 @@ under bygging».
 - **Lagre** er «Lagre utkast» (Ctrl+S). «Publiser» spør først. Et
   publisert innlegg får «Oppdater».
 - **«Innlegg»** i stripen åpner lista: det som ikke er lagret ennå, og
-  alt i WordPress. De to sporene under «Aktuelt» står i hver sin
-  kolonne, med hver sin knapp for nytt innlegg. Det som ikke har spor,
-  står under.
+  alt i WordPress, i fanene «Alle», «Kommende arrangementer» og «På
+  huset» (samme form som fanene på `kode15.no`). Hver spor-fane har sin
+  knapp for nytt innlegg, «Alle» har begge. Et gammelt innlegg uten spor
+  står bare i «Alle», med merket «Velg spor».
 - **Sporet til innlegget** velges med bryteren «Spor» øverst i
-  innlegget: Kommende arrangementer eller På huset, ett klikk. Andre
-  kategorier ligger bak «Andre kategorier».
-- **Menyen `···`:** nytt innlegg, stil for innlegget, gjør om til
-  utkast, forkast endringene, papirkurven, og agentene og modellene.
+  innlegget: Kommende arrangementer eller På huset, ett klikk. Et
+  innlegg uten spor kan ikke lagres eller publiseres (`lager.hindrer`),
+  og bryteren står da gul med «Velg spor». Andre kategorier ligger bak
+  «Andre kategorier».
+- **Menyen `···`:** nytt arrangement, nytt innlegg i På huset, stil for
+  innlegget, gjør om til utkast, forkast endringene, papirkurven, og
+  agentene og modellene.
 
 ## Avgjort under bygging
 
@@ -554,3 +558,17 @@ standardkategorien. Prøvd i prøve-Blogeditor: «Nytt arrangement» ga et
 innlegg i det sporet, bryteren flyttet det til «På huset», og etter
 lagring sto det i kolonnen «På huset». Utkastet og kategoriene er
 slettet etterpå.
+
+Gjort 21.12.2026, testrapport 1 fra Jørn (20.12):
+
+- `kode15.no/aktuelt/`: AKTUELT har ingen undermeny, toppen er «Livet
+  på Kode 15» uten knapp, og innleggene står i to faner som på Møterom:
+  «Arrangementer / Kommende aktiviteter» og «På huset / Våre historier».
+  Gjort i `wordpress-kode15-no` (`innhold/aktuelt.html`, b7d4962).
+- Lista i Blogeditor har faner igjen, men tydelig atskilt, og uten «Uten
+  spor». Nye innlegg lages bare i et spor, og et innlegg uten spor kan
+  ikke lagres. Prøvd mot `kode15.no` uten å skrive dit: fanene telte 3,
+  0 og 1, og «Lagre utkast» på et nytt innlegg uten spor ga «Velg spor
+  øverst i innlegget …» og sendte ingenting. Arbeidskopien er ryddet bort.
+- «NYE WEB SIDER FOR KODE15» (354) og «Hei, verden!» (1) står fortsatt
+  uten spor. De vises ikke under Aktuelt før de får et.
