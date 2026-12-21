@@ -13,9 +13,23 @@ mythbusters. Følg dem; ikke gjenta dem her.
 ## Denne tjenesten
 
 blogeditor er editoren for blogginnleggene på kode15.no: samtalen med en
-agent til venstre, innlegget til høyre. Én **drengr**, en **hugr** (norm
-«hugr»): ett repo, én container (norm «container»). Den levende
-beskrivelsen er `handover/HANDOVER.md`. Les den først.
+agent til venstre, innlegget til høyre. Én **drengr**: ett repo, én
+container (norm «container»). Den levende beskrivelsen er
+`handover/HANDOVER.md`. Les den først.
+
+Her arbeider to slags agenter, og de skal ikke blandes:
+
+- **Cursor-agenten** (deg) bygger Blogeditor: koden, containeren og,
+  med fullmakt, `kode15.no` (se «WordPress»).
+- **Agentene i Blogeditor** er en *assisterende hugr* (norm «hugr»): de
+  hjelper den som skriver, i samtalen, og når bare MCP-verktøyene i
+  `mcp.rs`. De bygges på Zoo Code, koblet direkte og ikke gjennom
+  agentkontrakten i norm «verktøy». Det er et godkjent unntak (Jørn
+  15.12.2026), og koblingen står i `docs/erfaringsoverforing.md`.
+
+Endrer du flaten eller et verktøy, endres også det agentene vet, i samme
+commit: reglene i `hugr/regler/felles/` og beskrivelsen av verktøyet i
+`mcp.rs`. Ellers gir de råd om en editor som ikke finnes lenger.
 
 Oppbygningen: `tjener/` (Rust, axum) serverer flaten i `flate/` (Svelte 5)
 på port 8510 og sender `/ide/` videre til code-server med Zoo Code i samme
@@ -37,8 +51,10 @@ i én visning (Jørn 19.12.2026: ingen Tekstmodus og Bildemodus).
 | `editor.ts` | Alt som endrer dokumentet: sett inn, flytt, slett, attributter |
 | `lager.svelte.ts` | Innlegget som er åpent: feltene, arbeidskopien og lagringen |
 | `Redigering.svelte` | Editoren med boblen, `/`-menyen, grepet ved blokken og linjen over et bilde |
-| `Bilderedigering.svelte` | Roter, speilvend og beskjær. WordPress lager et nytt bilde |
+| `Bilderedigering.svelte`, `bildefilter.ts` | Roter, speilvend og beskjær (WordPress lager et nytt bilde), og lys, kontrast og filtre (i nettleseren, gjennom `/api/wp-bilde`) |
 | `Blokkpanel.svelte`, `Hode.svelte`, `Stilpanel.svelte` | Valgene for en blokk, feltene rundt innlegget, og stil per innlegg |
+| `spor.ts`, `Sporbytte.svelte` | De to sporene under Aktuelt. Et innlegg uten spor kan ikke lagres. Flytte til det andre sporet, og nytt innlegg fra et annet |
+| `Innleggsliste.svelte` | Lista med fanene Alle, Kommende arrangementer og På huset |
 | `bilder.ts`, `wp.ts` | Bilder inn i innlegget, og kallene til WordPress |
 | `verktoy.ts` | Utfører verktøyene til agentene i vinduet, ett angresteg per kall |
 | `innhold.css` | Utseendet på innlegget. All stil går gjennom `--editor-*` |
@@ -94,6 +110,14 @@ Endres pluginen, kjøres `test/wordpress/prov-bro.sh`, og
 Det finnes ikke noe byrå. KODE15 eier og gjør alt på `kode15.no` selv:
 temaet, sidene, menyen og innstillingene (Jørn 19.12.2026). Det gjøres i
 drengen `wordpress-kode15-no`, ikke fra Blogeditor.
+
+**Fullmakt (Jørn 19.12.2026):** en Cursor-chat her kan endre
+`wordpress-kode15-no` direkte når Blogeditor trenger det, i stedet for å
+sende en peker (norm «eksponering»). Følg `wordpress-kode15-no/AGENTS.md`:
+backup først, fasiten i det repoet, en linje i handoveren der, commit der,
+og et skjermbilde av `kode15.no` etterpå. Å publisere, avpublisere eller
+slette innlegg, og å endre plugins, temaet eller brukerne, krever at
+Jørn sier ja i chatten.
 
 Containeren `blogeditor` på port 8510 er koblet til `kode15.no`. **Skriv
 aldri til `kode15.no` i en prøve.** Prøvene har sin egen Blogeditor,
