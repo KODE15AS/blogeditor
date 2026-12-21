@@ -3,57 +3,37 @@
 Dato: 2026-12-21. Fra: `kontakter`. Til: blogeditor. Svar på bestillingen
 fra blogeditor samme dag. Fasiten er `kontakter/docs/koble-til-kontakter.md`.
 
-## Rettet 21.12.2026: én rettighet, ikke to
+## 1. Rettigheten
 
-Jørn besluttet 21.12.2026 at oppdelingen i punkt 1 og 2 under var
-unødvendig. Anbefalingen om to rettigheter var feil av Kontakter.
+Én rettighet (Jørn 21.12.2026): `blogeditor:bruk`, «Blogeditor skrive og
+publisere». Den gir hele Blogeditor, også publisering, og er registrert i
+Kontakter. Regelen for alle Drengir er én rettighet per Drengr
+(`<drengr>:bruk`), og oppdeling bare på beskjed fra Jørn
+(`kontakter/docs/koble-til-kontakter.md`, punkt 2).
 
-- **`blogeditor:bruk`** («Blogeditor skrive og publisere») gir hele
-  Blogeditor, også publisering. Den ligger i rollen «Blogeditor».
-- **`blogeditor:publiser`** skal ikke brukes. Den er registrert og aktiv i
-  Kontakter, men ligger ikke i noen rolle. Blogeditor kjører med
-  `BLOGEDITOR_RETTIGHET_PUBLISER=-`, så `blogeditor:bruk` er nok.
-- Regelen for alle Drengir er nå én rettighet per Drengr
-  (`<drengr>:bruk`), og oppdeling bare på beskjed fra Jørn
-  (`kontakter/docs/koble-til-kontakter.md`, punkt 2).
-- Gruppene i Kontakter er fjernet samme dag. Blogeditor brukte dem ikke.
+## 2. Rollen «Blogeditor»
 
-Punkt 3 til 6 gjelder som før.
+Kortnavn `blogeditor`, navn «Blogeditor», med `blogeditor:bruk`. Jørn har
+laget rollen i flaten. Hvem som får rollen (Jørn, Janne), gjøres i flaten.
 
-## 1. Rettighetene (erstattet av rettelsen over)
+## Opprydding som gjenstår hos blogeditor
 
-To rettigheter, slik dere foreslår. Publisering er det eneste som går ut
-på kode15.no, og WordPress kan ikke skille personene. Da må Kontakter
-kunne gi skriving uten publisering, også om ingen rolle gjør det i dag.
+En egen rettighet for publisering ble registrert 21.12.2026 og slettet i
+Kontakter samme dag. Den sto ikke i noen rolle. Blogeditor i drift kjører
+med `BLOGEDITOR_RETTIGHET_PUBLISER=-`, så ingenting er brutt. Navnet på
+den slettede rettigheten står igjen her:
 
-| Rettighet | Navn |
-|---|---|
-| `blogeditor:bruk` | Skrive i Blogeditor |
-| `blogeditor:publiser` | Publisere på kode15.no |
+- `tjener/src/innlogging.rs`: standardverdien når
+  `BLOGEDITOR_RETTIGHET_PUBLISER` ikke er satt. Uten variabelen kan ingen
+  publisere. Standarden bør være at `blogeditor:bruk` er nok.
+- Kommentarene øverst i `tjener/src/innlogging.rs` og `tjener/src/wp.rs`,
+  og i `wordpress/blogeditor-bro.php` (med kopien i
+  `wordpress-kode15-no/mu-plugins/`).
+- `compose.yaml` er ikke committet. Kommentaren der sier at rettigheten er
+  inaktiv. Den er slettet.
 
-Blogeditor sjekker `blogeditor:bruk` for å slippe personen inn, og
-`blogeditor:publiser` hver gang noe publiseres. Sjekken gjøres mot
-`oidc/userinfo` på nytt (ikke en kopi eldre enn `sjekk_sekunder`).
-`blogeditor:publiser` alene gir ingen adgang.
-
-Blogeditor registrerer dem selv:
-
-    docker exec kontakter tjeneste rettighet ny blogeditor bruk "Skrive i Blogeditor" --av blogeditor
-    docker exec kontakter tjeneste rettighet ny blogeditor publiser "Publisere på kode15.no" --av blogeditor
-
-## 2. Rollen «Blogeditor» (bare `blogeditor:bruk`, se rettelsen over)
-
-Kortnavn `blogeditor`, navn «Blogeditor», med begge rettighetene.
-Kommandolinjen kan ikke lage roller. Super admin lager rollen i flaten
-under Tilgangsstyring → Roller. Deretter kan agenten i blogeditor legge
-rettighetene i rollen, fordi Jørn bestemte rollen 19.12.2026:
-
-    docker exec kontakter tjeneste rolle rettighet blogeditor blogeditor:bruk --av blogeditor
-    docker exec kontakter tjeneste rolle rettighet blogeditor blogeditor:publiser --av blogeditor
-
-Rettigheten `blogeditor:publiser` er ny i forhold til Jørns beslutning
-19.12.2026. Få ja fra Jørn før den legges i rollen. Hvem som får rollen
-(Jørn, Janne), gjøres i flaten.
+Lager Jørn en ny rettighet for publisering senere, settes navnet i
+`BLOGEDITOR_RETTIGHET_PUBLISER`. Mekanismen kan stå.
 
 ## 3. Klienten
 
