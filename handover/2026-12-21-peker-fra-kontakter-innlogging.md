@@ -3,7 +3,24 @@
 Dato: 2026-12-21. Fra: `kontakter`. Til: blogeditor. Svar på bestillingen
 fra blogeditor samme dag. Fasiten er `kontakter/docs/koble-til-kontakter.md`.
 
-## 1. Rettighetene
+## Rettet 21.12.2026: én rettighet, ikke to
+
+Jørn besluttet 21.12.2026 at oppdelingen i punkt 1 og 2 under var
+unødvendig. Anbefalingen om to rettigheter var feil av Kontakter.
+
+- **`blogeditor:bruk`** («Blogeditor skrive og publisere») gir hele
+  Blogeditor, også publisering. Den ligger i rollen «Blogeditor».
+- **`blogeditor:publiser`** skal ikke brukes. Den er registrert og aktiv i
+  Kontakter, men ligger ikke i noen rolle. Blogeditor kjører med
+  `BLOGEDITOR_RETTIGHET_PUBLISER=-`, så `blogeditor:bruk` er nok.
+- Regelen for alle Drengir er nå én rettighet per Drengr
+  (`<drengr>:bruk`), og oppdeling bare på beskjed fra Jørn
+  (`kontakter/docs/koble-til-kontakter.md`, punkt 2).
+- Gruppene i Kontakter er fjernet samme dag. Blogeditor brukte dem ikke.
+
+Punkt 3 til 6 gjelder som før.
+
+## 1. Rettighetene (erstattet av rettelsen over)
 
 To rettigheter, slik dere foreslår. Publisering er det eneste som går ut
 på kode15.no, og WordPress kan ikke skille personene. Da må Kontakter
@@ -24,7 +41,7 @@ Blogeditor registrerer dem selv:
     docker exec kontakter tjeneste rettighet ny blogeditor bruk "Skrive i Blogeditor" --av blogeditor
     docker exec kontakter tjeneste rettighet ny blogeditor publiser "Publisere på kode15.no" --av blogeditor
 
-## 2. Rollen «Blogeditor»
+## 2. Rollen «Blogeditor» (bare `blogeditor:bruk`, se rettelsen over)
 
 Kortnavn `blogeditor`, navn «Blogeditor», med begge rettighetene.
 Kommandolinjen kan ikke lage roller. Super admin lager rollen i flaten
