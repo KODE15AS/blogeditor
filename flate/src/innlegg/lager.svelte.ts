@@ -35,7 +35,7 @@ export type Felter = {
 }
 
 type Arbeidskopi = Felter & { tittel: string; blokker: Blokk[]; ulagret: boolean; endret: number }
-export type KopiIListe = { nokkel: string; tittel: string | null; wpId: number | null; status: string | null; ulagret: boolean; endret: number }
+export type KopiIListe = { nokkel: string; tittel: string | null; wpId: number | null; status: string | null; ulagret: boolean; kategorier: number[]; endret: number }
 
 /**
  * Innlegget er endret i WordPress etter at det ble åpnet her, for
@@ -260,7 +260,7 @@ class Lager {
     const { tittel, blokker } = this.innhold()
     if (this.lasterOpp > 0 || alle(blokker).some((b) => b.name === 'core/image' && b.attributes.url.startsWith('blob:'))) return 'Et bilde er ikke ferdig lastet opp. Vent litt, og prøv igjen.'
     if (!tittel && !blokker.length) return 'Innlegget er tomt.'
-    if (!sporFor(this.felter.kategorier, this.kategoriliste)) return `Velg spor øverst i innlegget: «${SPOR[0].navn}» eller «${SPOR[1].navn}».`
+    if (!sporFor(this.felter.kategorier, this.kategoriliste)) return `Innlegget mangler spor. Velg «${SPOR[0].navn}» eller «${SPOR[1].navn}» under ··· → «Bilde, utdrag og spor».`
     return ''
   }
 
@@ -297,6 +297,22 @@ class Lager {
     } finally {
       this.lagrer = false
     }
+  }
+
+  /**
+   * Statusen er endret i WordPress utenom editoren (avpublisert fra
+   * lista). Arbeidskopien får den nye statusen, så neste lagring ikke
+   * publiserer innlegget igjen eller tar endringen for en konflikt.
+   */
+  async statusEndret(p: wp.WpInnlegg) {
+    if (p.id === this.felter.wpId) {
+      this.felter = { ...this.felter, status: p.status, endretWp: p.endret }
+      await this.skrivNaa()
+      return
+    }
+    const nokkel = `wp-${p.id}`
+    const kopi = await kall<Arbeidskopi>('GET', `/api/arbeidskopier/${nokkel}`).catch(() => null)
+    if (kopi) await kall('PUT', `/api/arbeidskopier/${nokkel}`, { ...kopi, status: p.status, endretWp: p.endret }).catch(() => null)
   }
 
   /** Forkaster arbeidskopien. Innlegget i WordPress røres ikke. */

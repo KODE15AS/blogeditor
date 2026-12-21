@@ -197,6 +197,11 @@ export async function lagreInnlegg(id: number | null, l: Lagres): Promise<WpInnl
   return innlegg(await wp('POST', id === null ? 'posts?context=edit' : `posts/${id}?context=edit`, kropp))
 }
 
+/** Gjør et publisert innlegg om til utkast. Bare statusen endres. */
+export async function avpubliser(id: number): Promise<WpInnlegg> {
+  return innlegg(await wp('POST', `posts/${id}?context=edit`, { status: 'draft' }))
+}
+
 /** Legger innlegget i papirkurven i WordPress. */
 export async function tilPapirkurven(id: number): Promise<void> {
   await wp('DELETE', `posts/${id}`)

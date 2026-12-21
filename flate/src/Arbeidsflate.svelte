@@ -9,7 +9,8 @@
   import { Konflikt, lager } from './innlegg/lager.svelte'
   import Redigering from './innlegg/Redigering.svelte'
   import Sporbytte from './innlegg/Sporbytte.svelte'
-  import { nyttISpor, SPOR, type Spor } from './innlegg/spor'
+  import Innleggspanel from './innlegg/Innleggspanel.svelte'
+  import { nyttISpor, SPOR, sporFor, type Spor } from './innlegg/spor'
   import Stilpanel from './innlegg/Stilpanel.svelte'
   import { alle } from './innlegg/tre'
   import { startVerktoy } from './innlegg/verktoy'
@@ -33,7 +34,7 @@
   const PANEL = 'blogeditor-blokkpanel'
   let panel = $state(localStorage.getItem(PANEL) === 'ja')
   let klar = $state(false)
-  let aapen = $state<'' | 'liste' | 'publiser' | 'papirkurv' | 'forkast' | 'forgren' | 'meny' | 'stil'>('')
+  let aapen = $state<'' | 'liste' | 'publiser' | 'papirkurv' | 'forkast' | 'forgren' | 'meny' | 'stil' | 'innlegget'>('')
   let arbeider = $state(false)
 
   onMount(() => {
@@ -63,13 +64,16 @@
   const publisert = $derived(lager.felter.status === 'publish' || lager.felter.status === 'future' || lager.felter.status === 'private')
   const nettsted = $derived(wordpress || 'WordPress')
 
+  const sporet = $derived(sporFor(lager.felter.kategorier, lager.kategoriliste))
+
   const status = $derived.by(() => {
     if (lager.lasterOpp > 0) return 'Laster opp bilde …'
     if (lager.lagrer) return 'Lagrer …'
     const s = lager.felter.status
-    if (s === 'ny') return lager.ulagret ? 'Ikke lagret i WordPress' : 'Nytt innlegg'
+    const i = sporet ? ` i ${sporet.navn}` : ' uten spor'
+    if (s === 'ny') return lager.ulagret ? `Nytt innlegg${i} · ikke lagret i WordPress` : `Nytt innlegg${i}`
     const navn = s === 'publish' ? 'Publisert' : s === 'draft' ? 'Utkast' : s === 'future' ? 'Planlagt' : s === 'private' ? 'Privat' : 'Venter'
-    return lager.ulagret ? `${navn} · endringer er ikke lagret` : `${navn} · lagret`
+    return lager.ulagret ? `${navn}${i} · endringer er ikke lagret` : `${navn}${i} · lagret`
   })
 
   // «Agenten endret innlegget» står noen sekunder etter hver endring fra en agent.
@@ -123,9 +127,9 @@
     return {
       hinder: !tittel ? 'Innlegget mangler tittel.' : lager.hindrer(),
       punkter: [
-        { ok: !!lager.felter.utdrag.trim(), tekst: 'Utdrag', mangler: 'Uten utdrag bruker WordPress starten av teksten.' },
-        { ok: !!lager.felter.fremhevet, tekst: 'Fremhevet bilde', mangler: 'Innlegget vises uten bilde i lister.' },
-        { ok: utenAlt === 0, tekst: 'Alt-tekst på bildene', mangler: `${utenAlt} ${utenAlt === 1 ? 'bilde mangler' : 'bilder mangler'} alt-tekst.` },
+        { ok: !!lager.felter.utdrag.trim(), tekst: 'Utdrag', mangler: 'Uten utdrag bruker WordPress starten av teksten.', iPanelet: true },
+        { ok: !!lager.felter.fremhevet, tekst: 'Fremhevet bilde', mangler: 'Innlegget vises uten bilde i lister.', iPanelet: true },
+        { ok: utenAlt === 0, tekst: 'Alt-tekst på bildene', mangler: `${utenAlt} ${utenAlt === 1 ? 'bilde mangler' : 'bilder mangler'} alt-tekst.`, iPanelet: false },
       ],
     }
   })
@@ -186,7 +190,7 @@
     <button class="ikon" onclick={byttSamtale} title={visSamtale ? 'Skjul samtalen' : 'Vis samtalen'} aria-label="Vis eller skjul samtalen" data-test="bytt-samtale"><Ikon navn="panel" /></button>
     <img class="logo" src="/flate/kode15-app-logo.png" alt="KODE15.app" />
     <button class="knapp" onclick={() => (aapen = 'liste')} title="Åpne et annet innlegg, eller start et nytt" data-test="innlegg">Innlegg</button>
-    <span class="status" class:ulagret={lager.ulagret} data-test="status">{status}</span>
+    <button class="status" class:ulagret={lager.ulagret} class:uten-spor={!sporet} onclick={() => (aapen = aapen === 'innlegget' ? '' : 'innlegget')} title="Bilde, utdrag og spor" data-test="status">{status}</button>
     {#if agentNaa}
       <button class="agent" onclick={() => lager.editor?.commands.undo()} title="Angre det agenten gjorde (Ctrl+Z)" data-test="agent-endret">Agenten endret innlegget · Angre</button>
     {/if}
@@ -211,6 +215,7 @@
             <button role="menuitem" onclick={() => (aapen = 'forgren')} title="Et nytt innlegg med tittelen, teksten og bildene i dette. Dette røres ikke." data-test="meny-forgren">Nytt innlegg fra dette …</button>
           {/if}
           <hr />
+          <button role="menuitem" onclick={() => (aapen = 'innlegget')} data-test="meny-innlegget">Bilde, utdrag og spor</button>
           <button role="menuitem" onclick={() => (aapen = 'stil')} data-test="meny-stil">Stil for innlegget</button>
           {#if lager.felter.lenke && lager.felter.status === 'publish'}
             <a role="menuitem" href={lager.felter.lenke} target="_blank" rel="noopener">Åpne på {nettsted}</a>
@@ -248,6 +253,8 @@
     {/if}
     {#if aapen === 'stil'}
       <Stilpanel lukk={() => (aapen = '')} />
+    {:else if aapen === 'innlegget'}
+      <Innleggspanel lukk={() => (aapen = '')} {meld} />
     {/if}
   </div>
 </div>
@@ -268,7 +275,10 @@
         {#each sjekk.punkter as p}
           <li class:mangler={!p.ok}>
             <span class="tegn">{#if p.ok}<Ikon navn="hake" />{:else}–{/if}</span>
-            <span><strong>{p.tekst}</strong>{#if !p.ok}<span class="dempet grunn">{p.mangler}</span>{/if}</span>
+            <span>
+              <strong>{p.tekst}</strong>{#if !p.ok}<span class="dempet grunn">{p.mangler}</span>{/if}
+              {#if !p.ok && p.iPanelet}<button class="lenkeknapp" onclick={() => (aapen = 'innlegget')} data-test="publiser-legg-til">Legg til</button>{/if}
+            </span>
           </li>
         {/each}
       </ul>
@@ -338,6 +348,11 @@
     margin-right: 6px;
   }
   .status {
+    border: none;
+    background: none;
+    padding: 4px 6px;
+    border-radius: 6px;
+    cursor: pointer;
     color: var(--k15-noytralgraa);
     font-size: 12px;
     white-space: nowrap;
@@ -345,8 +360,14 @@
     text-overflow: ellipsis;
     min-width: 0;
   }
+  .status:hover {
+    background: var(--k15-flate);
+  }
   .status.ulagret {
     color: var(--k15-blaagraa-mork);
+  }
+  .status.uten-spor {
+    color: var(--k15-signal-gul);
   }
   .agent {
     flex: none;
@@ -460,6 +481,16 @@
   }
   .grunn {
     margin-left: 8px;
+  }
+  .lenkeknapp {
+    border: none;
+    background: none;
+    padding: 0 0 0 8px;
+    font-size: 12px;
+    color: var(--k15-blaagraa-mork);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
   }
   .tegn {
     flex: none;

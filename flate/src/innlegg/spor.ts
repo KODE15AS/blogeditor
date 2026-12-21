@@ -1,6 +1,7 @@
 // De to sporene under «Aktuelt» på kode15.no. Et spor er en kategori i
 // WordPress, kjent igjen på adressen (slug), som temaet på kode15.no også
 // bruker. Finnes kategorien ikke, lages den første gang den trengs.
+import { kall } from '../api'
 import { lager } from './lager.svelte'
 import { nyKategori, type Kategori } from './wp'
 
@@ -57,6 +58,31 @@ export async function nyttISpor(s: Spor) {
   lager.nytt()
   // Ikke en endring: et nytt innlegg ingen har skrevet i, lagres ikke.
   lager.felter = { ...lager.felter, kategorier: await medSpor([], s) }
+}
+
+/**
+ * Flytter innlegget som er åpent, til `til`, eller lager et nytt innlegg
+ * fra det der (`forgren`). Bytter sporet og `skrivOm` er valgt, får
+ * Redaktøren oppdraget å skrive teksten om i en ny samtale. Svarer med
+ * det skribenten skal få vite. Ingenting lagres i WordPress.
+ */
+export async function tilSpor(hva: 'flytt' | 'forgren', til: Spor, skrivOm: boolean): Promise<{ melding: string; feil?: boolean }> {
+  const fra = sporFor(lager.felter.kategorier, lager.kategoriliste)
+  const publisert = lager.felter.status === 'publish'
+  const kategorier = await medSpor(lager.felter.kategorier, til)
+  if (hva === 'flytt') lager.sett({ kategorier })
+  else await lager.forgren(kategorier)
+  const gjort = hva === 'flytt' ? `Innlegget er flyttet til «${til.navn}».` : `Nytt innlegg i «${til.navn}», laget fra det forrige.`
+  if (fra && fra.slug !== til.slug && skrivOm) {
+    try {
+      await kall('POST', '/api/oppdrag', { tekst: omskriving(fra, til, hva === 'forgren'), modus: 'redaktor' })
+      window.dispatchEvent(new Event('blogeditor-vis-samtale'))
+      return { melding: `${gjort} Redaktøren skriver det om ${tidsbytte(fra, til)} i samtalen. Se over før du lagrer.` }
+    } catch (e) {
+      return { melding: `${gjort} Redaktøren fikk ikke oppdraget: ${(e as Error).message}`, feil: true }
+    }
+  }
+  return { melding: `${gjort} ${hva === 'flytt' && publisert ? 'Trykk «Oppdater» når du er klar.' : 'Lagre når du er klar.'}` }
 }
 
 /** Kategorien til sporet, laget i WordPress hvis den ikke finnes. */

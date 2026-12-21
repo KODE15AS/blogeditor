@@ -136,29 +136,41 @@ under bygging».
   skyver setter den tilbake.
 - **Panelet «Blokk»** (blyanten i stripen) har det som brukes sjeldnere:
   alt-tekst, bredde, format, «Rediger bildet», og kolonner for galleri.
-- **Feltene rundt innlegget** står over tittelen: fremhevet bilde,
-  kategori (med «+ Ny») og utdrag. Det fremhevede bildet har «Rediger
-  bildet» og «Fjern» i hjørnet.
+- **Feltene rundt innlegget** ligger i panelet «Bilde, utdrag og spor»
+  (`Innleggspanel.svelte`), ikke på arket, så arket er innlegget slik
+  det blir på nettstedet (testrapport 21.12). Panelet åpnes med statusen
+  i stripen, med «Bilde, utdrag og spor» i `···`, og med «Legg til» i
+  dialogen «Publiser» når utdraget eller bildet mangler. Det har sporet
+  (med «Flytt til …»), fremhevet bilde (med «Rediger bildet» og
+  «Fjern»), utdrag, og andre kategorier med «+ Ny».
 - **Angre** er Ctrl+Z og Ctrl+Y, eller pilene i stripen. Det en agent
   gjør, er ett steg.
 - **Lagre** er «Lagre utkast» (Ctrl+S). «Publiser» spør først. Et
   publisert innlegg får «Oppdater».
-- **«Innlegg»** i stripen åpner lista: det som ikke er lagret ennå, og
-  alt i WordPress, i fanene «Alle», «Kommende arrangementer» og «På
-  huset» (samme form som fanene på `kode15.no`). Hver spor-fane har sin
-  knapp for nytt innlegg, «Alle» har begge. Et gammelt innlegg uten spor
-  står bare i «Alle», med merket «Velg spor».
-- **Sporet til innlegget** velges med bryteren «Spor» øverst i
-  innlegget: Kommende arrangementer eller På huset, ett klikk. Et
-  innlegg uten spor kan ikke lagres eller publiseres (`lager.hindrer`),
-  og bryteren står da gul med «Velg spor». Andre kategorier ligger bak
-  «Andre kategorier».
-- **Flytte til det andre sporet:** klikk det andre sporet i bryteren.
-  Har innlegget innhold, spør `Sporbytte.svelte` først: flytt og la
-  Redaktøren skrive teksten om fra fremtid til fortid (eller omvendt),
-  eller flytt og behold teksten. Omskrivingen er en ny samtale hos
-  Redaktøren (`POST /api/oppdrag` med `modus`), som ikke lagrer: den
-  som skriver, ser over og lagrer.
+- **Statusen** i stripen sier også sporet: «Publisert i Kommende
+  arrangementer · lagret». Uten spor står den gul.
+- **«Innlegg»** i stripen åpner lista, med fanene «Kommende
+  arrangementer» og «På huset» (samme form som fanene på `kode15.no`).
+  Fanen «Alle» er tatt bort (testrapport 21.12). Lista åpner på sporet
+  til innlegget som er åpent. Fanen har knappen for nytt innlegg i sitt
+  spor. Det som ikke er lagret i WordPress ennå, står i fanen til
+  sporet sitt, med merket «Bare her». Et gammelt innlegg uten spor står
+  i begge fanene, med merket «Uten spor».
+- **Et klikk på et innlegg** i lista viser valgene under raden. Under
+  «Rediger» står «Åpne», «Flytt til» det andre sporet, og «Avpubliser»
+  når innlegget er publisert. Under «Kopier» står et nytt innlegg fra
+  dette i hvert av sporene. «Når sporet byttes» velger om Redaktøren
+  skal skrive teksten om fra fremtid til fortid, eller omvendt. Det
+  gjelder flytting, og kopi til det andre sporet. Et dobbeltklikk åpner
+  innlegget med en gang. «Avpubliser» spør i raden, og endrer bare
+  statusen i WordPress. Arbeidskopien får den nye statusen, så neste
+  lagring ikke publiserer innlegget igjen (`lager.statusEndret`).
+  Flytting og kopi lagres ikke: den som skriver, ser over og lagrer.
+- **Flytte fra panelet:** «Flytt til …» i panelet spør først i
+  `Sporbytte.svelte`, med det samme valget for Redaktøren. Lista og
+  dialogen bruker den samme koden (`tilSpor` i `spor.ts`). Omskrivingen
+  er en ny samtale hos Redaktøren (`POST /api/oppdrag` med `modus`), som
+  ikke lagrer.
 - **Endret i WordPress:** før Blogeditor lagrer et innlegg som finnes i
   WordPress, sjekker den om det er endret der siden det ble åpnet
   (`endretWp`). Er det det, lagres ingenting, og dialogen sier hvem som

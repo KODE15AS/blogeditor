@@ -13,7 +13,6 @@
   import Bildevelger from './Bildevelger.svelte'
   import Blokkpanel from './Blokkpanel.svelte'
   import { flyttTil, lagEditor, settAttributter, settInnHer, slett, toppblokker, valgtBilde, valgtBlokk } from './editor'
-  import Hode from './Hode.svelte'
   import './innhold.css'
   import { lager } from './lager.svelte'
   import { stilattributt } from './stil'
@@ -363,7 +362,6 @@
   <div class="rulle" bind:this={rulle}>
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div class="ark innlegg" style={stilattributt(lager.felter.stil)} onpointermove={pekPaa} onpointerleave={() => (pek = null)} data-test="innlegg">
-      <Hode {meld} />
       <div class="spalte" bind:this={spalte}>
         <div bind:this={feste} data-test="editor"></div>
 

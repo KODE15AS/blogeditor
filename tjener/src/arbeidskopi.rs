@@ -48,6 +48,7 @@ pub async fn liste(State(app): State<Arc<App>>) -> Svar<Vec<Value>> {
                     "wpId": v.get("wpId").cloned().unwrap_or(Value::Null),
                     "status": v.get("status").cloned().unwrap_or(Value::Null),
                     "ulagret": v.get("ulagret").cloned().unwrap_or(Value::Bool(false)),
+                    "kategorier": v.get("kategorier").cloned().unwrap_or_else(|| json!([])),
                     "endret": endret,
                 }),
             ));

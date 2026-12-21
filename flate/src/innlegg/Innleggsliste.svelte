@@ -1,12 +1,14 @@
 <script lang="ts">
-  // Innleggene: det som ikke er lagret i WordPress ennå, og det som
-  // ligger der. Et klikk åpner innlegget i editoren. Fanene er «Alle» og
-  // de to sporene under «Aktuelt» (spor.ts). Et nytt innlegg lages alltid
-  // i et spor: i «Alle» står én knapp for hvert.
+  // Innleggene, i én fane for hvert av de to sporene under «Aktuelt»
+  // (spor.ts). Et klikk på et innlegg viser valgene for det under raden:
+  // åpne det, flytte det til det andre sporet, avpublisere det, eller lage
+  // et nytt innlegg fra det. Bytter sporet, kan Redaktøren skrive teksten
+  // om. Et dobbeltklikk åpner innlegget med en gang. Et nytt innlegg lages
+  // alltid i sporet fanen viser.
   import { onMount } from 'svelte'
   import { lager, type KopiIListe } from './lager.svelte'
-  import { nyttISpor, SPOR, sporFor, type Spor } from './spor'
-  import { innleggene, type IListe } from './wp'
+  import { nyttISpor, SPOR, sporFor, tidsbytte, tilSpor, type Spor } from './spor'
+  import { avpubliser, innleggene, type IListe } from './wp'
 
   let { lukk, meld }: { lukk: () => void; meld: (melding: string, erFeil?: boolean) => void } = $props()
 
@@ -18,18 +20,31 @@
   let nr = 0
 
   const FANE = 'blogeditor-liste-fane'
-  type Fane = 'alle' | Spor['slug']
-  const lagret = localStorage.getItem(FANE)
-  let fane = $state<Fane>(SPOR.some((s) => s.slug === lagret) ? (lagret as Fane) : 'alle')
-  function velgFane(f: Fane) {
-    fane = f
-    localStorage.setItem(FANE, f)
+  const lagret = SPOR.find((s) => s.slug === localStorage.getItem(FANE))
+  const aapent = sporFor(lager.felter.kategorier, lager.kategoriliste)
+  let fane = $state<Spor>(aapent ?? lagret ?? SPOR[0])
+  function velgFane(s: Spor) {
+    fane = s
+    utvidet = null
+    localStorage.setItem(FANE, s.slug)
+  }
+
+  /** Innlegget som viser valgene sine under raden. */
+  let utvidet = $state<number | null>(null)
+  let skrivOm = $state(true)
+  let bekreftAv = $state(false)
+
+  function utvid(p: IListe) {
+    utvidet = utvidet === p.id ? null : p.id
+    bekreftAv = false
+    skrivOm = true
   }
 
   const rader = $derived((liste ?? []).map((p) => ({ p, spor: sporFor(p.kategorier, lager.kategoriliste) })))
-  const synlige = $derived(fane === 'alle' ? rader : rader.filter((x) => x.spor?.slug === fane))
-  const antall = (f: Fane) => (f === 'alle' ? rader.length : rader.filter((x) => x.spor?.slug === f).length)
-  const knapper = $derived(fane === 'alle' ? SPOR : SPOR.filter((s) => s.slug === fane))
+  // Et innlegg uten spor vises ikke under «Aktuelt»: det står i begge fanene til det får et.
+  const synlige = $derived(rader.filter((x) => !x.spor || x.spor.slug === fane.slug))
+  const antall = (s: Spor) => rader.filter((x) => x.spor?.slug === s.slug).length
+  const annet = (s: Spor) => SPOR.find((x) => x.slug !== s.slug) ?? SPOR[0]
 
   const STATUS: Record<string, string> = { draft: 'Utkast', publish: 'Publisert', future: 'Planlagt', pending: 'Venter', private: 'Privat', ny: 'Nytt' }
 
@@ -66,7 +81,12 @@
 
   /** Innlegg i WordPress som har endringer hos Blogeditor som ikke er lagret der. */
   const ulagredeWp = $derived(new Set(kopier.filter((k) => k.wpId !== null).map((k) => k.wpId)))
-  const bareHer = $derived(kopier.filter((k) => k.wpId === null))
+  const bareHer = $derived(
+    kopier.filter((k) => {
+      const s = sporFor(k.kategorier ?? [], lager.kategoriliste)
+      return k.wpId === null && (!s || s.slug === fane.slug)
+    }),
+  )
 
   async function aapneKopi(k: KopiIListe) {
     aapner = k.nokkel
@@ -80,16 +100,54 @@
     }
   }
 
-  async function aapne(p: IListe) {
+  /** Åpner innlegget i editoren, om det ikke er åpent alt. Usant når det ikke gikk. */
+  async function aapne(p: IListe): Promise<boolean> {
+    if (lager.felter.wpId === p.id) return true
     aapner = `wp-${p.id}`
     try {
       const svar = await lager.aapneWp(p.id)
       if (svar.ukjent.length) {
         feil = `«${p.tittel || 'Uten tittel'}» kan ikke redigeres i Blogeditor: ${svar.ukjent.join('. ')}. Innlegget er ikke endret.`
-        return
+        return false
       }
       if (svar.kopi) meld('Innlegget har endringer som ikke er lagret i WordPress. De står i editoren.')
+      return true
+    } catch (e) {
+      feil = (e as Error).message
+      return false
+    } finally {
+      aapner = ''
+    }
+  }
+
+  async function rediger(p: IListe) {
+    if (await aapne(p)) lukk()
+  }
+
+  /** Flytter innlegget, eller lager et nytt fra det, i sporet `til`. */
+  async function tilAnnet(p: IListe, hva: 'flytt' | 'forgren', til: Spor) {
+    if (!(await aapne(p))) return
+    aapner = `wp-${p.id}`
+    try {
+      const svar = await tilSpor(hva, til, skrivOm)
+      meld(svar.melding, svar.feil)
       lukk()
+    } catch (e) {
+      feil = (e as Error).message
+    } finally {
+      aapner = ''
+    }
+  }
+
+  async function tilUtkast(p: IListe) {
+    aapner = `wp-${p.id}`
+    try {
+      const ny = await avpubliser(p.id)
+      await lager.statusEndret(ny)
+      p.status = ny.status
+      p.endret = ny.endret
+      bekreftAv = false
+      meld(`«${p.tittel || 'Uten tittel'}» er avpublisert. Det er et utkast nå, og vises ikke på nettstedet.`)
     } catch (e) {
       feil = (e as Error).message
     } finally {
@@ -120,57 +178,84 @@
     {#if feil}<p class="feil" data-test="liste-feil">{feil}</p>{/if}
 
     <div class="faner" role="tablist" aria-label="Spor under Aktuelt" data-test="liste-faner">
-      {#each [{ slug: 'alle', navn: 'Alle' } as const, ...SPOR] as f (f.slug)}
-        <button role="tab" class="fane" class:valgt={fane === f.slug} aria-selected={fane === f.slug} onclick={() => velgFane(f.slug)} data-test="liste-fane">
-          {f.navn}{#if liste}<span class="antall">{antall(f.slug)}</span>{/if}
+      {#each SPOR as s (s.slug)}
+        <button role="tab" class="fane" class:valgt={fane.slug === s.slug} aria-selected={fane.slug === s.slug} onclick={() => velgFane(s)} data-test="liste-fane">
+          {s.navn}{#if liste}<span class="antall">{antall(s)}</span>{/if}
         </button>
       {/each}
     </div>
 
     <div class="ark" role="tabpanel" data-test="liste-ark">
       <div class="arktopp">
-        {#each knapper as s (s.slug)}
-          <button class="knapp primar liten" onclick={() => nytt(s)} disabled={!!lager.wpFeil} data-test="liste-nytt">{s.nytt}</button>
-        {/each}
+        <button class="knapp primar liten" onclick={() => nytt(fane)} disabled={!!lager.wpFeil} data-test="liste-nytt">{fane.nytt}</button>
       </div>
 
-      {#if fane === 'alle' && bareHer.length}
-        <span class="k15-kicker">Ikke lagret i WordPress ennå</span>
-        <ul>
-          {#each bareHer as k (k.nokkel)}
-            <li>
-              <button class="rad" class:denne={k.nokkel === lager.felter.nokkel} onclick={() => aapneKopi(k)} disabled={!!aapner} data-test="liste-kopi">
-                <span class="tittel">{k.tittel || 'Uten tittel'}</span>
-                <span class="merke gul">Bare her</span>
-                <span class="dempet">{naar(k.endret)}</span>
-              </button>
-            </li>
-          {/each}
-        </ul>
-        <span class="k15-kicker">I WordPress</span>
-      {/if}
+      <ul>
+        {#each bareHer as k (k.nokkel)}
+          <li>
+            <button class="rad" class:denne={k.nokkel === lager.felter.nokkel} onclick={() => aapneKopi(k)} disabled={!!aapner} data-test="liste-kopi">
+              <span class="tittel">{k.tittel || 'Uten tittel'}</span>
+              <span class="merke gul" title="Ikke lagret i WordPress ennå">Bare her</span>
+              <span class="dempet">{naar(k.endret)}</span>
+            </button>
+          </li>
+        {/each}
+      </ul>
 
       {#if liste === null && !feil}
         <p class="dempet tom">Henter innleggene …</p>
-      {:else if liste && !synlige.length}
-        <p class="dempet tom">{sok ? 'Ingen passer med søket.' : 'Ingen innlegg ennå.'}</p>
+      {:else if liste && !synlige.length && !bareHer.length}
+        <p class="dempet tom">{sok ? 'Ingen passer med søket.' : `Ingen innlegg i «${fane.navn}» ennå.`}</p>
       {:else if liste}
         <ul>
           {#each synlige as { p, spor } (p.id)}
-            <li>
-              <button class="rad" class:denne={lager.felter.wpId === p.id} onclick={() => aapne(p)} disabled={!!aapner} data-test="liste-innlegg">
+            {@const til = spor ? annet(spor) : null}
+            <li class:utvidet={utvidet === p.id}>
+              <button class="rad" class:denne={lager.felter.wpId === p.id} aria-expanded={utvidet === p.id} onclick={() => utvid(p)} ondblclick={() => rediger(p)} disabled={!!aapner} data-test="liste-innlegg">
                 <span class="tittel">{p.tittel || 'Uten tittel'}</span>
                 {#if ulagredeWp.has(p.id)}<span class="merke gul">Ulagret</span>{/if}
-                {#if fane === 'alle'}
-                  {#if spor}
-                    <span class="spor">{spor.navn}</span>
-                  {:else}
-                    <span class="merke gul" title="Vises ikke under Aktuelt. Åpne innlegget og velg spor.">Velg spor</span>
-                  {/if}
-                {/if}
+                {#if !spor}<span class="merke gul" title="Vises ikke under Aktuelt">Uten spor</span>{/if}
                 <span class="merke" class:publisert={p.status === 'publish'}>{STATUS[p.status] ?? p.status}</span>
-                <span class="dempet">{aapner === `wp-${p.id}` ? 'Åpner …' : naar(Date.parse(`${p.endret}Z`))}</span>
+                <span class="dempet">{aapner === `wp-${p.id}` ? 'Et øyeblikk …' : naar(Date.parse(`${p.endret}Z`))}</span>
               </button>
+              {#if utvidet === p.id}
+                <div class="valg" data-test="liste-valg">
+                  <div class="linje">
+                    <span class="k15-kicker">Rediger</span>
+                    <button class="knapp primar liten" onclick={() => rediger(p)} disabled={!!aapner} data-test="valg-aapne">Åpne</button>
+                    {#if til}
+                      <button class="knapp liten" onclick={() => tilAnnet(p, 'flytt', til)} disabled={!!aapner} data-test="valg-flytt">Flytt til «{til.navn}»</button>
+                    {:else}
+                      {#each SPOR as s (s.slug)}
+                        <button class="knapp liten" onclick={() => tilAnnet(p, 'flytt', s)} disabled={!!aapner} data-test="valg-flytt">Legg i «{s.navn}»</button>
+                      {/each}
+                    {/if}
+                    {#if p.status === 'publish'}
+                      <button class="knapp liten" onclick={() => (bekreftAv = true)} disabled={!!aapner || bekreftAv} data-test="valg-avpubliser">Avpubliser</button>
+                    {/if}
+                  </div>
+                  {#if bekreftAv}
+                    <div class="bekreft" role="alert" data-test="valg-bekreft">
+                      <span>Innlegget forsvinner fra nettstedet og blir et utkast. Du kan publisere det igjen senere.</span>
+                      <button class="knapp liten" onclick={() => (bekreftAv = false)} disabled={!!aapner}>Avbryt</button>
+                      <button class="knapp primar liten" onclick={() => tilUtkast(p)} disabled={!!aapner} data-test="valg-avpubliser-ok">Avpubliser</button>
+                    </div>
+                  {/if}
+                  <div class="linje">
+                    <span class="k15-kicker">Kopier</span>
+                    {#each SPOR as s (s.slug)}
+                      <button class="knapp liten" onclick={() => tilAnnet(p, 'forgren', s)} disabled={!!aapner} title="Et nytt innlegg med tittelen, teksten og bildene i dette. Dette røres ikke." data-test="valg-kopi">{s.nytt}</button>
+                    {/each}
+                  </div>
+                  {#if spor && til}
+                    <fieldset class="tekst" disabled={!!aapner} data-test="valg-tekst">
+                      <legend>Når sporet byttes</legend>
+                      <label><input type="radio" bind:group={skrivOm} value={true} /> La Redaktøren skrive teksten om {tidsbytte(spor, til)}</label>
+                      <label><input type="radio" bind:group={skrivOm} value={false} /> Behold teksten som den er</label>
+                    </fieldset>
+                  {/if}
+                </div>
+              {/if}
             </li>
           {/each}
         </ul>
@@ -239,17 +324,14 @@
     border-top: none;
     border-radius: 0 0 12px 12px;
     padding: 12px 14px 14px;
+    max-height: 60vh;
+    overflow: auto;
   }
   .arktopp {
     display: flex;
     justify-content: flex-end;
     gap: 8px;
     margin-bottom: 4px;
-  }
-  .spor {
-    flex: none;
-    font-size: 11px;
-    color: var(--k15-noytralgraa);
   }
   .knapp.liten {
     padding: 4px 12px;
@@ -259,21 +341,16 @@
     padding: 10px;
     text-align: left;
   }
-  .k15-kicker {
-    display: block;
-    font-family: var(--k15-font-heading);
-    font-size: 11px;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    color: var(--k15-noytralgraa);
-    margin: 18px 0 6px;
-  }
   ul {
     list-style: none;
     margin: 0;
     padding: 0;
-    max-height: 52vh;
-    overflow: auto;
+  }
+  li {
+    border-bottom: 1px solid var(--k15-linje);
+  }
+  li.utvidet {
+    background: var(--k15-flate);
   }
   .rad {
     width: 100%;
@@ -282,7 +359,6 @@
     gap: 10px;
     padding: 9px 10px;
     border: none;
-    border-bottom: 1px solid var(--k15-linje);
     background: none;
     text-align: left;
     cursor: pointer;
@@ -308,6 +384,7 @@
     padding: 0 9px;
     font-size: 11px;
     color: var(--k15-blaagraa-mork);
+    background: var(--k15-hvit);
   }
   .merke.publisert {
     border-color: var(--k15-signal-gronn);
@@ -321,6 +398,66 @@
     flex: none;
     min-width: 96px;
     text-align: right;
+  }
+  .valg {
+    padding: 2px 10px 12px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 13px;
+  }
+  .linje {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .k15-kicker {
+    font-family: var(--k15-font-heading);
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--k15-noytralgraa);
+    min-width: 72px;
+  }
+  .bekreft {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--k15-signal-gul);
+    border-radius: 8px;
+    background: var(--k15-hvit);
+    color: var(--k15-blaagraa-mork);
+  }
+  .bekreft span {
+    flex: 1;
+    min-width: 200px;
+  }
+  .tekst {
+    border: 1px solid var(--k15-linje);
+    border-radius: 8px;
+    padding: 6px 12px 8px;
+    margin: 0;
+    background: var(--k15-hvit);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .tekst legend {
+    font-family: var(--k15-font-heading);
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--k15-noytralgraa);
+    padding: 0 4px;
+  }
+  .tekst label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
   }
   p {
     margin: 6px 0;

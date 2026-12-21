@@ -4,9 +4,8 @@
   // teksten om fra fremtid til fortid, eller omvendt: da starter en ny
   // samtale, og endringen kan angres som alt agentene gjør.
   import { onMount } from 'svelte'
-  import { kall } from '../api'
   import { lager } from './lager.svelte'
-  import { medSpor, omskriving, SPOR, sporFor, tidsbytte, type Spor } from './spor'
+  import { SPOR, sporFor, tidsbytte, tilSpor, type Spor } from './spor'
 
   let {
     hva,
@@ -35,28 +34,13 @@
   async function utfor() {
     arbeider = true
     try {
-      const kategorier = await medSpor(lager.felter.kategorier, valgt)
-      if (hva === 'flytt') lager.sett({ kategorier })
-      else await lager.forgren(kategorier)
+      const svar = await tilSpor(hva, valgt, skrivOm)
+      meld(svar.melding, svar.feil)
+      lukk()
     } catch (e) {
       meld((e as Error).message, true)
-      arbeider = false
-      return
-    }
-    const gjort = hva === 'flytt' ? `Innlegget er flyttet til «${valgt.navn}».` : `Nytt innlegg i «${valgt.navn}», laget fra det forrige.`
-    if (fra && bytter && skrivOm) {
-      try {
-        await kall('POST', '/api/oppdrag', { tekst: omskriving(fra, valgt, hva === 'forgren'), modus: 'redaktor' })
-        window.dispatchEvent(new Event('blogeditor-vis-samtale'))
-        meld(`${gjort} Redaktøren skriver det om ${tidsbytte(fra, valgt)} i samtalen. Se over før du lagrer.`)
-      } catch (e) {
-        meld(`${gjort} Redaktøren fikk ikke oppdraget: ${(e as Error).message}`, true)
-      }
-    } else {
-      meld(`${gjort} Lagre når du er klar.`)
     }
     arbeider = false
-    lukk()
   }
 </script>
 
