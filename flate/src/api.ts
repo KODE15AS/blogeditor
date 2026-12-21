@@ -37,8 +37,16 @@ export type Tilstand = {
   denne: Samtale | null
   /** Bitvordr har levert nøkkelen til Opper. Uten den svarer ikke agentene. */
   opper: boolean
-  /** Brukeren Tailscale oppgir. */
+  /** Navnet på den som er logget inn: fra Kontakter, eller brukeren Tailscale oppgir. */
   bruker: string
+  /** Bare med Kontakter kan man logge ut. */
+  innlogget: 'kontakter' | 'tailscale' | null
+  /** Rettigheten fra Kontakter, sist spurt. Tjeneren spør på nytt før noe publiseres. */
+  kan_publisere: boolean
+  /** En annen skriver i Blogeditor nå. */
+  skriver: string | null
+  /** Sekunder til økten fra Kontakter går ut. */
+  okt_igjen: number | null
   /** Navnet på nettstedet innleggene publiseres på. Tom: WordPress er ikke koblet til. */
   wordpress: string
   /** Sandkassen: koblet til prøve-WordPress, ikke til kode15.no. */

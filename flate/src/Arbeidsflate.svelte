@@ -23,6 +23,8 @@
     meld,
     wordpress,
     sandkasse,
+    kanPublisere,
+    loggUt,
   }: {
     visSamtale: boolean
     byttSamtale: () => void
@@ -32,7 +34,12 @@
     wordpress: string
     /** Koblet til prøve-WordPress: ingenting her havner på kode15.no. */
     sandkasse: boolean
+    /** Rettigheten fra Kontakter. Tjeneren spør på nytt før noe publiseres. */
+    kanPublisere: boolean
+    /** Navnet på den som er logget inn gjennom Kontakter. Tom: Tailscale, uten utlogging. */
+    loggUt: string
   } = $props()
+  const kanIkke = $derived(!kanPublisere ? 'Du har ikke rettigheten til å publisere. Be Jørn om rollen «Blogeditor».' : lager.meg?.kanPublisere === false ? 'Brukeren i WordPress kan ikke publisere' : '')
 
   const PANEL = 'blogeditor-blokkpanel'
   let panel = $state(localStorage.getItem(PANEL) === 'ja')
@@ -205,10 +212,10 @@
     <button class="ikon" disabled={!kan.gjorOm} onclick={() => lager.editor?.chain().focus().redo().run()} title="Gjør om (Ctrl+Y)" aria-label="Gjør om" data-test="gjor-om"><Ikon navn="gjorom" /></button>
     <button class="ikon" class:aktiv={panel} onclick={byttPanel} title="Valgene for blokken markøren står i" aria-label="Vis eller skjul panelet Blokk" data-test="bytt-panel"><Ikon navn="stil" /></button>
     {#if publisert}
-      <button class="knapp primar" disabled={!lager.ulagret || lager.lagrer || !!lager.wpFeil} onclick={() => lagre()} title="Lagrer endringene på {nettsted}. De er synlige med en gang. (Ctrl+S)" data-test="oppdater">Oppdater</button>
+      <button class="knapp primar" disabled={!lager.ulagret || lager.lagrer || !!lager.wpFeil || !!kanIkke} onclick={() => lagre()} title={kanIkke || `Lagrer endringene på ${nettsted}. De er synlige med en gang. (Ctrl+S)`} data-test="oppdater">Oppdater</button>
     {:else}
       <button class="knapp" disabled={(!lager.ulagret && lager.felter.status !== 'ny') || lager.lagrer || !!lager.wpFeil} onclick={() => lagre()} title="Lagrer i WordPress som utkast. Ikke synlig for leserne. (Ctrl+S)" data-test="lagre">Lagre utkast</button>
-      <button class="knapp primar" disabled={lager.lagrer || !!lager.wpFeil || lager.meg?.kanPublisere === false} onclick={() => (aapen = 'publiser')} title={lager.meg?.kanPublisere === false ? 'Brukeren din i WordPress kan ikke publisere' : `Publiser innlegget på ${nettsted}`} data-test="publiser">Publiser</button>
+      <button class="knapp primar" disabled={lager.lagrer || !!lager.wpFeil || !!kanIkke} onclick={() => (aapen = 'publiser')} title={kanIkke || `Publiser innlegget på ${nettsted}`} data-test="publiser">Publiser</button>
     {/if}
     <div class="menyfeste">
       <button class="ikon" onclick={(e) => (e.stopPropagation(), (aapen = aapen === 'meny' ? '' : 'meny'))} title="Mer" aria-label="Mer" aria-expanded={aapen === 'meny'} data-test="mer"><Ikon navn="meny" tykk /></button>
@@ -237,6 +244,10 @@
           {/if}
           <hr />
           <button role="menuitem" onclick={() => ((aapen = ''), innstillinger())} data-test="innstillinger">Agentene og modellene</button>
+          {#if loggUt}
+            <hr />
+            <a role="menuitem" href="/oidc/logg-ut" title="Logget inn som {loggUt}" data-test="logg-ut">Logg ut</a>
+          {/if}
         </div>
       {/if}
     </div>

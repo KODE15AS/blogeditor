@@ -1,5 +1,6 @@
-# Blogeditor: én container (norm «container»). Porten står bare på
-# 127.0.0.1 og nås utenfra gjennom Tailscale Serve (se README.md).
+# Blogeditor: én container (norm «container»). Den nås på
+# https://blogeditor.kode15.app gjennom rutr-gateway, med innlogging i
+# Kontakter. Porten på 127.0.0.1 nås gjennom Tailscale Serve (se README.md).
 #
 # Containeren har ikke docker.sock, ikke ~/dev og ingen nøkler til
 # GitHub. Det eneste den når utenfor seg selv, er Opper og WordPress.
@@ -18,6 +19,20 @@ services:
       # Tailscale-brukerne som slipper inn, med komma mellom. Tom: alle
       # på tailnettet.
       BLOGEDITOR_BRUKERE: "${BLOGEDITOR_BRUKERE:-}"
+      # blogeditor.kode15.app: kall fra rutr-gateway (adressen på nettet
+      # under) krever innlogging gjennom Kontakter, med blogeditor:bruk.
+      # Nettleseren går til OIDC_UTSTEDER, tjeneren til OIDC_INTERN over
+      # Øst-Vest (norm «rutr»). Offentlig klient med PKCE: ingen hemmelighet.
+      BLOGEDITOR_RUTR: 172.31.200.210
+      # Den publiserte porten (Tailscale Serve): kallene kommer fra
+      # porten til nettet. Bare derfra gjelder overskriften fra Tailscale.
+      BLOGEDITOR_SERVE: 172.31.200.209
+      OIDC_UTSTEDER: https://kontakter.kode15.app
+      OIDC_INTERN: http://kontakter.rutr.kode15.app
+      OIDC_KLIENT: blogeditor
+      OIDC_TILBAKE: https://blogeditor.kode15.app/oidc/tilbake
+      # Å publisere krever denne rettigheten i tillegg. «-»: blogeditor:bruk er nok.
+      BLOGEDITOR_RETTIGHET_PUBLISER: "${BLOGEDITOR_RETTIGHET_PUBLISER:-blogeditor:publiser}"
       OPPER_BASE: "${OPPER_BASE:-https://api.opper.ai/v3/compat}"
       # WordPress over Øst-Vest (norm «rutr»): adressen (uten /wp-json)
       # og navnet flaten viser. Ingen hemmelighet (norm «kontoer»):
@@ -30,9 +45,10 @@ services:
       # Innleggene, samtalene, innstillingene og det brukeren laster opp.
       - ./data:/data
       # Levert av Bitvordr: shared/opper. Mappen monteres, ikke fila, så
-      # Blogeditor starter også før nøkkelen er levert, og en ny nøkkel
-      # gjelder uten omstart. Dette er den eneste hemmeligheten.
-      - ./secrets/opper:/run/secrets/opper:ro
+      # Blogeditor starter også før nøkkelen er levert. Den leses ved
+      # oppstart, så en ny nøkkel gjelder etter en omstart. /hemmelig kan
+      # bare root åpne (Dockerfile). Dette er den eneste hemmeligheten.
+      - ./secrets/opper:/hemmelig/opper:ro
     networks:
       # Det eneste nettet. Her står bare Blogeditor og rutr-gateway, og
       # nettet er identiteten til Blogeditor i rutr. Det gir også veien

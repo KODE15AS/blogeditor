@@ -325,9 +325,31 @@ fn bruker_innstillinger(app: &App) -> Value {
         "git.enabled": false,
         "git.autofetch": false,
         "terminal.integrated.cwd": arbeidsmappe(app),
+        // Ingen terminal for menneskene heller. Åpnes en likevel, får den
+        // et skall som avslutter med en gang. Nøkkelen til Opper når den
+        // uansett ikke (main.rs, bli_vanlig_bruker).
+        "terminal.integrated.profiles.linux": { "Ingen terminal": { "path": "/usr/sbin/nologin" } },
+        "terminal.integrated.defaultProfile.linux": "Ingen terminal",
+        "terminal.integrated.automationProfile.linux": { "path": "/usr/sbin/nologin" },
         "zoo-code.customStoragePath": lager(app),
         "zoo-code.autoImportSettingsPath": app.o.hjem.join("zoo-settings.json"),
     })
+}
+
+/// Tastene som åpner terminalen eller kommandolinjen i code-server, er tatt bort.
+fn hurtigtaster() -> Value {
+    let bort = [
+        ("ctrl+`", "workbench.action.terminal.toggleTerminal"),
+        ("ctrl+shift+`", "workbench.action.terminal.new"),
+        ("ctrl+shift+c", "workbench.action.terminal.openNativeConsole"),
+        ("ctrl+j", "workbench.action.togglePanel"),
+        ("f1", "workbench.action.showCommands"),
+        ("ctrl+shift+p", "workbench.action.showCommands"),
+        ("ctrl+p", "workbench.action.quickOpen"),
+        ("ctrl+e", "workbench.action.quickOpen"),
+        ("ctrl+,", "workbench.action.openSettings"),
+    ];
+    Value::Array(bort.iter().map(|(tast, kommando)| json!({ "key": tast, "command": format!("-{kommando}") })).collect())
 }
 
 /// Reglene til agentene: `hugr/regler/felles/` gjelder alle, og
@@ -372,6 +394,7 @@ pub async fn skriv_alt(app: &App) -> Result<()> {
     std::fs::create_dir_all(blogeditor_hjem(app).join("kommando"))?;
     skriv(&app.o.hjem.join("zoo-settings.json"), &serde_json::to_string_pretty(&zoo_innstillinger(app, &f, &i, &modeller, &agent))?, true)?;
     skriv(&app.o.hjem.join(".local/share/code-server/User/settings.json"), &serde_json::to_string_pretty(&bruker_innstillinger(app))?, false)?;
+    skriv(&app.o.hjem.join(".local/share/code-server/User/keybindings.json"), &serde_json::to_string_pretty(&hurtigtaster())?, false)?;
     skriv_regler(app, &f)?;
     skriv_agent(app, &f, &agent)?;
 

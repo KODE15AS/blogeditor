@@ -31,6 +31,7 @@ MERKE = "BLOGEDITOR-BLANKT-UI"
 WORKBENCH_CSS = f"""<style>/* {MERKE} */
 .monaco-workbench .part.titlebar {{ opacity: 0 !important; pointer-events: none !important; }}
 .monaco-workbench .notifications-toasts {{ display: none !important; }}
+.monaco-workbench .part.panel {{ display: none !important; }}
 .monaco-workbench .part.editor .title .tab .tab-actions {{ display: none !important; }}
 .monaco-workbench .part.editor .title-actions .codicon-split-horizontal,
 .monaco-workbench .part.editor .title-actions .codicon-close,

@@ -65,14 +65,29 @@ pub struct TilstandUt {
     denne: Option<samtaler::SamtaleUt>,
     /// Bitvordr har levert nøkkelen til Opper. Uten den svarer ikke agentene.
     opper: bool,
-    /// Brukeren Tailscale oppgir. Tom når kallet ikke kom gjennom Tailscale Serve.
+    /// Navnet på den som er logget inn: fra Kontakter, eller brukeren Tailscale oppgir.
     bruker: String,
+    /// «kontakter» eller «tailscale». Bare med Kontakter kan man logge ut.
+    innlogget: Option<crate::innlogging::Kilde>,
+    /// Rettigheten fra Kontakter, sist spurt. Tjeneren spør på nytt før
+    /// noe faktisk publiseres.
+    kan_publisere: bool,
+    /// En annen skriver i Blogeditor nå. Flaten tilbyr «Ta over».
+    skriver: Option<String>,
+    /// Sekunder til økten fra Kontakter går ut. Flaten fornyer den før.
+    okt_igjen: Option<u64>,
     /// Navnet på nettstedet innleggene lagres på. Tom når Blogeditor ikke er koblet til WordPress.
     wordpress: String,
     sandkasse: bool,
 }
 
-pub async fn tilstand(State(app): State<Arc<App>>, h: axum::http::HeaderMap) -> Svar<TilstandUt> {
+pub async fn tilstand(
+    State(app): State<Arc<App>>,
+    h: axum::http::HeaderMap,
+    person: Option<axum::Extension<crate::innlogging::Person>>,
+    annen: Option<axum::Extension<crate::innlogging::Opptatt>>,
+) -> Svar<TilstandUt> {
+    let okt_igjen = crate::innlogging::igjen(&app, &h).await;
     let f = innstillinger::les_fasit(&app)?;
     let i = innstillinger::les(&app, &f);
     let t = app.t.lock().await;
@@ -84,7 +99,11 @@ pub async fn tilstand(State(app): State<Arc<App>>, h: axum::http::HeaderMap) -> 
         samtale: i.samtale.clone(),
         agenter: hugr::agentliste(&f, &i),
         opper: app.o.opper_nokkel().is_some(),
-        bruker: crate::tailscale_bruker(&h),
+        bruker: person.as_ref().map(|p| p.navn.clone()).unwrap_or_default(),
+        innlogget: person.as_ref().map(|p| p.kilde),
+        kan_publisere: person.as_ref().is_some_and(|p| p.kan_publisere),
+        skriver: annen.and_then(|a| a.0 .0.clone()),
+        okt_igjen,
         wordpress: if app.o.wp_base.is_empty() { String::new() } else { app.o.wp_navn.clone() },
         sandkasse: app.o.sandkasse,
     }))

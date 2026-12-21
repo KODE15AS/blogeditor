@@ -20,6 +20,10 @@
   let ramme = $state<HTMLIFrameElement | null>(null)
   let aapen = $state<'' | 'innstillinger' | 'samtaler'>('')
   let lasterOpp = $state(false)
+  // En annen skrev da vinduet ble åpnet, eller har tatt over. Blir
+  // Blogeditor ledig, lastes siden på nytt, så alt starter rent.
+  let varOpptatt = false
+  let tarOver = $state(false)
 
   // --- Kolonnene ---
   // Samtalen til venstre, innlegget til høyre. Skillet kan dras, og
@@ -125,6 +129,12 @@
     try {
       const ny = await kall<Tilstand>('GET', '/api/tilstand')
       t = ny
+      if (ny.skriver) {
+        varOpptatt = true
+        feil = ''
+      } else if (varOpptatt) {
+        location.reload()
+      }
       if (ny.ide !== ide) ide = ny.ide
       utenSvar = 0
       kontakt = ''
@@ -140,6 +150,42 @@
     les()
     const timer = setInterval(les, 2500)
     return () => clearInterval(timer)
+  })
+
+  async function taOver() {
+    tarOver = true
+    try {
+      await kall('POST', '/api/ta-over')
+      location.reload()
+    } catch (e) {
+      feil = (e as Error).message
+      tarOver = false
+    }
+  }
+
+  // Økten fra Kontakter varer like lenge som tilgangstokenet (1 time),
+  // og det finnes ingen refresh-tokens. Før den går ut, hentes en ny i en
+  // skjult ramme med prompt=none. Personen merker ingenting så lenge
+  // økten i Kontakter lever. Lykkes det ikke, laster neste kall siden på
+  // nytt (main.ts), og da viser Kontakter innloggingen.
+  let fornyer = false
+  $effect(() => {
+    const igjen = t?.okt_igjen
+    if (t?.innlogget !== 'kontakter' || igjen == null || igjen > 300 || fornyer) return
+    fornyer = true
+    const r = document.createElement('iframe')
+    r.hidden = true
+    r.src = '/oidc/logg-inn?stille=1'
+    const ferdig = (e: MessageEvent) => {
+      if (e.origin !== location.origin || typeof e.data?.blogeditorFornyet !== 'boolean') return
+      window.removeEventListener('message', ferdig)
+      r.remove()
+      // Prøv igjen om ett minutt hvis det ikke gikk. Økten har igjen til da.
+      setTimeout(() => (fornyer = false), e.data.blogeditorFornyet ? 0 : 60_000)
+      les()
+    }
+    window.addEventListener('message', ferdig)
+    document.body.append(r)
   })
 
   async function prov(arbeid: () => Promise<void>) {
@@ -229,6 +275,15 @@
   </div>
 {/if}
 
+{#if t?.skriver}
+  <div class="opptatt" data-test="opptatt">
+    <div class="opptatt-kort">
+      <h2>{t.skriver} skriver i Blogeditor nå</h2>
+      <p>Én skriver om gangen. Tar du over, ser {t.skriver} at du skriver, og kan ta tilbake.</p>
+      <button class="knapp primar" disabled={tarOver} onclick={taOver} data-test="ta-over">Ta over</button>
+    </div>
+  </div>
+{:else}
 <main bind:this={flate} class:drar>
   {#if visSamtale}
     <!-- Pekeren over samtalen: bare for fokusvakten over, ikke en handling. -->
@@ -245,9 +300,10 @@
     <div class="skille" role="separator" aria-orientation="vertical" title="Dra for å endre bredden. Dobbeltklikk setter den tilbake." onpointerdown={startDra} ondblclick={tilbakestillBredde}></div>
   {/if}
   <section class="kol" style="flex-grow: {visSamtale ? 1 - samtalebredde : 1}" data-test="arbeidsflaten">
-    <Arbeidsflate {visSamtale} {byttSamtale} wordpress={t?.wordpress ?? ''} sandkasse={!!t?.sandkasse} innstillinger={() => (aapen = aapen === 'innstillinger' ? '' : 'innstillinger')} meld={(m, erFeil) => (erFeil ? (feil = m) : (beskjed = m))} />
+    <Arbeidsflate {visSamtale} {byttSamtale} wordpress={t?.wordpress ?? ''} sandkasse={!!t?.sandkasse} kanPublisere={t?.kan_publisere ?? true} loggUt={t?.innlogget === 'kontakter' ? t.bruker || 'deg' : ''} innstillinger={() => (aapen = aapen === 'innstillinger' ? '' : 'innstillinger')} meld={(m, erFeil) => (erFeil ? (feil = m) : (beskjed = m))} />
   </section>
 </main>
+{/if}
 
 {#if aapen === 'innstillinger'}
   <Innstillinger
@@ -269,6 +325,22 @@
   :global(#app) {
     display: flex;
     flex-direction: column;
+  }
+  .opptatt {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    background: var(--k15-flate);
+  }
+  .opptatt-kort {
+    max-width: 30rem;
+    padding: 28px 32px;
+    background: var(--k15-hvit);
+    border: 1px solid var(--k15-linje);
+    border-radius: 18px;
+  }
+  .opptatt-kort h2 {
+    margin: 0 0 8px;
   }
   .info {
     flex: none;

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blogeditor-bro
  * Description: Lar drengen blogeditor bruke REST-API-et på vegne av personen som er logget inn der.
- * Version: 0.3.0
+ * Version: 0.4.0
  *
  * Fasit: KODE15AS/blogeditor, wordpress/blogeditor-bro.php. Legges i
  * wp-content/mu-plugins/ hos WordPress. Trenger Apache-oppsettet i
@@ -18,13 +18,22 @@
  *      overskriften fra den som kaller, og setter sin egen etter hvilket
  *      nett kallet kom fra.
  *
- * Blogeditor sier selv bare hvem personen er:
+ * Blogeditor sier selv bare hvem personen er, slik Kontakter oppgir det:
  *
  *   X-Blogeditor-Bruker  e-posten til personen som er logget inn i Blogeditor
+ *   X-Blogeditor-Navn    navnet i Kontakter, i base64 (UTF-8)
+ *   X-Blogeditor-Person  den faste id-en, «kontakter:<sub>»
  *
- * Stemmer 1 og 2, og finnes det en bruker i WordPress med den e-posten,
- * gjelder kallet som den brukeren. Alt annet avgjør WordPress selv, med
- * brukerens egne rettigheter. Broen gir ingen rettigheter.
+ * Stemmer 1 og 2, gjelder kallet som brukeren i WordPress med den
+ * e-posten. Hver person er sin egen bruker, og vises med navnet sitt i
+ * Kontakter (Jørn 21.12.2026). Finnes ikke brukeren, lager broen den,
+ * som redaktør. Endres navnet i Kontakter, endres visningsnavnet her ved
+ * neste kall. Alt annet avgjør WordPress selv, med brukerens egne
+ * rettigheter. Hvem som får skrive og publisere i Blogeditor, avgjør
+ * Kontakter (blogeditor:bruk og blogeditor:publiser).
+ *
+ * Den faste id-en skrives på innlegget når det lagres
+ * (_blogeditor_person), fordi navn og e-post kan endres.
  *
  * Adressen på forbindelsen leses ikke fra REMOTE_ADDR. WordPress-imaget
  * har mod_remoteip slått på, og da er REMOTE_ADDR det som står i
@@ -32,6 +41,9 @@
  * derfor BLOGEDITOR_AVSENDER, som Apache setter fra forbindelsen
  * (blogeditor-bro.conf). Den er riktig enten mod_remoteip er på eller av.
  * Mangler den, er broen av.
+ *
+ * 0.4.0 mot 0.3.0: personen lages som bruker når hen mangler, navnet
+ * følger Kontakter, og id-en skrives på innlegget.
  *
  * 0.3.0 mot 0.2.0: BLOGEDITOR_AVSENDER i stedet for REMOTE_ADDR, og
  * oppsettet heter BLOGEDITOR_KILDER, ikke BLOGEDITOR_RUTR. Et kall som
@@ -62,6 +74,36 @@ function blogeditor_bro_oppsett($navn) {
 
 /** Grunnen til at et kall fra Blogeditor ble avvist. Tom: ikke avvist. */
 $GLOBALS['blogeditor_bro_avvist'] = '';
+/** Kallet kom fra Blogeditor, og gjelder som personen. */
+$GLOBALS['blogeditor_bro_godtatt'] = false;
+
+/** Navnet i Kontakter, slik Blogeditor oppga det. Tomt når det mangler. */
+function blogeditor_bro_navn() {
+    $navn = base64_decode((string) ($_SERVER['HTTP_X_BLOGEDITOR_NAVN'] ?? ''), true);
+    return $navn === false ? '' : mb_substr(sanitize_text_field($navn), 0, 120);
+}
+
+/** Den faste id-en til personen. Tom når den mangler eller ikke er gyldig. */
+function blogeditor_bro_person() {
+    $id = (string) ($_SERVER['HTTP_X_BLOGEDITOR_PERSON'] ?? '');
+    return preg_match('/^[a-z]+:[A-Za-z0-9@._+-]{1,120}$/', $id) ? $id : '';
+}
+
+/** Lager brukeren for en person som skriver i Blogeditor for første gang. */
+function blogeditor_bro_ny_bruker($epost, $navn) {
+    $grunn = sanitize_user(strstr($epost, '@', true), true) ?: 'blogeditor';
+    $login = $grunn;
+    for ($n = 2; username_exists($login); $n++) {
+        $login = $grunn . $n;
+    }
+    return wp_insert_user(array(
+        'user_login' => $login,
+        'user_email' => $epost,
+        'user_pass' => wp_generate_password(40, true, true),
+        'display_name' => $navn !== '' ? $navn : $login,
+        'role' => 'editor',
+    ));
+}
 
 add_filter('determine_current_user', function ($bruker) {
     // Et kall som ikke sier at det er på vegne av noen, er et vanlig kall.
@@ -89,10 +131,21 @@ add_filter('determine_current_user', function ($bruker) {
         return $avvis('rutr-gateway sier ikke at kallet kommer fra Blogeditor.');
     }
     $epost = sanitize_email((string) $_SERVER['HTTP_X_BLOGEDITOR_BRUKER']);
-    $funnet = $epost === '' ? false : get_user_by('email', $epost);
-    if (!$funnet) {
-        return $avvis($epost === '' ? 'Blogeditor sa ikke hvem som er logget inn.' : "Ingen bruker i WordPress har e-posten $epost.");
+    if ($epost === '') {
+        return $avvis('Blogeditor sa ikke hvem som er logget inn.');
     }
+    $navn = blogeditor_bro_navn();
+    $funnet = get_user_by('email', $epost);
+    if (!$funnet) {
+        $id = blogeditor_bro_ny_bruker($epost, $navn);
+        if (is_wp_error($id)) {
+            return $avvis("Fikk ikke laget en bruker i WordPress for $epost: " . $id->get_error_message());
+        }
+        $funnet = get_user_by('id', $id);
+    } elseif ($navn !== '' && $funnet->display_name !== $navn) {
+        wp_update_user(array('ID' => $funnet->ID, 'display_name' => $navn));
+    }
+    $GLOBALS['blogeditor_bro_godtatt'] = true;
     return $funnet->ID;
 }, 20);
 
@@ -102,3 +155,11 @@ add_filter('rest_authentication_errors', function ($feil) {
     }
     return $feil;
 }, 5);
+
+// Den faste id-en til den som sist lagret innlegget fra Blogeditor.
+add_action('rest_after_insert_post', function ($innlegg) {
+    $person = blogeditor_bro_person();
+    if ($GLOBALS['blogeditor_bro_godtatt'] && $person !== '') {
+        update_post_meta($innlegg->ID, '_blogeditor_person', $person);
+    }
+});

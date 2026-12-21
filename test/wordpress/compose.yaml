@@ -96,13 +96,14 @@ services:
       WORDPRESS_FILER: http://wordpress-prove.rutr.kode15.app
       WORDPRESS_NAVN: Prøve-WordPress
       BLOGEDITOR_SANDKASSE: "ja"
+      BLOGEDITOR_OPPER_FIL: /hemmelig/opper/TOKEN-VALUE
       TZ: Europe/Oslo
     ports:
       - "127.0.0.1:8512:8510"
     volumes:
       - blogeditor:/data
       # Samme nøkkel til Opper som den ekte, så agentene svarer i en prøve.
-      - ../../secrets/opper:/run/secrets/opper:ro
+      - ../../secrets/opper:/hemmelig/opper:ro
     networks:
       - rutr-blogeditor
     restart: unless-stopped

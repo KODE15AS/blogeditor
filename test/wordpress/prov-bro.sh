@@ -43,7 +43,12 @@ echo "Gjennom rutr, fra nettet til Blogeditor:"
 prov 200 "$(kode fra blogeditor "${B[@]}" "$RUTR$MEG")" "med e-posten til en bruker: kallet gjelder som brukeren"
 prov "$EPOST" "$(fra blogeditor "${B[@]}" "$RUTR$MEG" | felt email)" "WordPress svarer med den samme brukeren"
 prov 200 "$(kode fra blogeditor "${B[@]}" -H 'X-Rutr-Drengr: noen-andre' "$RUTR$MEG")" "X-Rutr-Drengr fra den som kaller, erstattes av rutr"
-prov 403 "$(kode fra blogeditor -H 'X-Blogeditor-Bruker: finnes-ikke@example.com' "$RUTR$MEG")" "med en e-post ingen bruker har"
+NY="blogeditor-prove-$$@example.com"
+NAVN=(-H "X-Blogeditor-Navn: $(printf 'Prøve Person' | base64)")
+prov "Prøve Person" "$(fra blogeditor -H "X-Blogeditor-Bruker: $NY" "${NAVN[@]}" "$RUTR$MEG" | felt name)" "en ny person blir bruker, med navnet fra Kontakter"
+prov "Nytt Navn" "$(fra blogeditor -H "X-Blogeditor-Bruker: $NY" -H "X-Blogeditor-Navn: $(printf 'Nytt Navn' | base64)" "$RUTR$MEG" | felt name)" "et nytt navn i Kontakter blir nytt visningsnavn"
+prov editor "$(./wp.sh user get "$NY" --field=roles 2>/dev/null)" "den nye brukeren er redaktør"
+./wp.sh user delete "$NY" --yes >/dev/null 2>&1 || { echo "FEIL  fikk ikke slettet prøvebrukeren $NY"; feil=1; }
 prov 401 "$(kode fra blogeditor "$RUTR$MEG")" "uten X-Blogeditor-Bruker: et vanlig kall uten innlogging"
 prov 404 "$(kode fra blogeditor "${B[@]}" "$RUTR/wp-admin/")" "utenfor /wp-json/ slipper ikke gjennom rutr"
 
@@ -63,6 +68,7 @@ prov "$EPOST" "$(curl -s -m 20 "${T[@]}" "$EDITOR/api/wp/users/me?context=edit" 
 innlegg=$(curl -s -m 20 "${T[@]}" -H 'content-type: application/json' -d '{"title":"Prøve av broen","status":"draft","content":"<!-- wp:paragraph -->\n<p>Slettes av prøven.</p>\n<!-- /wp:paragraph -->"}' "$EDITOR/api/wp/posts")
 innlegg_id=$(echo "$innlegg" | felt id)
 prov draft "$(echo "$innlegg" | felt status)" "et utkast er laget (innlegg ${innlegg_id:-?})"
+prov "tailscale:$EPOST" "$(./wp.sh post meta get "$innlegg_id" _blogeditor_person 2>/dev/null)" "broen skrev den faste id-en til den som lagret"
 png=$(mktemp --suffix=.png)
 base64 -d > "$png" <<< 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
 bilde=$(curl -s -m 60 "${T[@]}" -H 'content-type: image/png' -H 'content-disposition: attachment; filename="prove-av-broen.png"' --data-binary "@$png" "$EDITOR/api/wp/media")

@@ -78,6 +78,12 @@ COPY --from=flate /app/dist /opt/blogeditor/flate
 
 ENV BLOGEDITOR_FLATE=/opt/blogeditor/flate \
     BLOGEDITOR_HUGR=/opt/blogeditor/hugr
+# Tjeneren starter som root, leser nøkkelen til Opper i /hemmelig (bare
+# root kan åpne mappen) og går over til coder før noe annet skjer. Da
+# når ikke en terminal i code-server nøkkelen (tjener/src/main.rs).
+USER root
+RUN install -d -m 700 -o root -g root /hemmelig
+ENV BLOGEDITOR_OPPER_FIL=/hemmelig/opper/TOKEN-VALUE
 EXPOSE 8510
 ENTRYPOINT ["dumb-init", "--"]
 CMD ["blogeditor"]

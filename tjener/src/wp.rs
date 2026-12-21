@@ -11,8 +11,14 @@
 //! setter den aldri selv.
 //!
 //! Det Blogeditor sier, er hvem personen er: `X-Blogeditor-Bruker` er
-//! e-posten til den som er logget inn. Kallet gjelder da som den
-//! personens bruker i WordPress, med de rettighetene brukeren har der.
+//! e-posten fra Kontakter (eller Tailscale), `X-Blogeditor-Navn` navnet i
+//! Kontakter i base64, og `X-Blogeditor-Person` den faste id-en
+//! (`kontakter:<sub>`). Kallet gjelder som personens egen bruker i
+//! WordPress, som broen lager første gang og gir navnet fra Kontakter
+//! (Jørn 21.12.2026).
+//!
+//! Å publisere krever `blogeditor:publiser`, spurt ferskt hos Kontakter
+//! (`innlogging.rs`). Det gjelder også å oppdatere et publisert innlegg.
 //!
 //! Bare det editoren trenger, sendes videre: innlegg, media, kategorier,
 //! stikkord og «meg». Alt annet i WordPress er stengt herfra.
@@ -21,14 +27,41 @@ use std::{sync::Arc, time::Duration};
 
 use axum::{
     body::Bytes,
-    extract::{Path, RawQuery, State},
+    extract::{Extension, Path, RawQuery, State},
     http::{header, HeaderMap, Method, StatusCode},
     response::{IntoResponse, Response},
     Json,
 };
 use serde_json::json;
 
-use crate::App;
+use base64::{engine::general_purpose::STANDARD, Engine};
+
+use crate::{
+    innlogging::{Kilde, Person},
+    App,
+};
+
+/// Overskriftene som sier hvem personen er.
+/// Navnet sendes bare når det kommer fra Kontakter. Gjennom Tailscale er
+/// det e-posten, og skal ikke bli visningsnavnet i WordPress.
+fn hvem(ut: reqwest::RequestBuilder, p: &Person) -> reqwest::RequestBuilder {
+    let ut = ut.header("X-Blogeditor-Bruker", &p.epost).header("X-Blogeditor-Person", &p.id);
+    match p.kilde {
+        Kilde::Kontakter => ut.header("X-Blogeditor-Navn", STANDARD.encode(p.navn.as_bytes())),
+        Kilde::Tailscale => ut,
+    }
+}
+
+const UTEN_EPOST: &str = "Kontakter har ingen e-post for deg, og WordPress kjenner deg igjen på den. Be Jørn legge den inn i Kontakter.";
+
+/// Publiserer kallet innlegget (nå eller på et tidspunkt)?
+pub fn publiserer(metode: &Method, sti: &str, kropp: &[u8]) -> bool {
+    let innlegg = sti == "posts" || sti.strip_prefix("posts/").is_some_and(er_tall);
+    if metode != Method::POST || !innlegg {
+        return false;
+    }
+    serde_json::from_slice::<serde_json::Value>(kropp).is_ok_and(|v| matches!(v["status"].as_str(), Some("publish" | "future")))
+}
 
 /// Det største bildet som tas imot.
 pub const MAKS_BYTES: usize = 64 * 1024 * 1024;
@@ -64,7 +97,7 @@ pub fn tillatt(metode: &Method, sti: &str, sporring: &str) -> bool {
     }
 }
 
-pub async fn videre(State(app): State<Arc<App>>, Path(sti): Path<String>, RawQuery(sporring): RawQuery, metode: Method, h: HeaderMap, kropp: Bytes) -> Response {
+pub async fn videre(State(app): State<Arc<App>>, Extension(p): Extension<Person>, Path(sti): Path<String>, RawQuery(sporring): RawQuery, metode: Method, h: HeaderMap, kropp: Bytes) -> Response {
     let sporring = sporring.unwrap_or_default();
     if !tillatt(&metode, &sti, &sporring) {
         return feil(StatusCode::FORBIDDEN, "Blogeditor sender ikke dette kallet til WordPress.");
@@ -72,17 +105,14 @@ pub async fn videre(State(app): State<Arc<App>>, Path(sti): Path<String>, RawQue
     if app.o.wp_base.is_empty() {
         return feil(StatusCode::SERVICE_UNAVAILABLE, "Blogeditor er ikke koblet til WordPress ennå (WORDPRESS_BASE er ikke satt).");
     }
-    let bruker = crate::tailscale_bruker(&h);
-    if bruker.is_empty() {
-        return feil(StatusCode::FORBIDDEN, "Blogeditor vet ikke hvem du er, og kan ikke kalle WordPress for deg.");
+    if p.epost.is_empty() {
+        return feil(StatusCode::FORBIDDEN, UTEN_EPOST);
+    }
+    if publiserer(&metode, &sti, &kropp) && !crate::innlogging::kan_publisere(&app, &h, &p).await {
+        return feil(StatusCode::FORBIDDEN, "Du har ikke rettigheten til å publisere på kode15.no. Lagre som utkast, og be Jørn om rollen.");
     }
     let maal = format!("{}/wp-json/wp/v2/{sti}{}", app.o.wp_base.trim_end_matches('/'), if sporring.is_empty() { String::new() } else { format!("?{sporring}") });
-    let mut ut = app
-        .http
-        .request(metode, maal)
-        .timeout(Duration::from_secs(180))
-        .header("X-Blogeditor-Bruker", bruker)
-        .header(header::ACCEPT, "application/json");
+    let mut ut = hvem(app.http.request(metode, maal).timeout(Duration::from_secs(180)), &p).header(header::ACCEPT, "application/json");
     for navn in [header::CONTENT_TYPE, header::CONTENT_DISPOSITION] {
         if let Some(v) = h.get(&navn) {
             ut = ut.header(navn, v);
@@ -124,16 +154,15 @@ fn er_opplastet(adresse: &str) -> bool {
 /// filene med CORS, så nettleseren kan ikke lese pikslene i dem selv. Det
 /// trengs for lys, kontrast og filtre. Adressen er den WordPress oppgir
 /// for bildet, som brukeren som er logget inn.
-pub async fn bilde(State(app): State<Arc<App>>, Path(id): Path<String>, h: HeaderMap) -> Response {
+pub async fn bilde(State(app): State<Arc<App>>, Extension(p): Extension<Person>, Path(id): Path<String>) -> Response {
     if !er_tall(&id) {
         return feil(StatusCode::NOT_FOUND, "Ukjent bilde.");
     }
-    let bruker = crate::tailscale_bruker(&h);
-    if bruker.is_empty() {
-        return feil(StatusCode::FORBIDDEN, "Blogeditor vet ikke hvem du er, og kan ikke kalle WordPress for deg.");
+    if p.epost.is_empty() {
+        return feil(StatusCode::FORBIDDEN, UTEN_EPOST);
     }
     let maal = format!("{}/wp-json/wp/v2/media/{id}?_fields=source_url,media_type", app.o.wp_base.trim_end_matches('/'));
-    let om: serde_json::Value = match app.http.get(maal).timeout(Duration::from_secs(30)).header("X-Blogeditor-Bruker", bruker).header(header::ACCEPT, "application/json").send().await {
+    let om: serde_json::Value = match hvem(app.http.get(maal).timeout(Duration::from_secs(30)), &p).header(header::ACCEPT, "application/json").send().await {
         Ok(s) if s.status().is_success() => s.json().await.unwrap_or_default(),
         Ok(s) => return feil(StatusCode::BAD_GATEWAY, format!("WordPress ga ikke bildet (status {}).", s.status().as_u16())),
         Err(e) => return feil(StatusCode::BAD_GATEWAY, format!("Får ikke kontakt med WordPress: {}", rot(&e))),
@@ -189,6 +218,17 @@ fn rot(e: &reqwest::Error) -> String {
 #[cfg(test)]
 mod prover {
     use super::*;
+
+    #[test]
+    fn hva_som_publiserer() {
+        assert!(publiserer(&Method::POST, "posts", br#"{"status":"publish","title":"x"}"#));
+        assert!(publiserer(&Method::POST, "posts/12", br#"{"status":"future"}"#));
+        assert!(!publiserer(&Method::POST, "posts/12", br#"{"status":"draft"}"#));
+        assert!(!publiserer(&Method::POST, "posts/12", br#"{"title":"x"}"#));
+        assert!(!publiserer(&Method::POST, "media", br#"{"status":"publish"}"#));
+        assert!(!publiserer(&Method::GET, "posts/12", br#"{"status":"publish"}"#));
+        assert!(!publiserer(&Method::POST, "posts/12/revisions", br#"{"status":"publish"}"#));
+    }
 
     #[test]
     fn bare_det_editoren_trenger_slipper_gjennom() {

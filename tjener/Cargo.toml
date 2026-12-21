@@ -21,6 +21,14 @@ anyhow = "1"
 chrono = "0.4"
 # Bilder sendes til agenten som base64 (MCP).
 base64 = "0.22"
+# Innloggingen gjennom Kontakter: PKCE og tilfeldige id-er for øktene,
+# og signaturen på ID-tokenet (ES256), som hentes over Øst-Vest.
+rand = "0.9"
+sha2 = "0.10"
+p256 = { version = "0.13", features = ["ecdsa"] }
+# Tjeneren starter som root, leser nøkkelen til Opper og går over til
+# brukeren code-server kjører som, så en terminal der ikke når nøkkelen.
+libc = "0.2"
 
 [profile.release]
 strip = true
