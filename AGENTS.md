@@ -125,6 +125,13 @@ aldri til `kode15.no` i en prøve.** Prøvene har sin egen Blogeditor,
 `blogeditor-prove` på port 8512, mot prøve-WordPress. Den har ingen vei
 til `kode15.no`.
 
+Den samme prøve-Blogeditor er **sandkassen** for mennesker (Jørn
+21.12.2026): `https://cadify104raven.tail14de1b.ts.net:8449/`
+(`tailscale serve --bg --https=8449 http://127.0.0.1:8512`). Der kan alt
+prøves, også «Publiser», uten at noe havner på `kode15.no`. Stripen sier
+«Sandkasse» (`BLOGEDITOR_SANDKASSE=ja` i `test/wordpress/compose.yaml`).
+Prøvene rydder bort det de lager, ikke det et menneske har lagt der.
+
 ## Flaten
 
 Flaten følger KODE15s web-profil (norm «web-profil»,

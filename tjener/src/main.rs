@@ -67,6 +67,8 @@ pub struct Oppsett {
     /// WordPress oppgir. Prøve-WordPress har en adresse på tailnettet, som
     /// containeren ikke når.
     pub wp_filer: String,
+    /// Sandkassen: koblet til prøve-WordPress, ikke til kode15.no. Flaten sier det i stripen.
+    pub sandkasse: bool,
 }
 
 impl Oppsett {
@@ -130,6 +132,7 @@ async fn main() -> anyhow::Result<()> {
         wp_base: miljo("WORDPRESS_BASE", ""),
         wp_navn: miljo("WORDPRESS_NAVN", "WordPress"),
         wp_filer: miljo("WORDPRESS_FILER", ""),
+        sandkasse: miljo("BLOGEDITOR_SANDKASSE", "") == "ja",
     };
     std::fs::create_dir_all(&o.data)?;
     if o.opper_nokkel().is_none() {

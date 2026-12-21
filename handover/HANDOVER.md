@@ -427,6 +427,11 @@ Avgjøres av Jørn:
   tailnettet), liksom-rutren og prøve-Blogeditor (`127.0.0.1:8512`).
   Det er der prøvene går nå som den ekte er koblet til `kode15.no`.
   `test/wordpress/start.sh fjern` tar det bort.
+- **Sandkassen** (Jørn 21.12.2026): prøve-Blogeditor er også på
+  tailnettet, `:8449`, så mennesker kan prøve alt, også «Publiser»,
+  uten at noe havner på `kode15.no`. Stripen sier «Sandkasse»
+  (`BLOGEDITOR_SANDKASSE=ja`). Prøve-WordPress er en tom WordPress med
+  standardtemaet, ikke en kopi av `kode15.no`.
 
 Kjent, ikke løst:
 

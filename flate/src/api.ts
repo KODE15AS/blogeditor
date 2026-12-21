@@ -41,6 +41,8 @@ export type Tilstand = {
   bruker: string
   /** Navnet på nettstedet innleggene publiseres på. Tom: WordPress er ikke koblet til. */
   wordpress: string
+  /** Sandkassen: koblet til prøve-WordPress, ikke til kode15.no. */
+  sandkasse: boolean
 }
 export type Trinn = { modell: string; tenkenivaa: string }
 export type Innstillinger = {

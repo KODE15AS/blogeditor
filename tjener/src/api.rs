@@ -69,6 +69,7 @@ pub struct TilstandUt {
     bruker: String,
     /// Navnet på nettstedet innleggene lagres på. Tom når Blogeditor ikke er koblet til WordPress.
     wordpress: String,
+    sandkasse: bool,
 }
 
 pub async fn tilstand(State(app): State<Arc<App>>, h: axum::http::HeaderMap) -> Svar<TilstandUt> {
@@ -85,6 +86,7 @@ pub async fn tilstand(State(app): State<Arc<App>>, h: axum::http::HeaderMap) -> 
         opper: app.o.opper_nokkel().is_some(),
         bruker: crate::tailscale_bruker(&h),
         wordpress: if app.o.wp_base.is_empty() { String::new() } else { app.o.wp_navn.clone() },
+        sandkasse: app.o.sandkasse,
     }))
 }
 

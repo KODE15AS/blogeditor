@@ -22,6 +22,7 @@
     innstillinger,
     meld,
     wordpress,
+    sandkasse,
   }: {
     visSamtale: boolean
     byttSamtale: () => void
@@ -29,6 +30,8 @@
     meld: (melding: string, erFeil?: boolean) => void
     /** Navnet på nettstedet innleggene publiseres på. */
     wordpress: string
+    /** Koblet til prøve-WordPress: ingenting her havner på kode15.no. */
+    sandkasse: boolean
   } = $props()
 
   const PANEL = 'blogeditor-blokkpanel'
@@ -189,6 +192,9 @@
   <header class="topp">
     <button class="ikon" onclick={byttSamtale} title={visSamtale ? 'Skjul samtalen' : 'Vis samtalen'} aria-label="Vis eller skjul samtalen" data-test="bytt-samtale"><Ikon navn="panel" /></button>
     <img class="logo" src="/flate/kode15-app-logo.png" alt="KODE15.app" />
+    {#if sandkasse}
+      <span class="sandkasse" title="Koblet til {nettsted}. Ingenting her havner på kode15.no." data-test="sandkasse">Sandkasse</span>
+    {/if}
     <button class="knapp" onclick={() => (aapen = 'liste')} title="Åpne et annet innlegg, eller start et nytt" data-test="innlegg">Innlegg</button>
     <button class="status" class:ulagret={lager.ulagret} class:uten-spor={!sporet} onclick={() => (aapen = aapen === 'innlegget' ? '' : 'innlegget')} title="Bilde, utdrag og spor" data-test="status">{status}</button>
     {#if agentNaa}
@@ -346,6 +352,17 @@
     width: auto;
     display: block;
     margin-right: 6px;
+  }
+  .sandkasse {
+    flex: none;
+    border-radius: var(--k15-radius-knapp);
+    background: var(--k15-signal-gul);
+    color: var(--k15-hvit);
+    font-family: var(--k15-font-heading);
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 3px 10px;
   }
   .status {
     border: none;

@@ -16,7 +16,8 @@ med innholdet, og de publiserer aldri.
 | Blogeditor | 🔒 Kun Tailscale (bare Jørns bruker) | https://cadify104raven.tail14de1b.ts.net:8447/ |
 | Healthcheck | 🔒 Kun lokalt på raven | http://127.0.0.1:8510/healthz |
 | Nettsiden innleggene publiseres på | 🌐 Offentlig | https://kode15.no |
-| Prøve-Blogeditor (for prøvene, mot prøve-WordPress) | 🔒 Kun lokalt på raven | http://127.0.0.1:8512/ |
+| Sandkassen: Blogeditor mot prøve-WordPress, for å prøve uten at noe havner på kode15.no | 🔒 Kun Tailscale (bare Jørns bruker) | https://cadify104raven.tail14de1b.ts.net:8449/ |
+| Prøve-Blogeditor lokalt (samme som sandkassen, for prøvene) | 🔒 Kun lokalt på raven | http://127.0.0.1:8512/ |
 | Prøve-WordPress | 🔒 Kun Tailscale | https://cadify104raven.tail14de1b.ts.net:8448/ |
 | wp-admin i prøve-WordPress | 🔒 Kun Tailscale (krever innlogging) | https://cadify104raven.tail14de1b.ts.net:8448/wp-admin/ |
 | Dette repoet på GitHub | 🌐 Offentlig (krever innlogging) | https://github.com/KODE15AS/blogeditor |

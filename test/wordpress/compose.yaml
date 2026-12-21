@@ -95,6 +95,7 @@ services:
       # Bildefilene. På kode15.no hentes de på den offentlige adressen.
       WORDPRESS_FILER: http://wordpress-prove.rutr.kode15.app
       WORDPRESS_NAVN: Prøve-WordPress
+      BLOGEDITOR_SANDKASSE: "ja"
       TZ: Europe/Oslo
     ports:
       - "127.0.0.1:8512:8510"
