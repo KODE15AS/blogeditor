@@ -582,8 +582,8 @@ Gjort 21.12.2026, testrapport 1 fra Jørn (20.12):
   øverst i innlegget …» og sendte ingenting. Arbeidskopien er ryddet bort.
 - «NYE WEB SIDER FOR KODE15» (354) har fått sporet «Kommende
   arrangementer» (teksten ser fram mot 2027), og står under Arrangementer
-  på `/aktuelt/`. «Hei, verden!» (1), eksempelet fra WordPress, står
-  uten spor til Jørn har bestemt hva som skal skje med det.
+  på `/aktuelt/`. «Hei, verden!» (1), eksempelet fra WordPress, har
+  fått «På huset» og er gjort om til utkast (Jørn), så det ikke vises.
 - Flytte til det andre sporet og «Nytt innlegg fra dette» er prøvd i
   vinduet mot innlegg 354 med «Behold teksten»: flyttingen ble forkastet
   og kopien slettet, og ingenting ble lagret i WordPress. Omskrivingen
