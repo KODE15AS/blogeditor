@@ -37,6 +37,22 @@ export type Felter = {
 type Arbeidskopi = Felter & { tittel: string; blokker: Blokk[]; ulagret: boolean; endret: number }
 export type KopiIListe = { nokkel: string; tittel: string | null; wpId: number | null; status: string | null; ulagret: boolean; endret: number }
 
+/**
+ * Innlegget er endret i WordPress etter at det ble åpnet her, for
+ * eksempel i wp-admin. Å lagre nå ville skrive over den endringen.
+ */
+export class Konflikt extends Error {
+  constructor(
+    /** Når det ble endret (UTC, uten sone). */
+    public endret: string,
+    /** Hvem som lagret, når WordPress vet det. */
+    public av: string,
+  ) {
+    const kl = new Date(`${endret}Z`).toLocaleString('nb-NO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+    super(`Innlegget er endret i WordPress ${av ? `av ${av} ` : ''}${kl}, etter at det ble åpnet her. Det er ikke lagret, så den endringen er ikke skrevet over.`)
+  }
+}
+
 const SIST = 'blogeditor-sist-aapnet'
 
 function nyNokkel(): string {
@@ -252,13 +268,17 @@ class Lager {
    * Lagrer innlegget i WordPress. Uten `status` beholder det statusen
    * det har: et utkast forblir utkast, et publisert innlegg oppdateres.
    */
-  async lagre(status?: wp.Status): Promise<void> {
+  async lagre(status?: wp.Status, overskriv = false): Promise<void> {
     const hinder = this.hindrer()
     if (hinder) throw new Error(hinder)
     const { tittel, blokker } = this.innhold()
     this.lagrer = true
     try {
       const f = this.felter
+      if (f.wpId !== null && f.endretWp && !overskriv) {
+        const endret = await wp.endretI(f.wpId)
+        if (endret && endret !== f.endretWp) throw new Konflikt(endret, await wp.sistLagretAv(f.wpId).catch(() => ''))
+      }
       const p = await wp.lagreInnlegg(f.wpId, {
         tittel,
         markup: skrivMarkup(blokker, tilMarkupstil(f.stil)),

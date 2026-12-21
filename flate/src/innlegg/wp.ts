@@ -167,6 +167,20 @@ export async function hentInnlegg(id: number): Promise<WpInnlegg> {
   return innlegg(await wp('GET', `posts/${id}?context=edit`))
 }
 
+/** Når innlegget sist ble endret i WordPress (UTC), uten resten av innlegget. */
+export async function endretI(id: number): Promise<string> {
+  const p = await wp<any>('GET', `posts/${id}?context=edit&_fields=modified_gmt`)
+  return p.modified_gmt ?? ''
+}
+
+/** Navnet på den som sist lagret innlegget, når WordPress har en revisjon. */
+export async function sistLagretAv(id: number): Promise<string> {
+  const r = await wp<any[]>('GET', `posts/${id}/revisions?per_page=1&_fields=author`)
+  if (!r[0]?.author) return ''
+  const u = await wp<any>('GET', `users/${r[0].author}?_fields=name`)
+  return u.name ?? ''
+}
+
 export type Lagres = { tittel: string; markup: string; utdrag: string; kategorier: number[]; fremhevet: number; slug?: string; status: Status }
 
 /** Lagrer innlegget i WordPress. Uten id lages et nytt. */

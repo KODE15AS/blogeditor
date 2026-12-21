@@ -54,6 +54,10 @@ pub fn tillatt(metode: &Method, sti: &str, sporring: &str) -> bool {
             er_tall(id) && (les || skriv || (metode == Method::DELETE && !sporring.contains("force")))
         }
         ["media", id] | ["categories", id] | ["tags", id] => er_tall(id) && (les || skriv),
+        // Hvem som sist lagret innlegget, når det er endret utenom Blogeditor.
+        ["posts", id, "revisions"] => er_tall(id) && les,
+        // Navnet på den, og ingenting annet om brukeren.
+        ["users", id] => er_tall(id) && les && sporring == "_fields=name",
         // Beskjæring: WordPress lager et nytt bilde av det gamle.
         ["media", id, "edit"] => er_tall(id) && skriv,
         _ => false,
@@ -199,6 +203,8 @@ mod prover {
             (Method::GET, "categories", "per_page=100"),
             (Method::POST, "categories", ""),
             (Method::GET, "users/me", "context=edit"),
+            (Method::GET, "posts/12/revisions", "per_page=1"),
+            (Method::GET, "users/2", "_fields=name"),
         ];
         for (m, sti, q) in ja {
             assert!(tillatt(&m, sti, q), "{m} {sti}");
@@ -207,6 +213,9 @@ mod prover {
             (Method::DELETE, "posts/12", "force=true"),
             (Method::GET, "users", ""),
             (Method::GET, "users/1", ""),
+            (Method::GET, "users/1", "_fields=name,email"),
+            (Method::GET, "users/1", "context=edit&_fields=name"),
+            (Method::POST, "users/1", "_fields=name"),
             (Method::POST, "users", ""),
             (Method::POST, "settings", ""),
             (Method::GET, "plugins", ""),
@@ -215,6 +224,8 @@ mod prover {
             (Method::GET, "posts/12/../../users", ""),
             (Method::GET, "posts/abc", ""),
             (Method::PUT, "posts/12", ""),
+            (Method::POST, "posts/12/revisions", ""),
+            (Method::DELETE, "posts/12/revisions", ""),
         ];
         for (m, sti, q) in nei {
             assert!(!tillatt(&m, sti, q), "{m} {sti}");

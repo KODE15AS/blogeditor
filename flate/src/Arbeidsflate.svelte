@@ -6,7 +6,7 @@
   import Bekreft from './Bekreft.svelte'
   import Ikon from './Ikon.svelte'
   import Innleggsliste from './innlegg/Innleggsliste.svelte'
-  import { lager } from './innlegg/lager.svelte'
+  import { Konflikt, lager } from './innlegg/lager.svelte'
   import Redigering from './innlegg/Redigering.svelte'
   import Sporbytte from './innlegg/Sporbytte.svelte'
   import { nyttISpor, SPOR, type Spor } from './innlegg/spor'
@@ -81,12 +81,34 @@
     return () => clearTimeout(timer)
   })
 
-  async function lagre(somStatus?: 'draft' | 'publish') {
+  /** Lagringen som stoppet fordi innlegget er endret i WordPress. */
+  let konflikt = $state<{ feil: Konflikt; somStatus?: 'draft' | 'publish' } | null>(null)
+
+  async function lagre(somStatus?: 'draft' | 'publish', overskriv = false) {
     if (lager.lagrer) return
     try {
-      await lager.lagre(somStatus)
+      await lager.lagre(somStatus, overskriv)
       if (somStatus === 'publish') meld(`Innlegget er publisert på ${nettsted}.`)
       else if (somStatus === 'draft' && publisert) meld('Innlegget er gjort om til utkast, og er ikke lenger synlig for leserne.')
+    } catch (e) {
+      if (e instanceof Konflikt) konflikt = { feil: e, somStatus }
+      else meld((e as Error).message, true)
+    }
+  }
+
+  async function lagreOver() {
+    const k = konflikt
+    konflikt = null
+    if (k) await lagre(k.somStatus, true)
+  }
+
+  async function hentFraWordPress() {
+    konflikt = null
+    const id = lager.felter.wpId
+    if (id === null) return
+    try {
+      await lager.aapneWp(id, true)
+      meld('Innlegget står slik det er i WordPress nå.')
     } catch (e) {
       meld((e as Error).message, true)
     }
@@ -268,6 +290,21 @@
   </Bekreft>
 {/if}
 
+{#if konflikt}
+  <div class="slor" role="presentation">
+    <div class="dialog konflikt" role="alertdialog" aria-modal="true" aria-labelledby="konflikt-tittel" data-test="konflikt">
+      <h2 id="konflikt-tittel">Endret i WordPress</h2>
+      <p>{konflikt.feil.message}</p>
+      <p class="dempet">Henter du versjonen fra WordPress, forsvinner det du har endret her. Lagrer du over, forsvinner endringen i WordPress. Den ligger likevel som en revisjon der.</p>
+      <div class="knapper">
+        <button class="knapp" onclick={() => (konflikt = null)} data-test="konflikt-avbryt">Avbryt</button>
+        <button class="knapp" onclick={hentFraWordPress} data-test="konflikt-hent">Hent versjonen fra WordPress</button>
+        <button class="knapp primar" onclick={lagreOver} data-test="konflikt-over">Lagre over</button>
+      </div>
+    </div>
+  </div>
+{/if}
+
 {#if aapen === 'forgren'}
   <Sporbytte hva="forgren" {meld} lukk={() => (aapen = '')} />
 {/if}
@@ -391,9 +428,13 @@
   .venter {
     padding: 48px;
   }
-  .publiser {
+  .publiser,
+  .konflikt {
     width: min(480px, 100%);
     align-self: center;
+  }
+  .konflikt p {
+    margin: 0 0 10px;
   }
   .publiser p {
     margin: 0 0 10px;

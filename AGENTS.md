@@ -151,6 +151,15 @@ curl -fsS http://127.0.0.1:8510/healthz
 Flaten nås på tailnettet: `https://cadify104raven.tail14de1b.ts.net:8447/`
 (`tailscale serve --bg --https=8447 http://127.0.0.1:8510`).
 
+**Oppdatering i drift (Jørn 21.12.2026):** Cursor-agenten bygger og
+starter `blogeditor` på nytt selv når prøvene er grønne, uten bestilling.
+Det er et bevisst avvik fra norm «bestilling» for denne drengen. En
+omstart avbryter samtalen for den som skriver; arbeidskopien tas vare på.
+Det som er satt i drift, står i handoveren.
+
+Hvem som får bruke Blogeditor, skal tildeles i drengen `kontakter`
+(handoveren, «Innlogging via Kontakter»). Til da er det tailnettet.
+
 ## Prøver
 
 `cd tjener && cargo test` og `cd flate && npm run check && npm test`.

@@ -159,6 +159,14 @@ under bygging».
   eller flytt og behold teksten. Omskrivingen er en ny samtale hos
   Redaktøren (`POST /api/oppdrag` med `modus`), som ikke lagrer: den
   som skriver, ser over og lagrer.
+- **Endret i WordPress:** før Blogeditor lagrer et innlegg som finnes i
+  WordPress, sjekker den om det er endret der siden det ble åpnet
+  (`endretWp`). Er det det, lagres ingenting, og dialogen sier hvem som
+  endret det og når (revisjonen, og navnet fra `users/{id}?_fields=name`,
+  det eneste Blogeditor får lese om en bruker). Valgene er «Hent
+  versjonen fra WordPress» og «Lagre over». Prøvd i prøveoppsettet med
+  en egen bruker «Janne Prøve»: begge valgene virket, også etter en
+  omstart med en gammel arbeidskopi. Prøvedataene er slettet.
 - **Nytt innlegg fra dette** (menyen `···`): et nytt innlegg med
   tittelen, teksten, bildene, utdraget og stilen, i det sporet du
   velger. Det gamle røres ikke. Velges det andre sporet, får du det
@@ -341,7 +349,10 @@ ikke.
 **Status:** ikke påbegynt, men ikke lenger blokkert: med en egen rolle
 venter den ikke på Kontakter. I dag er adgangen Tailscale-brukeren:
 `BLOGEDITOR_BRUKERE` i `.env`. Før andre enn Jørn får rollen, må
-terminalen i code-server være lukket (se «Kjent, ikke løst»).
+terminalen i code-server være lukket (se «Kjent, ikke løst»). Janne skal
+få rollen når denne etappen er bygd (Jørn 21.12.2026). Til da skriver hun
+i wp-admin, og Blogeditor sier fra før den lagrer over et innlegg hun har
+endret.
 
 ## Det som gjenstår
 
