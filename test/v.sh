@@ -14,7 +14,7 @@ case "$hva" in
   bilde) rm -f "$M/$n.png"; touch "$M/$n.bilde"
       for _ in $(seq 50); do [ -f "$M/$n.png" ] && exit 0; sleep 0.2; done
       echo "ikke noe bilde" >&2; exit 1 ;;
-  klikk|dra|tekst|tast|gaa|last) printf '%s' "${3:-x}" > "$M/$n.$hva.tmp"; mv "$M/$n.$hva.tmp" "$M/$n.$hva"
+  klikk|dra|tekst|tast|fil|gaa|last) printf '%s' "${3:-x}" > "$M/$n.$hva.tmp"; mv "$M/$n.$hva.tmp" "$M/$n.$hva"
       for _ in $(seq 100); do [ -f "$M/$n.$hva" ] || { sleep 0.15; exit 0; }; sleep 0.1; done
       echo "vinduet tok ikke imot" >&2; exit 1 ;;
   *) echo "ukjent: $hva" >&2; exit 2 ;;

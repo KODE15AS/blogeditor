@@ -1,5 +1,6 @@
 // WordPress, gjennom tjeneren (`/api/wp/…`, se tjener/src/wp.rs).
 // WordPress er fasit for innleggene og bildene.
+import { forbered } from './forbered'
 
 export type Bildestorrelse = { url: string; bredde: number; hoyde: number }
 
@@ -91,9 +92,14 @@ export function standardstorrelse(m: Media): { sizeSlug: string; url: string } {
 const BILDER = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif']
 export const MAKS_BILDE = 64 * 1024 * 1024
 
-/** Laster et bilde opp til mediebiblioteket. */
-export async function lastOppBilde(fil: File): Promise<Media> {
-  if (!BILDER.includes(fil.type)) throw new WpFeil(`«${fil.name}» er ikke et bilde Blogeditor kan bruke (JPEG, PNG, GIF, WebP eller AVIF).`, 0)
+/**
+ * Laster et bilde opp til mediebiblioteket. En fil fra skribenten gjøres
+ * klar først (forbered.ts). Et bilde Blogeditor har regnet ut selv, er
+ * det alt, og sendes med `somDetEr`.
+ */
+export async function lastOppBilde(inn: File, somDetEr = false): Promise<Media> {
+  if (!BILDER.includes(inn.type)) throw new WpFeil(`«${inn.name}» er ikke et bilde Blogeditor kan bruke (JPEG, PNG, GIF, WebP eller AVIF).`, 0)
+  const fil = somDetEr ? inn : await forbered(inn)
   if (fil.size > MAKS_BILDE) throw new WpFeil(`«${fil.name}» er for stort. Blogeditor tar imot bilder opp til 64 MB.`, 0)
   // Filnavnet står i en overskrift, som bare tar ASCII.
   const navn = fil.name.normalize('NFKD').replace(/[^\x20-\x7e]/g, '').replace(/["\\]/g, '') || 'bilde'

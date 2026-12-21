@@ -16,6 +16,8 @@
 //   <navn>.tekst   tekst som skrives der markøren står
 //   <navn>.tast    en tast som trykkes der markøren står: Enter, Escape, Tab, piltaster,
 //                  Backspace, eller en bokstav, med Control+, Alt+ og Shift+ foran
+//   <navn>.fil     «css-velger sti»: velger fila i filfeltet, som et menneske gjør.
+//                  Chromium fra snap leser bare under ~/snap/chromium/common/
 //   <navn>.stopp   lukk vinduet
 // Forespørsler som feiler, og svar fra 500 og opp, skrives i <navn>.nett.
 // <navn>.klar finnes mens vinduet er oppe.
@@ -38,7 +40,7 @@ if (!navn || !/^[a-z0-9-]{1,30}$/.test(navn) || !adresse || !(minutter > 0)) {
 const MAPPE = '/tmp/blogeditor-vindu'
 mkdirSync(MAPPE, { recursive: true })
 const merke = (hva) => `${MAPPE}/${navn}.${hva}`
-for (const m of ['stopp', 'klar', 'js', 'ut', 'gaa', 'last', 'klikk', 'dra', 'tekst', 'tast', 'bilde']) rmSync(merke(m), { force: true })
+for (const m of ['stopp', 'klar', 'js', 'ut', 'gaa', 'last', 'klikk', 'dra', 'tekst', 'tast', 'fil', 'bilde']) rmSync(merke(m), { force: true })
 
 const port = 9400 + Math.floor(Math.random() * 400)
 // «bredde,høyde». Et smalt vindu prøver flaten slik den er på mobil.
@@ -134,6 +136,13 @@ try {
       await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x2, y: y2, button: 'left', clickCount: 1 })
     }
     if (existsSync(merke('tekst'))) await send('Input.insertText', { text: ta('tekst') })
+    if (existsSync(merke('fil'))) {
+      const linje = ta('fil').trim()
+      const skille = linje.lastIndexOf(' ')
+      const { result } = await send('DOM.getDocument', { depth: 0 })
+      const { result: funnet } = await send('DOM.querySelector', { nodeId: result.root.nodeId, selector: linje.slice(0, skille) })
+      await send('DOM.setFileInputFiles', { nodeId: funnet.nodeId, files: [linje.slice(skille + 1)] })
+    }
     if (existsSync(merke('tast'))) {
       // «Enter», «Control+z», «Alt+ArrowUp», «Control+Shift+z» …
       const deler = ta('tast').trim().split('+')

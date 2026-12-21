@@ -56,6 +56,7 @@ i én visning (Jørn 19.12.2026: ingen Tekstmodus og Bildemodus).
 | `spor.ts`, `Sporbytte.svelte` | De to sporene under Aktuelt. Et innlegg uten spor kan ikke lagres. Flytte til det andre sporet, og nytt innlegg fra et annet |
 | `Innleggsliste.svelte` | Lista med fanene Alle, Kommende arrangementer og På huset |
 | `bilder.ts`, `wp.ts` | Bilder inn i innlegget, og kallene til WordPress |
+| `forbered.ts` | Et opplastet JPEG- eller PNG-bilde snus, skaleres til høyst 2560 piksler og kodes uten EXIF i nettleseren. Størrelsene og formatene til leserne lager WordPress og Imagify |
 | `verktoy.ts` | Utfører verktøyene til agentene i vinduet, ett angresteg per kall |
 | `innhold.css` | Utseendet på innlegget. All stil går gjennom `--editor-*` |
 
@@ -173,7 +174,9 @@ test/wordpress/prov-bro.sh    # veien fra Blogeditor til WordPress, og alt som i
 ```
 
 `test/vindu.mjs` holder et hodeløst nettleservindu mot flaten, og
-`test/v.sh` styrer det (klikk, tekst, taster, JavaScript og skjermbilde).
+`test/v.sh` styrer det (klikk, tekst, taster, filvalg, JavaScript og
+skjermbilde). En fil som skal velges, må ligge under
+`~/snap/chromium/common/`.
 Bruk port 8512, ikke 8510:
 
 ```sh

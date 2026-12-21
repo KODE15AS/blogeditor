@@ -145,7 +145,7 @@
     const endring: Bildeendring = { roter, vannrett, loddrett, utsnitt: helt ? null : { x: u.x, y: u.y, bredde: u.b, hoyde: u.h } }
     try {
       if (erNoytral(farge)) return ferdig(await rediger(media, endring))
-      const ny = await lastOppBilde(await regnUt(media, endring, farge))
+      const ny = await lastOppBilde(await regnUt(media, endring, farge), true)
       if (media.alt) {
         await settAlt(ny.id, media.alt).catch(() => null)
         ny.alt = media.alt
