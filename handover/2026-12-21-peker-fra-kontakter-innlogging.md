@@ -87,6 +87,12 @@ melder til `rutr-gateway` om denne ruten i sin egen oppføring:
 
 Til den er bygget, bruker tjeneren `https://kontakter.kode15.app`.
 
+**Oppdatert 21.12.2026: ruten er i drift.** Fra containeren `blogeditor`
+svarer `http://kontakter.rutr.kode15.app/oidc/jwks` 200,
+`oidc/userinfo` uten token 401 og `oidc/authorize` 404, som ventet.
+Tjeneren bruker rutr-adressen fra nå. Detaljer:
+`kontakter/handover/2026-12-21-peker-fra-rutr-gateway-oidc-ost-vest.md`.
+
 Nettleseren går alltid til `https://kontakter.kode15.app`
 (`oidc/authorize` og `oidc/logout`). `iss` er alltid
 `https://kontakter.kode15.app`, også når tokenet hentes via rutr. Bruk
