@@ -8,6 +8,7 @@
   import Innleggsliste from './innlegg/Innleggsliste.svelte'
   import { lager } from './innlegg/lager.svelte'
   import Redigering from './innlegg/Redigering.svelte'
+  import Sporbytte from './innlegg/Sporbytte.svelte'
   import { nyttISpor, SPOR, type Spor } from './innlegg/spor'
   import Stilpanel from './innlegg/Stilpanel.svelte'
   import { alle } from './innlegg/tre'
@@ -32,7 +33,7 @@
   const PANEL = 'blogeditor-blokkpanel'
   let panel = $state(localStorage.getItem(PANEL) === 'ja')
   let klar = $state(false)
-  let aapen = $state<'' | 'liste' | 'publiser' | 'papirkurv' | 'forkast' | 'meny' | 'stil'>('')
+  let aapen = $state<'' | 'liste' | 'publiser' | 'papirkurv' | 'forkast' | 'forgren' | 'meny' | 'stil'>('')
   let arbeider = $state(false)
 
   onMount(() => {
@@ -184,6 +185,9 @@
           {#each SPOR as s (s.slug)}
             <button role="menuitem" onclick={() => nytt(s)} data-test="meny-nytt">{s.nytt}</button>
           {/each}
+          {#if lager.felter.wpId !== null || lager.ulagret}
+            <button role="menuitem" onclick={() => (aapen = 'forgren')} title="Et nytt innlegg med tittelen, teksten og bildene i dette. Dette røres ikke." data-test="meny-forgren">Nytt innlegg fra dette …</button>
+          {/if}
           <hr />
           <button role="menuitem" onclick={() => (aapen = 'stil')} data-test="meny-stil">Stil for innlegget</button>
           {#if lager.felter.lenke && lager.felter.status === 'publish'}
@@ -262,6 +266,10 @@
       <p class="advarsel">Innlegget er ikke lagret i WordPress, og kan ikke hentes tilbake.</p>
     {/if}
   </Bekreft>
+{/if}
+
+{#if aapen === 'forgren'}
+  <Sporbytte hva="forgren" {meld} lukk={() => (aapen = '')} />
 {/if}
 
 {#if aapen === 'forkast'}

@@ -153,6 +153,16 @@ under bygging».
   innlegg uten spor kan ikke lagres eller publiseres (`lager.hindrer`),
   og bryteren står da gul med «Velg spor». Andre kategorier ligger bak
   «Andre kategorier».
+- **Flytte til det andre sporet:** klikk det andre sporet i bryteren.
+  Har innlegget innhold, spør `Sporbytte.svelte` først: flytt og la
+  Redaktøren skrive teksten om fra fremtid til fortid (eller omvendt),
+  eller flytt og behold teksten. Omskrivingen er en ny samtale hos
+  Redaktøren (`POST /api/oppdrag` med `modus`), som ikke lagrer: den
+  som skriver, ser over og lagrer.
+- **Nytt innlegg fra dette** (menyen `···`): et nytt innlegg med
+  tittelen, teksten, bildene, utdraget og stilen, i det sporet du
+  velger. Det gamle røres ikke. Velges det andre sporet, får du det
+  samme spørsmålet om omskriving.
 - **Menyen `···`:** nytt arrangement, nytt innlegg i På huset, stil for
   innlegget, gjør om til utkast, forkast endringene, papirkurven, og
   agentene og modellene.
@@ -570,5 +580,12 @@ Gjort 21.12.2026, testrapport 1 fra Jørn (20.12):
   ikke lagres. Prøvd mot `kode15.no` uten å skrive dit: fanene telte 3,
   0 og 1, og «Lagre utkast» på et nytt innlegg uten spor ga «Velg spor
   øverst i innlegget …» og sendte ingenting. Arbeidskopien er ryddet bort.
-- «NYE WEB SIDER FOR KODE15» (354) og «Hei, verden!» (1) står fortsatt
-  uten spor. De vises ikke under Aktuelt før de får et.
+- «NYE WEB SIDER FOR KODE15» (354) har fått sporet «Kommende
+  arrangementer» (teksten ser fram mot 2027), og står under Arrangementer
+  på `/aktuelt/`. «Hei, verden!» (1), eksempelet fra WordPress, står
+  uten spor til Jørn har bestemt hva som skal skje med det.
+- Flytte til det andre sporet og «Nytt innlegg fra dette» er prøvd i
+  vinduet mot innlegg 354 med «Behold teksten»: flyttingen ble forkastet
+  og kopien slettet, og ingenting ble lagret i WordPress. Omskrivingen
+  hos Redaktøren er ikke prøvd med modell ennå. `/api/oppdrag` avviser en
+  agent som ikke finnes.

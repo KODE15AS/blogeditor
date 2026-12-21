@@ -140,6 +140,22 @@ class Lager {
     this.bytt(tomme(), tilDokument('', []), false)
   }
 
+  /**
+   * Et nytt innlegg med dette som utgangspunkt: tittelen, blokkene,
+   * utdraget, det fremhevede bildet og stilen, med `kategorier`. Det
+   * gamle innlegget røres ikke. Det nye lagres som arbeidskopi med en
+   * gang, så det står i lista selv om ingen skriver i det.
+   */
+  async forgren(kategorier: number[]) {
+    await this.skrivNaa()
+    const { tittel, blokker } = this.innhold()
+    const f = $state.snapshot(this.felter)
+    const felter: Felter = { ...tomme(), utdrag: f.utdrag, kategorier, fremhevet: f.fremhevet, stil: f.stil }
+    this.bytt(felter, tilDokument(tittel, blokker), true)
+    const kopi: Arbeidskopi = { ...felter, tittel, blokker, ulagret: true, endret: Date.now() }
+    await kall('PUT', `/api/arbeidskopier/${felter.nokkel}`, kopi).catch(() => null)
+  }
+
   async aapneKopi(nokkel: string) {
     await this.skrivNaa()
     this.vis(await kall<Arbeidskopi>('GET', `/api/arbeidskopier/${nokkel}`))

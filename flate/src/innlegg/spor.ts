@@ -5,11 +5,28 @@ import { lager } from './lager.svelte'
 import { nyKategori, type Kategori } from './wp'
 
 export const SPOR = [
-  { slug: 'kommende-arrangementer', navn: 'Kommende arrangementer', nytt: 'Nytt arrangement' },
-  { slug: 'pa-huset', navn: 'På huset', nytt: 'Nytt innlegg i På huset' },
+  { slug: 'kommende-arrangementer', navn: 'Kommende arrangementer', nytt: 'Nytt arrangement', tid: 'fremtid' },
+  { slug: 'pa-huset', navn: 'På huset', nytt: 'Nytt innlegg i På huset', tid: 'fortid' },
 ] as const
 
 export type Spor = (typeof SPOR)[number]
+
+/** «fra fremtid til fortid», eller omvendt. */
+export function tidsbytte(fra: Spor, til: Spor): string {
+  return `fra ${fra.tid} til ${til.tid}`
+}
+
+/** Oppdraget til Redaktøren når innlegget som er åpent, har byttet spor. */
+export function omskriving(fra: Spor, til: Spor, nytt: boolean): string {
+  const hva = nytt
+    ? `Innlegget som er åpent, er et nytt innlegg i «${til.navn}», laget fra et innlegg i «${fra.navn}».`
+    : `Innlegget som er åpent, er flyttet fra «${fra.navn}» til «${til.navn}».`
+  const hvordan =
+    til.tid === 'fortid'
+      ? 'Skriv det om fra fremtid til fortid, så det forteller hva som skjedde, og ikke inviterer til noe som skal skje.'
+      : 'Skriv det om fra fortid til fremtid, så det inviterer til noe som skal skje, og ikke forteller hva som skjedde.'
+  return `${hva} ${hvordan} Rett tittelen og utdraget også. Behold fakta, navn og bildene. Det du ikke vet, som hvordan det gikk eller en ny dato, finner du ikke på: skriv en tydelig plassholder i hakeparentes, og si fra om den. Lagre ikke: skribenten ser over og lagrer selv.`
+}
 
 /** Sporet til et innlegg, ut fra kategoriene det har. */
 export function sporFor(kategorier: number[], liste: Kategori[]): Spor | null {

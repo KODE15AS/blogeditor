@@ -8,6 +8,7 @@
   import Bilderedigering from './Bilderedigering.svelte'
   import Bildevelger from './Bildevelger.svelte'
   import { lager } from './lager.svelte'
+  import Sporbytte from './Sporbytte.svelte'
   import { erStandard, medSpor, SPOR, sporFor, type Spor } from './spor'
   import { hentMedia, nyKategori, type Media } from './wp'
 
@@ -38,8 +39,16 @@
 
   const sporet = $derived(sporFor(lager.felter.kategorier, lager.kategoriliste))
 
+  /** Sporet innlegget skal flyttes til, når Sporbytte.svelte spør først. */
+  let flytt = $state<Spor | null>(null)
+
   async function velgSpor(s: Spor) {
     if (sporet?.slug === s.slug) return
+    const { tittel, blokker } = lager.innhold()
+    if (sporet && (tittel || blokker.length)) {
+      flytt = s
+      return
+    }
     try {
       lager.sett({ kategorier: await medSpor(lager.felter.kategorier, s) })
     } catch (e) {
@@ -158,6 +167,9 @@
 
 {#if velger}
   <Bildevelger tittel="Fremhevet bilde" velg={velgFremhevet} lukk={() => (velger = false)} />
+{/if}
+{#if flytt}
+  <Sporbytte hva="flytt" til={flytt} {meld} lukk={() => (flytt = null)} />
 {/if}
 {#if redigeres}
   <Bilderedigering media={redigeres} ferdig={velgFremhevet} lukk={() => (redigeres = null)} />

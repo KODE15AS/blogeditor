@@ -69,6 +69,13 @@
     localStorage.setItem(SKJULT, visSamtale ? 'nei' : 'ja')
   }
 
+  // Editoren ga en agent et oppdrag (Sporbytte.svelte): samtalen vises.
+  onMount(() => {
+    const vis = () => !visSamtale && byttSamtale()
+    window.addEventListener('blogeditor-vis-samtale', vis)
+    return () => window.removeEventListener('blogeditor-vis-samtale', vis)
+  })
+
   // --- Fokus ---
   // Samtalen (code-server og Zoo Code) tar fokus når den er ferdig
   // lastet, og når en agent er ferdig med et svar. Skribenten skriver i

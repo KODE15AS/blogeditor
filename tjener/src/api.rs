@@ -136,17 +136,24 @@ pub async fn zoo(State(app): State<Arc<App>>) -> Svar<Value> {
 #[derive(Deserialize)]
 pub struct OppdragInn {
     tekst: String,
+    /// Agenten oppdraget går til. Uten: den som er valgt.
+    #[serde(default)]
+    modus: Option<String>,
 }
 
-/// Starter en ny samtale hos agenten som er valgt. Krever at et vindu
-/// er åpent: Zoo Code arbeider bare da.
+/// Starter en ny samtale hos agenten som er valgt, eller hos `modus`.
+/// Krever at et vindu er åpent: Zoo Code arbeider bare da.
 pub async fn oppdrag(State(app): State<Arc<App>>, Json(o): Json<OppdragInn>) -> Svar<Value> {
     if o.tekst.trim().is_empty() {
         return Err(Feil(StatusCode::BAD_REQUEST, "Oppdraget er tomt.".into()));
     }
     let f = innstillinger::les_fasit(&app)?;
     let i = innstillinger::les(&app, &f);
-    let agent = hugr::gjeldende_agent(&f, &i, &app.t.lock().await.agent);
+    let agent = match o.modus {
+        Some(m) if f.agent(&m).is_some() => m,
+        Some(m) => return Err(Feil(StatusCode::BAD_REQUEST, format!("Agenten «{m}» finnes ikke."))),
+        None => hugr::gjeldende_agent(&f, &i, &app.t.lock().await.agent),
+    };
     let profil = f.agent(&agent).map(|a| a.trinn.clone()).unwrap_or_default();
     match hugr::kommando(&app, json!({ "kommando": "oppdrag", "tekst": o.tekst, "modus": agent, "profil": profil }), Duration::from_secs(8)).await {
         Some(svar) => Ok(Json(svar)),
