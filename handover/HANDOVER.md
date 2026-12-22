@@ -405,7 +405,7 @@ ikke.
 | Kall fra rutr med en falsk overskrift fra Tailscale | Slipper ikke inn |
 | Publisering i sandkassen | Virker (gjennom Tailscale-veien) |
 | En innlogget person uten rollen | Ikke prøvd med en ekte person. Svaret er en kort side med «Logg ut» |
-| «Logg ut overalt» i Kontakter | Ikke prøvd (Jørn hoppet over). Flaten spør hvert 2,5 sekund, og Kontakter spørres på nytt etter 300 sekunder |
+| «Logg ut overalt» i Kontakter, og inn igjen | Virker (Jørn 22.12) |
 
 Første innlogging viste at e-posten til Jørn i Kontakter er
 `jorn@kode15.no`, ikke den på `kode15.no`. Broen lagde da to nye brukere
