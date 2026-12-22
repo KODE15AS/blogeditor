@@ -79,6 +79,11 @@ containeren og modusene kan, ikke av hva reglene sier:
 
 - Containeren har ikke `docker.sock`, ikke `~/dev` og ingen nøkler til
   GitHub. Bare `data/` og `secrets/opper` (skrivebeskyttet) er montert.
+- Nøkkelen til Opper ligger i `/hemmelig`, som bare root kan åpne.
+  Tjeneren leser den som root og går over til `coder`, som code-server
+  kjører som (`tjener/src/main.rs`, `bli_vanlig_bruker`). Code-server har
+  ingen terminal, heller ikke for mennesker, og prosessene i containeren
+  når bare `/intern/` og `/mcp`.
 - Hver modus har bare gruppen `mcp` og bare MCP-tjeneren `blogeditor`
   (`tjener/src/mcp.rs`). Ingen lesing, skriving eller kommandoer. De
   innebygde modusene i Zoo Code er overstyrt med tomme (`tjener/src/hugr.rs`).
@@ -156,8 +161,11 @@ docker compose up -d --build
 curl -fsS http://127.0.0.1:8510/healthz
 ```
 
-Flaten nås på tailnettet: `https://cadify104raven.tail14de1b.ts.net:8447/`
-(`tailscale serve --bg --https=8447 http://127.0.0.1:8510`).
+Flaten nås på `https://blogeditor.kode15.app`, gjennom rutr-gateway
+(modus web), med innlogging i Kontakter (`tjener/src/innlogging.rs`).
+Tjeneren kjenner kall fra rutr på adressen (`BLOGEDITOR_RUTR`), og
+krever da en økt med `blogeditor:redigere`. Tailscale Serve på `:8447`
+er stengt (Jørn 22.12.2026). Porten på 127.0.0.1 er for healthcheck.
 
 **Oppdatering i drift (Jørn 21.12.2026):** Cursor-agenten bygger og
 starter `blogeditor` på nytt selv når prøvene er grønne, uten bestilling.
@@ -165,12 +173,19 @@ Det er et bevisst avvik fra norm «bestilling» for denne drengen. En
 omstart avbryter samtalen for den som skriver; arbeidskopien tas vare på.
 Det som er satt i drift, står i handoveren.
 
-Hvem som får bruke Blogeditor, skal tildeles i drengen `kontakter`
-(handoveren, «Innlogging via Kontakter»). Til da er det tailnettet.
+Hvem som får bruke Blogeditor, bestemmes i Kontakter: rollen
+«Blogeditor» med den ene rettigheten `blogeditor:redigere`, som også
+gir publisering. Rettigheter og roller lager Jørn i flaten i Kontakter,
+og mennesker gir rollen. Agenten registrerer dem ikke selv. Hver person
+er sin egen bruker på `kode15.no`, funnet på e-posten fra Kontakter
+(broen 0.4.0 lager den første gang). Janne bruker wp-admin, ikke
+Blogeditor (Jørn 22.12.2026).
 
 ## Prøver
 
-`cd tjener && cargo test` og `cd flate && npm run check && npm test`.
+`bash sjekk.sh` (grønn før hver commit): `cargo test`, ingen
+advarsler, `svelte-check`, `vitest`, `php -l` på broen, skriptene og
+compose-filene.
 
 Prøveoppsettet er prøve-WordPress (7.2), en liksom-rutr foran den og
 prøve-Blogeditor (`test/wordpress/compose.yaml`):
@@ -194,8 +209,9 @@ touch /tmp/blogeditor-vindu/e.stopp
 
 I det vinduet står samtalen tom og Montserrat mangler. Det er vinduet,
 ikke flaten (`docs/erfaringsoverforing.md`, E15). Samtalen prøves
-gjennom Tailscale-adressen, uten `BLOGEDITOR_BRUKER`. Den adressen går
-til den ekte Blogeditor: prøv samtalen der uten å lagre i WordPress.
+gjennom sandkassen på tailnettet (`:8449`), uten `BLOGEDITOR_BRUKER`.
+Den ekte Blogeditor krever innlogging i Kontakter, som et hodeløst
+vindu ikke kan gjøre.
 
 Verktøyene til agentene prøves uten modell, mens et vindu er åpent:
 

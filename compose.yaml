@@ -1,6 +1,7 @@
 # Blogeditor: én container (norm «container»). Den nås på
 # https://blogeditor.kode15.app gjennom rutr-gateway, med innlogging i
-# Kontakter. Porten på 127.0.0.1 nås gjennom Tailscale Serve (se README.md).
+# Kontakter. Porten på 127.0.0.1 er for healthcheck; Tailscale Serve på
+# :8447 er stengt (Jørn 22.12.2026).
 #
 # Containeren har ikke docker.sock, ikke ~/dev og ingen nøkler til
 # GitHub. Det eneste den når utenfor seg selv, er Opper og WordPress.

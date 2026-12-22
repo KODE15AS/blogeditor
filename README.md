@@ -13,7 +13,7 @@ med innholdet, og de publiserer aldri.
 
 | Hva | Tilgang | URL |
 |---|---|---|
-| Blogeditor | 🔒 Kun Tailscale (bare Jørns bruker) | https://cadify104raven.tail14de1b.ts.net:8447/ |
+| Blogeditor | 🌐 Offentlig (krever innlogging i Kontakter og rollen «Blogeditor») | https://blogeditor.kode15.app |
 | Healthcheck | 🔒 Kun lokalt på raven | http://127.0.0.1:8510/healthz |
 | Nettsiden innleggene publiseres på | 🌐 Offentlig | https://kode15.no |
 | Sandkassen: Blogeditor mot prøve-WordPress, for å prøve uten at noe havner på kode15.no | 🔒 Kun Tailscale (bare Jørns bruker) | https://cadify104raven.tail14de1b.ts.net:8449/ |
@@ -43,7 +43,7 @@ hemmelighet mot WordPress.
 | Agentenes verktøy | Virker når de kalles direkte |
 | Agentene | Nøkkelen til Opper er levert 19.12, og en samtale med en agent er prøvd av Jørn |
 | `kode15.no` | Koblet til. Lesing, utkast, endring, opplasting av bilde og papirkurv er prøvd 19.12 (prøvene er slettet). Ingenting er publisert der ennå |
-| Innlogging gjennom Kontakter | Ikke påbegynt. Adgangen er Tailscale-brukeren |
+| Innlogging gjennom Kontakter | Virker, prøvd i drift 22.12: innlogging, utlogging og stille innlogging etter omstart |
 
 Hva som gjenstår, og i hvilken rekkefølge, står i
 [`handover/HANDOVER.md`](handover/HANDOVER.md) («Det som gjenstår»).

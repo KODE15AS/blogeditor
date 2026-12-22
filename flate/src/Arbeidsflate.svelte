@@ -198,7 +198,7 @@
 <div class="flate">
   <header class="topp">
     <button class="ikon" onclick={byttSamtale} title={visSamtale ? 'Skjul samtalen' : 'Vis samtalen'} aria-label="Vis eller skjul samtalen" data-test="bytt-samtale"><Ikon navn="panel" /></button>
-    <img class="logo" src="/flate/kode15-app-logo.png" alt="KODE15.app" />
+    <a class="logolenke" href="https://kode15.app/" title="Til kode15.app" data-test="logo"><img class="logo" src="/flate/kode15-app-logo.png" alt="KODE15.app" /></a>
     {#if sandkasse}
       <span class="sandkasse" title="Koblet til {nettsted}. Ingenting her havner på kode15.no." data-test="sandkasse">Sandkasse</span>
     {/if}
@@ -357,6 +357,10 @@
     align-items: center;
     gap: 8px;
     padding: 0 12px 0 8px;
+  }
+  .logolenke {
+    display: flex;
+    flex: none;
   }
   .logo {
     height: 26px;

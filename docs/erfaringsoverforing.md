@@ -293,8 +293,8 @@ Med `BLOGEDITOR_BRUKER` satt sender `test/vindu.mjs`
 feiler kallene etter Montserrat hos Google og etter webviewen til Zoo
 Code: overskriftene vises i reserveskriften, og samtalen står tom. Det
 er vinduet, ikke flaten. For å se samtalen og skriften åpnes vinduet
-gjennom Tailscale-adressen, uten `BLOGEDITOR_BRUKER`:
-`node test/vindu.mjs m https://cadify104raven.tail14de1b.ts.net:8447/`.
+gjennom sandkassen på tailnettet, uten `BLOGEDITOR_BRUKER`:
+`node test/vindu.mjs m https://cadify104raven.tail14de1b.ts.net:8449/`.
 
 **Prøves med:** les endringsloggen ved hver oppgradering. Kommer
 kjøring uten vindu, endrer det mye.

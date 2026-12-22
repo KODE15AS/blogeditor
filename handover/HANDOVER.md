@@ -14,6 +14,14 @@ Blogeditor er i bruk: nøkkelen til Opper (agentene har ikke svart
 ennå), koblingen til `kode15.no`, og innlogging gjennom Kontakter
 (etappe 7). De står under «Det som gjenstår» nederst.
 
+**Tilstanden 22.12.2026:** Blogeditor er på åpent nett,
+`https://blogeditor.kode15.app`, med innlogging gjennom Kontakter
+(etappe 7, levert og prøvd i drift). Rollen «Blogeditor» med
+`blogeditor:redigere` slipper inn, og den gir alt, også å publisere.
+Hver person skriver som sin egen bruker på `kode15.no`. Tailscale Serve
+på `:8447` er stengt. Janne bruker wp-admin, ikke Blogeditor
+(Jørn 22.12).
+
 **Tilstanden 19.12.2026:** Blogeditor er koblet til `kode15.no` over
 Øst-Vest, uten hemmelighet mot WordPress (Jørn 19.12). Containeren står
 på nettet `rutr-blogeditor`, og lesing som Jørns bruker på `kode15.no`
@@ -343,30 +351,68 @@ Se «Åpent» om flytende skriftstørrelse.
 
 ### Etappe 7: innlogging og navn
 
-- [ ] Rettigheten `blogeditor:redigere` og den offentlige klienten
+- [x] Rettigheten `blogeditor:redigere` og den offentlige klienten
       `blogeditor` er registrert i Kontakter
-      (`kontakter/docs/koble-til-kontakter.md`).
-- [ ] Rollen «Blogeditor» i Kontakter har `blogeditor:redigere`, den
+      (`kontakter/docs/koble-til-kontakter.md`). Klienten har begge
+      adressene: `/oidc/tilbake` og `/` (for utloggingen). Rettigheten
+      laget Jørn i flaten (22.12). Én rettighet per Drengr, og
+      rettigheter og roller lages bare av Jørn.
+- [x] Rollen «Blogeditor» i Kontakter har `blogeditor:redigere`, den
       ene rettigheten (Jørn 22.12.2026). Den gir alt, også å publisere. Jørn
       bestemte 19.12.2026: rollen kan gis til super admin og til hvilken
       som helst annen kontakt. Det erstatter beslutningen fra 15.12 om at
       bare super admin slipper inn, og ønsket om at rollen «Super admin»
       skal kunne få nye rettigheter. Ingen endring i Kontakter trengs.
-- [ ] Innlogging med OIDC. Hver sti krever gyldig økt før code-server ser
-      den.
-- [ ] `https://blogeditor.kode15.app` i modus «Kun Tailscale». Tailscale
-      Serve tas bort.
+      Rollen har Jørn. Janne skal ikke ha den (Jørn 22.12).
+- [x] Innlogging med OIDC (`tjener/src/innlogging.rs`): offentlig
+      klient med PKCE (S256), scope `openid profile email`. Nettleseren
+      går til `https://kontakter.kode15.app`, og tjeneren henter token,
+      userinfo og nøklene over Øst-Vest (`http://kontakter.rutr.kode15.app`).
+      Signaturen på ID-tokenet (ES256) sjekkes, fordi Øst-Vest ikke er
+      TLS. Hver sti unntatt `/oidc/*`, `/flate/*` og `/healthz` krever en
+      økt før code-server ser den. En side sendes til innloggingen, og
+      `fetch` og WebSocket får 401, og flaten laster siden på nytt.
+- [x] Stille innlogging: `prompt=none` først, og vanlig innlogging når
+      Kontakter svarer `login_required`. Økten varer like lenge som
+      tilgangstokenet (1 time), og fornyes i en skjult ramme før den går
+      ut. Rettigheten spørres på nytt hos Kontakter etter
+      `kode15_sjekk_sekunder` (300), og `gyldig_til` håndheves.
+- [x] Én skriver om gangen. Den neste ser «Jørn skriver i Blogeditor nå»
+      og kan ta over.
+- [x] Hver person er sin egen bruker i WordPress, funnet på e-posten
+      fra Kontakter og med navnet derfra (Jørn 21.12). Broen 0.4.0 lager
+      brukeren første gang, og skriver `sub` på innlegget
+      (`_blogeditor_person`).
+- [x] `https://blogeditor.kode15.app` i modus web bak rutr-gateway
+      (Jørn 21.12: åpent nett, ikke «Kun Tailscale»). Tailscale Serve på
+      `:8447` er stengt (22.12).
+- [x] Terminalen i code-server er lukket for mennesker også, og
+      nøkkelen til Opper er utenfor rekkevidde (se «Prøvd, og hvordan»).
+- [x] Logoen i flaten går til `https://kode15.app/`, og `blogeditor`
+      står i Drengr-menyen der (KODE15AS, Jørn 22.12).
 
 Ferdig når: en person med rollen «Blogeditor» kommer inn med
 innloggingen fra Kontakter, og en innlogget person uten rollen gjør det
 ikke.
-**Status:** ikke påbegynt, men ikke lenger blokkert: med en egen rolle
-venter den ikke på Kontakter. I dag er adgangen Tailscale-brukeren:
-`BLOGEDITOR_BRUKERE` i `.env`. Før andre enn Jørn får rollen, må
-terminalen i code-server være lukket (se «Kjent, ikke løst»). Janne skal
-få rollen når denne etappen er bygd (Jørn 21.12.2026). Til da skriver hun
-i wp-admin, og Blogeditor sier fra før den lagrer over et innlegg hun har
-endret.
+**Status:** levert og prøvd i drift 21.–22.12.2026:
+
+| Prøve | Resultat |
+|---|---|
+| Ekte innlogging (Jørn, passkey): kodebyttet over rutr, signaturen, `name` og rettigheten fra userinfo | Virker, tre ganger 22.12 |
+| «Logg ut» via `oidc/logout`, tilbake til `https://blogeditor.kode15.app/` | Virker, to ganger |
+| Omstart: rett inn igjen med `prompt=none` | Virker: omstart 12:38:04, innlogget 12:38:06 uten at Jørn gjorde noe |
+| Uten økt: en side går til Kontakter, `/api` og `/ide/` (ramme og WebSocket) får 401, `/mcp` 403 | Virker |
+| Kall fra rutr med en falsk overskrift fra Tailscale | Slipper ikke inn |
+| Publisering i sandkassen | Virker (gjennom Tailscale-veien) |
+| En innlogget person uten rollen | Ikke prøvd med en ekte person. Svaret er en kort side med «Logg ut» |
+| «Logg ut overalt» i Kontakter | Ikke prøvd (Jørn hoppet over). Flaten spør hvert 2,5 sekund, og Kontakter spørres på nytt etter 300 sekunder |
+
+Første innlogging viste at e-posten til Jørn i Kontakter er
+`jorn@kode15.no`, ikke den på `kode15.no`. Broen lagde da to nye brukere
+samtidig (id 3 og 4). Det er rettet med en lås i broen. Etter ja fra
+Jørn har brukeren `jorn` (id 2) fått `jorn@kode15.no`, og id 3 og 4 er
+slettet (de hadde ikke skrevet noe). Backup:
+`~/backups/wordpress-kode15-no-2026-12-22-brukere/`.
 
 ## Det som gjenstår
 
@@ -381,10 +427,8 @@ I den rekkefølgen det låser opp mest:
 3. **Første innlegg på `kode15.no`**, publisert av Jørn, og
    sammenligningen av stilen mot editoren (etappe 4 og 6). Veien er
    prøvd 19.12 med et utkast og et bilde som er slettet igjen.
-4. **Innlogging gjennom Kontakter** (etappe 7), med en egen rolle
-   «Blogeditor».
-5. **Terminalen i code-server** må være lukket for mennesker før andre
-   enn Jørn slipper inn (se «Åpent»).
+4. ~~Innlogging gjennom Kontakter~~ (etappe 7). Gjort 21.–22.12.2026.
+5. ~~Terminalen i code-server~~ er lukket (22.12.2026).
 
 ## Hos andre drenger
 
@@ -395,11 +439,13 @@ eier-repoet. Blogeditor har ikke endret noe hos de andre utenom pekerne.
 |---|---|---|
 | `bitvordr` | `shared/opper` er levert til `secrets/opper/` (19.12). `shared/blogeditor-wordpress` er avlyst (Jørn 19.12) | `bitvordr/handover/2026-12-15-peker-fra-blogeditor-opper-og-wordpress.md` |
 | `wordpress-kode15-no` | Gjort der 19.12: eget nett, en bruker med Jørns e-post, og broen 0.3.0 med `blogeditor-bro.conf` og `BLOGEDITOR_KILDER`. Grensene for opplasting var 512M hele tiden. Ingenting gjenstår | `wordpress-kode15-no/handover/2026-12-19-peker-fra-blogeditor-bro-0-3-0.md` |
-| `rutr-gateway` | Gjort der 19.12: oppføring i drengregisteret, nettet `rutr-blogeditor` og Øst-Vest-ruten for `/wp-json/*`. `rutr-nett.py sjekk` er i orden med containeren på nettet. Senere Nord-Sør `blogeditor.kode15.app` i modus `tailscale` | `rutr-gateway/handover/2026-12-19-peker-fra-blogeditor-staar-paa-nettet.md` |
+| `rutr-gateway` | Gjort der 19.12: oppføring i drengregisteret, nettet `rutr-blogeditor` og Øst-Vest-ruten for `/wp-json/*`. 21.12: Øst-Vest til Kontakter (`/oidc/token`, `/oidc/userinfo`, `/oidc/jwks`), og Nord-Sør `blogeditor.kode15.app` i modus web (lagt inn herfra, på Jørns fullmakt) | `rutr-gateway/handover/2026-12-19-peker-fra-blogeditor-staar-paa-nettet.md` |
 | `wordpress-kode15-no` (Aktuelt) | Siden «Aktuelt» henter innleggene på kategoriene `kommende-arrangementer` og `pa-huset` | `wordpress-kode15-no/handover/2026-12-19-peker-fra-blogeditor-sporene-under-aktuelt.md` |
-| `kontakter` | Ingenting å endre. Ønsket om at «Super admin» skal kunne få rettigheter, er trukket (Jørn 19.12). Rollen «Blogeditor» lages av super admin i flaten, eller av agenten på beskjed | `kontakter/handover/2026-12-19-peker-fra-blogeditor-egen-rolle.md` |
-| `deploi-dns` | A-post `blogeditor.kode15.app` til Tailscale-adressen (ordre). Ikke sendt: hører til etappe 7 | |
-| `sikkerhetssjef` | Peker før blogeditor åpnes på åpent nett. Ikke sendt | |
+| `kontakter` | Klienten `blogeditor`, rettigheten `blogeditor:redigere` og rollen «Blogeditor» (21.–22.12). Kvittering med prøvene: `kontakter/handover/2026-12-21-kvittering-fra-blogeditor.md` | `handover/2026-12-21-peker-fra-kontakter-innlogging.md` |
+| `wordpress-kode15-no` (broen) | Broen 0.4.0 med låsen (22.12): egen bruker per person, laget første gang, navnet fra Kontakter. Brukeren `jorn` har `jorn@kode15.no` | |
+| `deploi-dns` | A-post `blogeditor.kode15.app` til `62.92.43.149` (21.12, commit 08b3f68, lagt inn herfra) | |
+| `KODE15AS` | `blogeditor` i Drengr-menyen på `https://kode15.app` (22.12, på beskjed fra Jørn) | |
+| `sikkerhetssjef` | Peker om at blogeditor er på åpent nett (22.12) | `sikkerhetssjef/handover/2026-12-22-peker-fra-blogeditor-paa-aapent-nett.md` |
 
 ## Åpent
 
@@ -444,11 +490,14 @@ Kjent, ikke løst:
 - **Imagify på `kode15.no`.** Hvert bilde som lastes opp, sendes
   automatisk til Imagify og trekker av kvoten på Imagify-kontoen. Det
   gjelder også bilder fra Blogeditor.
-- **Terminalen i code-server.** Agentene har ingen terminal. Et
-  menneske som er logget inn og åpner `/ide/` direkte, kan åpne en. I
-  dag er det bare Jørn. Før flere slipper inn, må det være vist at en
-  bruker ikke kan åpne en terminal i containeren eller lese nøkkelen
-  til Opper.
+- **Terminalen i code-server** er lukket (22.12.2026), i tre lag:
+  tjeneren starter som root, leser nøkkelen til Opper i `/hemmelig` (bare
+  root kan åpne mappen) og går over til `coder` før noe annet. En prosess
+  som `coder` kan ikke lese nøkkelen, minnet til tjeneren eller miljøet
+  til PID 1 (prøvd). Prosessene i containeren når bare `/intern/` og
+  `/mcp`, ikke `/api/wp`. Panelet med terminalen er skjult, tastene er
+  tatt bort, og skallet er `/usr/sbin/nologin`. En ny nøkkel fra
+  Bitvordr gjelder etter en omstart.
 - **Flytende skriftstørrelse.** Prøve-WordPress gjør en overstyrt
   størrelse på 20 px om til `clamp(14px, …, 20px)` i den publiserte
   siden, fordi temaet der har flytende typografi. På en smal skjerm er
