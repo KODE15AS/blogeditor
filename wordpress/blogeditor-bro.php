@@ -89,20 +89,37 @@ function blogeditor_bro_person() {
     return preg_match('/^[a-z]+:[A-Za-z0-9@._+-]{1,120}$/', $id) ? $id : '';
 }
 
-/** Lager brukeren for en person som skriver i Blogeditor for første gang. */
+/**
+ * Lager brukeren for en person som skriver i Blogeditor for første gang.
+ * Flaten gjør flere kall samtidig når den starter. Låsen i databasen gjør
+ * at bare ett av dem lager brukeren, og de andre finner den.
+ */
 function blogeditor_bro_ny_bruker($epost, $navn) {
-    $grunn = sanitize_user(strstr($epost, '@', true), true) ?: 'blogeditor';
-    $login = $grunn;
-    for ($n = 2; username_exists($login); $n++) {
-        $login = $grunn . $n;
+    global $wpdb;
+    if ((int) $wpdb->get_var("SELECT GET_LOCK('blogeditor_bro_ny_bruker', 10)") !== 1) {
+        return new WP_Error('blogeditor_bro', 'Fikk ikke låsen for å lage brukeren. Prøv igjen.');
     }
-    return wp_insert_user(array(
-        'user_login' => $login,
-        'user_email' => $epost,
-        'user_pass' => wp_generate_password(40, true, true),
-        'display_name' => $navn !== '' ? $navn : $login,
-        'role' => 'editor',
-    ));
+    try {
+        clean_user_cache(0);
+        $id = (int) $wpdb->get_var($wpdb->prepare("SELECT ID FROM $wpdb->users WHERE user_email = %s LIMIT 1", $epost));
+        if ($id) {
+            return $id;
+        }
+        $grunn = sanitize_user(strstr($epost, '@', true), true) ?: 'blogeditor';
+        $login = $grunn;
+        for ($n = 2; username_exists($login); $n++) {
+            $login = $grunn . $n;
+        }
+        return wp_insert_user(array(
+            'user_login' => $login,
+            'user_email' => $epost,
+            'user_pass' => wp_generate_password(40, true, true),
+            'display_name' => $navn !== '' ? $navn : $login,
+            'role' => 'editor',
+        ));
+    } finally {
+        $wpdb->query("SELECT RELEASE_LOCK('blogeditor_bro_ny_bruker')");
+    }
 }
 
 add_filter('determine_current_user', function ($bruker) {

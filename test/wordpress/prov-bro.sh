@@ -49,6 +49,10 @@ prov "Prøve Person" "$(fra blogeditor -H "X-Blogeditor-Bruker: $NY" "${NAVN[@]}
 prov "Nytt Navn" "$(fra blogeditor -H "X-Blogeditor-Bruker: $NY" -H "X-Blogeditor-Navn: $(printf 'Nytt Navn' | base64)" "$RUTR$MEG" | felt name)" "et nytt navn i Kontakter blir nytt visningsnavn"
 prov editor "$(./wp.sh user get "$NY" --field=roles 2>/dev/null)" "den nye brukeren er redaktør"
 ./wp.sh user delete "$NY" --yes >/dev/null 2>&1 || { echo "FEIL  fikk ikke slettet prøvebrukeren $NY"; feil=1; }
+SAMTIDIG="blogeditor-samtidig-$$@example.com"
+for _ in 1 2 3 4 5 6; do fra blogeditor -H "X-Blogeditor-Bruker: $SAMTIDIG" "${NAVN[@]}" -o /dev/null "$RUTR$MEG" & done; wait
+prov 1 "$(./wp.sh user list --search="$SAMTIDIG" --search-columns=user_email --format=count 2>/dev/null)" "seks kall samtidig fra en ny person gir én bruker"
+for u in $(./wp.sh user list --search="$SAMTIDIG" --search-columns=user_email --field=ID 2>/dev/null); do ./wp.sh user delete "$u" --yes >/dev/null 2>&1; done
 prov 401 "$(kode fra blogeditor "$RUTR$MEG")" "uten X-Blogeditor-Bruker: et vanlig kall uten innlogging"
 prov 404 "$(kode fra blogeditor "${B[@]}" "$RUTR/wp-admin/")" "utenfor /wp-json/ slipper ikke gjennom rutr"
 
