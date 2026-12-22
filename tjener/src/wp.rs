@@ -17,8 +17,8 @@
 //! WordPress, som broen lager første gang og gir navnet fra Kontakter
 //! (Jørn 21.12.2026).
 //!
-//! Å publisere krever `blogeditor:publiser`, spurt ferskt hos Kontakter
-//! (`innlogging.rs`). Det gjelder også å oppdatere et publisert innlegg.
+//! Før noe publiseres, spørres Kontakter ferskt om personen fortsatt har
+//! `blogeditor:redigere` (`innlogging.rs`). Det gjelder også å oppdatere et publisert innlegg.
 //!
 //! Bare det editoren trenger, sendes videre: innlegg, media, kategorier,
 //! stikkord og «meg». Alt annet i WordPress er stengt herfra.

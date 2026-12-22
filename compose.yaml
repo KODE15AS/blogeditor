@@ -20,7 +20,7 @@ services:
       # på tailnettet.
       BLOGEDITOR_BRUKERE: "${BLOGEDITOR_BRUKERE:-}"
       # blogeditor.kode15.app: kall fra rutr-gateway (adressen på nettet
-      # under) krever innlogging gjennom Kontakter, med blogeditor:bruk.
+      # under) krever innlogging gjennom Kontakter, med blogeditor:redigere.
       # Nettleseren går til OIDC_UTSTEDER, tjeneren til OIDC_INTERN over
       # Øst-Vest (norm «rutr»). Offentlig klient med PKCE: ingen hemmelighet.
       BLOGEDITOR_RUTR: 172.31.200.210
@@ -31,8 +31,9 @@ services:
       OIDC_INTERN: http://kontakter.rutr.kode15.app
       OIDC_KLIENT: blogeditor
       OIDC_TILBAKE: https://blogeditor.kode15.app/oidc/tilbake
-      # Å publisere krever denne rettigheten i tillegg. «-»: blogeditor:bruk er nok.
-      BLOGEDITOR_RETTIGHET_PUBLISER: "${BLOGEDITOR_RETTIGHET_PUBLISER:-blogeditor:publiser}"
+      # Én rettighet (Jørn 22.12.2026): blogeditor:redigere, i rollen
+      # «Blogeditor». Den gir alt, også å publisere.
+      BLOGEDITOR_RETTIGHET: "${BLOGEDITOR_RETTIGHET:-blogeditor:redigere}"
       OPPER_BASE: "${OPPER_BASE:-https://api.opper.ai/v3/compat}"
       # WordPress over Øst-Vest (norm «rutr»): adressen (uten /wp-json)
       # og navnet flaten viser. Ingen hemmelighet (norm «kontoer»):

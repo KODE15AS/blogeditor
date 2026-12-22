@@ -5,35 +5,29 @@ fra blogeditor samme dag. Fasiten er `kontakter/docs/koble-til-kontakter.md`.
 
 ## 1. Rettigheten
 
-Én rettighet (Jørn 21.12.2026): `blogeditor:bruk`, «Blogeditor skrive og
-publisere». Den gir hele Blogeditor, også publisering, og er registrert i
-Kontakter. Regelen for alle Drengir er én rettighet per Drengr
-(`<drengr>:bruk`), og oppdeling bare på beskjed fra Jørn
-(`kontakter/docs/koble-til-kontakter.md`, punkt 2).
+Én rettighet (Jørn 22.12.2026): `blogeditor:redigere`. Den gir hele
+Blogeditor, også publisering. Jørn laget den selv i flaten i Kontakter.
+Regelen for alle Drengir er én rettighet per Drengr, og oppdeling bare
+på beskjed fra Jørn (`kontakter/docs/koble-til-kontakter.md`, punkt 2).
 
 ## 2. Rollen «Blogeditor»
 
-Kortnavn `blogeditor`, navn «Blogeditor», med `blogeditor:bruk`. Jørn har
-laget rollen i flaten. Hvem som får rollen (Jørn, Janne), gjøres i flaten.
+Kortnavn `blogeditor`, navn «Blogeditor», med `blogeditor:redigere`.
+Jørn har laget rollen i flaten. Hvem som får rollen (Jørn, Janne),
+gjøres i flaten.
 
-## Opprydding som gjenstår hos blogeditor
+## Omstilt 22.12.2026
 
-En egen rettighet for publisering ble registrert 21.12.2026 og slettet i
-Kontakter samme dag. Den sto ikke i noen rolle. Blogeditor i drift kjører
-med `BLOGEDITOR_RETTIGHET_PUBLISER=-`, så ingenting er brutt. Navnet på
-den slettede rettigheten står igjen her:
+Rettighetene fra 21.12 er slettet i Kontakter, og navnene deres er
+fjernet. Kontakter har stilt om Blogeditor på beskjed fra Jørn:
 
-- `tjener/src/innlogging.rs`: standardverdien når
-  `BLOGEDITOR_RETTIGHET_PUBLISER` ikke er satt. Uten variabelen kan ingen
-  publisere. Standarden bør være at `blogeditor:bruk` er nok.
-- Kommentarene øverst i `tjener/src/innlogging.rs` og `tjener/src/wp.rs`,
-  og i `wordpress/blogeditor-bro.php` (med kopien i
-  `wordpress-kode15-no/mu-plugins/`).
-- `compose.yaml` er ikke committet. Kommentaren der sier at rettigheten er
-  inaktiv. Den er slettet.
-
-Lager Jørn en ny rettighet for publisering senere, settes navnet i
-`BLOGEDITOR_RETTIGHET_PUBLISER`. Mekanismen kan stå.
+- `tjener/src/innlogging.rs`: `BLOGEDITOR_RETTIGHET` er
+  `blogeditor:redigere` når den ikke er satt. Uten
+  `BLOGEDITOR_RETTIGHET_PUBLISER` er den ene rettigheten nok til å
+  publisere.
+- `compose.yaml`: `BLOGEDITOR_RETTIGHET_PUBLISER` er tatt ut.
+- Kommentarene i `tjener/src/`, `wordpress/blogeditor-bro.php` og kopien i
+  `wordpress-kode15-no/mu-plugins/`.
 
 ## 3. Klienten
 

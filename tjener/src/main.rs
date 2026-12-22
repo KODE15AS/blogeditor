@@ -298,7 +298,7 @@ pub fn tailscale_bruker(h: &axum::http::HeaderMap) -> String {
 ///   når ikke noe annet. En terminal i code-server kan derfor ikke kalle
 ///   WordPress forbi sjekken av hvem som publiserer.
 /// - Kall fra rutr-gateway kommer fra `blogeditor.kode15.app`, og krever
-///   en økt fra Kontakter med `blogeditor:bruk` (`innlogging.rs`).
+///   en økt fra Kontakter med `blogeditor:redigere` (`innlogging.rs`).
 ///   Overskriften fra Tailscale gjelder ikke for dem.
 /// - Resten kommer gjennom Tailscale Serve, som fører opp hvem brukeren
 ///   er. Er `BLOGEDITOR_BRUKERE` satt, slipper bare de inn. Tailscale

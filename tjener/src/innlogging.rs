@@ -7,8 +7,9 @@
 //! - Nettleseren går til `oidc/authorize` og `oidc/logout` hos Kontakter.
 //!   Kodebyttet, `oidc/userinfo` og nøklene hentes av tjeneren over
 //!   Øst-Vest (`http://kontakter.rutr.kode15.app`, norm «rutr»).
-//! - `blogeditor:bruk` slipper personen inn. `blogeditor:publiser` spørres
-//!   ferskt hos Kontakter hver gang noe publiseres (`wp.rs`).
+//! - `blogeditor:redigere` er den ene rettigheten (Jørn 22.12.2026). Den
+//!   slipper personen inn og gir alt, også å publisere. Kontakter spørres
+//!   ferskt hver gang noe publiseres (`wp.rs`).
 //! - Øktene ligger bare i minnet og varer like lenge som tilgangstokenet
 //!   (1 time). Det finnes ingen refresh-tokens: en ny økt hentes med
 //!   `prompt=none`, i en skjult ramme før den gamle går ut, og ved neste
@@ -239,12 +240,13 @@ impl Innlogging {
             klient: miljo("OIDC_KLIENT", "blogeditor"),
             tilbake,
             hjem,
-            bruk: miljo("BLOGEDITOR_RETTIGHET", "blogeditor:bruk"),
-            // «-»: å kunne bruke Blogeditor er nok til å publisere.
+            bruk: miljo("BLOGEDITOR_RETTIGHET", "blogeditor:redigere"),
+            // Tom: rettigheten over er nok til å publisere. Det er regelen
+            // (én rettighet per Drengr). En egen rettighet for publisering
+            // settes bare her når Jørn har bestemt det.
             publiser: match std::env::var("BLOGEDITOR_RETTIGHET_PUBLISER") {
-                Ok(v) if v.trim() == "-" => String::new(),
-                Ok(v) if !v.trim().is_empty() => v.trim().to_string(),
-                _ => "blogeditor:publiser".into(),
+                Ok(v) if !v.trim().is_empty() && v.trim() != "-" => v.trim().to_string(),
+                _ => String::new(),
             },
             http: reqwest::Client::builder().user_agent("blogeditor").timeout(Duration::from_secs(10)).build().unwrap(),
             sjekk: Mutex::new(None),
@@ -657,9 +659,14 @@ mod tests {
             "rettigheter": rettigheter.iter().map(|(r, t)| json!({ "rettighet": r, "gyldig_til": t })).collect::<Vec<_>>() })
     }
 
+    // Rettigheten i Kontakter, og en oppdiktet rettighet til for å prøve at
+    // en egen rettighet for publisering kan kreves.
+    const R: &str = "blogeditor:redigere";
+    const EKSTRA: &str = "prove:ekstra";
+
     #[test]
-    fn bruk_og_publiser() {
-        let p = person_fra_userinfo(&info(&[("blogeditor:bruk", None), ("blogeditor:publiser", None)]), "blogeditor:bruk", "blogeditor:publiser", naa()).unwrap();
+    fn begge_rettighetene() {
+        let p = person_fra_userinfo(&info(&[(R, None), (EKSTRA, None)]), R, EKSTRA, naa()).unwrap();
         assert_eq!(p.id, "kontakter:12");
         assert_eq!(p.navn, "Janne");
         assert_eq!(p.epost, "j@x.no");
@@ -667,26 +674,26 @@ mod tests {
     }
 
     #[test]
-    fn bare_bruk_kan_ikke_publisere() {
-        let p = person_fra_userinfo(&info(&[("blogeditor:bruk", None)]), "blogeditor:bruk", "blogeditor:publiser", naa()).unwrap();
+    fn uten_den_ekstra_kan_ingen_publisere_nar_den_kreves() {
+        let p = person_fra_userinfo(&info(&[(R, None)]), R, EKSTRA, naa()).unwrap();
         assert!(p.kan_bruke && !p.kan_publisere);
     }
 
     #[test]
-    fn publiser_alene_gir_ingen_adgang() {
-        let p = person_fra_userinfo(&info(&[("blogeditor:publiser", None)]), "blogeditor:bruk", "blogeditor:publiser", naa()).unwrap();
+    fn den_ekstra_alene_gir_ingen_adgang() {
+        let p = person_fra_userinfo(&info(&[(EKSTRA, None)]), R, EKSTRA, naa()).unwrap();
         assert!(!p.kan_bruke && !p.kan_publisere);
     }
 
     #[test]
-    fn uten_egen_publiseringsrettighet_er_bruk_nok() {
-        let p = person_fra_userinfo(&info(&[("blogeditor:bruk", None)]), "blogeditor:bruk", "", naa()).unwrap();
-        assert!(p.kan_publisere);
+    fn en_rettighet_gir_alt() {
+        let p = person_fra_userinfo(&info(&[(R, None)]), R, "", naa()).unwrap();
+        assert!(p.kan_bruke && p.kan_publisere);
     }
 
     #[test]
     fn sluttid_handheves() {
-        let med = |til: &str| person_fra_userinfo(&info(&[("blogeditor:bruk", Some(til))]), "blogeditor:bruk", "", naa()).unwrap().kan_bruke;
+        let med = |til: &str| person_fra_userinfo(&info(&[(R, Some(til))]), R, "", naa()).unwrap().kan_bruke;
         assert!(med("2026-12-21T10:00:00Z"));
         assert!(!med("2026-12-21T08:59:59Z"));
         assert!(!med("i morgen"));

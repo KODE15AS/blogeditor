@@ -30,7 +30,7 @@
  * som redaktør. Endres navnet i Kontakter, endres visningsnavnet her ved
  * neste kall. Alt annet avgjør WordPress selv, med brukerens egne
  * rettigheter. Hvem som får skrive og publisere i Blogeditor, avgjør
- * Kontakter (blogeditor:bruk og blogeditor:publiser).
+ * Kontakter (rettigheten blogeditor:redigere).
  *
  * Den faste id-en skrives på innlegget når det lagres
  * (_blogeditor_person), fordi navn og e-post kan endres.

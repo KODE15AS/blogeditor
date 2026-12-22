@@ -343,10 +343,11 @@ Se «Åpent» om flytende skriftstørrelse.
 
 ### Etappe 7: innlogging og navn
 
-- [ ] Rettigheten `blogeditor:bruk` og den offentlige klienten
+- [ ] Rettigheten `blogeditor:redigere` og den offentlige klienten
       `blogeditor` er registrert i Kontakter
       (`kontakter/docs/koble-til-kontakter.md`).
-- [ ] Rollen «Blogeditor» i Kontakter har `blogeditor:bruk`. Jørn
+- [ ] Rollen «Blogeditor» i Kontakter har `blogeditor:redigere`, den
+      ene rettigheten (Jørn 22.12.2026). Den gir alt, også å publisere. Jørn
       bestemte 19.12.2026: rollen kan gis til super admin og til hvilken
       som helst annen kontakt. Det erstatter beslutningen fra 15.12 om at
       bare super admin slipper inn, og ønsket om at rollen «Super admin»
