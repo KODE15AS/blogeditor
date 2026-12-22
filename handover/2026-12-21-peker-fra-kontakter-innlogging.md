@@ -29,6 +29,9 @@ fjernet. Kontakter har stilt om Blogeditor på beskjed fra Jørn:
 - Kommentarene i `tjener/src/`, `wordpress/blogeditor-bro.php` og kopien i
   `wordpress-kode15-no/mu-plugins/`.
 
+Sjekken var grønn, og `blogeditor` er bygget og startet på nytt i drift
+22.12.2026 med `BLOGEDITOR_RETTIGHET=blogeditor:redigere`.
+
 ## 3. Klienten
 
 Bekreftet: offentlig klient med PKCE (S256), uten hemmelighet, og
