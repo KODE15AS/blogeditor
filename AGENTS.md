@@ -56,7 +56,7 @@ i én visning (Jørn 19.12.2026: ingen Tekstmodus og Bildemodus).
 | `spor.ts`, `Sporbytte.svelte` | De to sporene under Aktuelt. Et innlegg uten spor kan ikke lagres. Flytte til det andre sporet, og nytt innlegg fra et annet |
 | `Innleggsliste.svelte` | Lista med fanene Kommende arrangementer og På huset. Et klikk viser valgene under raden: åpne, flytte, avpublisere, kopiere |
 | `bilder.ts`, `wp.ts` | Bilder inn i innlegget, og kallene til WordPress |
-| `forbered.ts` | Et opplastet JPEG- eller PNG-bilde snus, skaleres til høyst 2560 piksler og kodes uten EXIF i nettleseren. Størrelsene og formatene til leserne lager WordPress og Imagify |
+| `forbered.ts` | Et opplastet JPEG- eller PNG-bilde snus, skaleres til høyst 2560 piksler og kodes uten EXIF i nettleseren. Størrelsene til leserne lager WordPress, som WebP (`wordpress/kode15-webp.php`) |
 | `verktoy.ts` | Utfører verktøyene til agentene i vinduet, ett angresteg per kall |
 | `innhold.css` | Utseendet på innlegget. All stil går gjennom `--editor-*` |
 
@@ -112,6 +112,12 @@ forbindelsen fra Apache (`wordpress/blogeditor-bro.conf`), ikke
 `REMOTE_ADDR`: WordPress-imaget lar `X-Forwarded-For` bestemme den.
 Endres pluginen, kjøres `test/wordpress/prov-bro.sh`, og
 `wordpress-kode15-no` får en peker.
+
+Mu-pluginen `wordpress/kode15-webp.php` får WordPress til å lage
+størrelsene av JPEG og PNG som WebP, i stedet for Imagify (Jørn
+23.12.2026). Originalen beholdes. Blogeditor setter inn `large`, så
+leserne får WebP uten at koden her vet om det. Fasiten er her, fordi
+prøve-WordPress monterer den herfra; `wordpress-kode15-no` har en kopi.
 
 Det finnes ikke noe byrå. KODE15 eier og gjør alt på `kode15.no` selv:
 temaet, sidene, menyen og innstillingene (Jørn 19.12.2026). Det gjøres i

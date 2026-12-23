@@ -206,7 +206,7 @@ så de kan gjøres om:
 | Kortene i Bildemodus | Samme editor med en annen CSS. Editor.js ble ikke nødvendig. | Prøven holdt: dra et kort, beskjær, og bilde til venstre med tekst rundt. |
 | Én visning (Jørn 19.12.2026) | Tekstmodus og Bildemodus er slått sammen. Grepet ved blokken musen er over, gjør det kortene gjorde. | Én ting mindre å lære. Bildemodus var bare et annet utseende på det samme dokumentet. |
 | Bilderedigering (Jørn 19.12.2026) | Eget bildeverktøy (`Bilderedigering.svelte`), ikke Editor.js. Rotering, speilvending og beskjæring gjøres av WordPress i ett kall (`POST /media/{id}/edit`, `modifiers`). | Editor.js er en blokkeditor og kan ikke redigere bilder. Lagt inn i dokumentet ville den gitt to angrehistorikker. WordPress 7.2 kan rotere, speilvende og beskjære selv, uten nye biblioteker. |
-| Bilder før opplasting (Jørn 21.12.2026) | Nettleseren snur bildet etter kameraet, skalerer det til høyst 2560 piksler og koder det på nytt uten EXIF (`forbered.ts`), før det går til WordPress. Størrelsene og formatene til leserne lager WordPress (11 størrelser og `srcset`) og Imagify. sharp ble vurdert og valgt bort. | sharp kom ferdig bygget på glibc, men ville vært en Node-tjener ved siden av Rust (norm «stack»). Målt: 3 s og 370 MB for ett mobilbilde i tre bredder som WebP og AVIF, og 1,25 GB for åtte samtidig. Bredder fra Blogeditor ville blitt egne bilder i WordPress med 11 størrelser hver, og `<picture>` i innlegget er ikke markupen WordPress skriver. Prøvd i prøveoppsettet: et mobilbilde på 6,6 MB med GPS ble 1,1 MB, 1920×2560 og stående, uten GPS, retning eller kameranavn. AVIF og WebP til leserne er en innstilling i Imagify, som står av. |
+| Bilder før opplasting (Jørn 21.12.2026) | Nettleseren snur bildet etter kameraet, skalerer det til høyst 2560 piksler og koder det på nytt uten EXIF (`forbered.ts`), før det går til WordPress. Størrelsene til leserne lager WordPress (11 størrelser og `srcset`), som WebP fra 23.12 (se under). sharp ble vurdert og valgt bort. | sharp kom ferdig bygget på glibc, men ville vært en Node-tjener ved siden av Rust (norm «stack»). Målt: 3 s og 370 MB for ett mobilbilde i tre bredder som WebP og AVIF, og 1,25 GB for åtte samtidig. Bredder fra Blogeditor ville blitt egne bilder i WordPress med 11 størrelser hver, og `<picture>` i innlegget er ikke markupen WordPress skriver. Prøvd i prøveoppsettet: et mobilbilde på 6,6 MB med GPS ble 1,1 MB, 1920×2560 og stående, uten GPS, retning eller kameranavn. AVIF og WebP til leserne er en innstilling i Imagify, som står av. |
 | Lys, kontrast og filtre (Jørn 19.12.2026) | I det samme verktøyet, uten Filerobot. Nettleseren regner ut bildet med det samme CSS-filteret som visningen bruker (`bildefilter.ts`), og laster det opp som et nytt bilde. Pikslene hentes gjennom tjeneren (`GET /api/wp-bilde/{id}`), fordi WordPress ikke gir filene med CORS. | Filerobot er 1,45 MB (435 kB komprimert), med React, Konva og et eget utseende, og den nyeste versjonen er en beta. Low latency går foran. |
 | Broen til vinduet | Lang spørring (`/api/bro/neste`), ikke WebSocket. | Enklere gjennom Tailscale Serve og senere rutr, og like rask: kallet ligger og venter på tjeneren. |
 | Blogeditor mot WordPress | Ingen delt hemmelighet (Jørn 19.12.2026). Mu-pluginen `wordpress/blogeditor-bro.php` godtar kallet når det kommer fra rutr-gateway (`BLOGEDITOR_KILDER`) med `X-Rutr-Drengr: blogeditor`, og bruker e-posten til den innloggede. | Norm «kontoer»: ingen hemmeligheter Øst-Vest. Identiteten gir ingen rettigheter alene: kallet gjelder som WordPress-brukeren med samme e-post. Den første løsningen (15.12) var en delt hemmelighet, `shared/blogeditor-wordpress`. Den er avlyst. |
@@ -487,9 +487,16 @@ Kjent, ikke løst:
   men editoren har «Rediger bildet» over et valgt bilde. Reglene
   (`hugr/regler/felles/`) sier hva agenten kan, ikke hva editoren kan.
   En kort bruksanvisning som regel løser det.
-- **Imagify på `kode15.no`.** Hvert bilde som lastes opp, sendes
-  automatisk til Imagify og trekker av kvoten på Imagify-kontoen. Det
-  gjelder også bilder fra Blogeditor.
+- **Imagify er tatt bort** (Jørn 23.12.2026). Kvoten var brukt opp, så
+  ingenting ble optimalisert, og WebP-filene den laget, ble aldri vist
+  til leserne. Nå lager WordPress selv størrelsene av JPEG og PNG som
+  WebP (`wordpress/kode15-webp.php`, kvalitet 86). Prøvd i prøveoppsettet
+  med et bilde på 3000×2000 lastet opp gjennom Blogeditor: `large` ble
+  `…-1024x683.webp` på 104 kB, mot 148 kB som JPEG. WordPress lagrer også
+  hele bildet som WebP (`source_url`), og JPEG-originalen står som
+  `original_image`. `mime_type` sier fortsatt `image/jpeg`. «Rediger
+  bildet» (roter og lysere) ga et nytt WebP-bilde med WebP-størrelser.
+  Bildene fra før er som de var. Imagify er slått av, ikke slettet.
 - **Terminalen i code-server** er lukket (22.12.2026), i tre lag:
   tjeneren starter som root, leser nøkkelen til Opper i `/hemmelig` (bare
   root kan åpne mappen) og går over til `coder` før noe annet. En prosess

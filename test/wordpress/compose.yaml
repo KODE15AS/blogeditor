@@ -62,6 +62,7 @@ services:
       - wp:/var/www/html
       - ../../wordpress/blogeditor-bro.php:/var/www/html/wp-content/mu-plugins/blogeditor-bro.php:ro
       - ../../wordpress/blogeditor-bro.conf:/etc/apache2/conf-enabled/blogeditor-bro.conf:ro
+      - ../../wordpress/kode15-webp.php:/var/www/html/wp-content/mu-plugins/kode15-webp.php:ro
       - ../../secrets/prove-wordpress-admin:/run/secrets/admin:ro
     networks:
       - default

@@ -1,8 +1,8 @@
 // Et bilde skribenten laster opp, gjøres klart i nettleseren før det
 // sendes: snudd etter kameraet, høyst 2560 piksler på den lengste siden,
 // og kodet på nytt, så EXIF, også posisjonen, aldri forlater maskinen.
-// 2560 er den samme grensen som WordPress og Imagify bruker på
-// kode15.no. Mindre størrelser lager WordPress selv.
+// 2560 er den samme grensen som WordPress bruker. Mindre størrelser lager
+// WordPress selv, som WebP (wordpress/kode15-webp.php).
 
 export const MAKS_SIDE = 2560
 const KVALITET = 0.85
