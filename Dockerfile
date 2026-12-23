@@ -58,11 +58,13 @@ RUN curl -fsSL -o /tmp/zoo.vsix \
   && code-server --install-extension /tmp/oppstart.vsix \
   && rm /tmp/zoo.vsix /tmp/oppstart.vsix
 
-COPY --chown=coder hugr/blankt-ui.py /opt/blogeditor/blankt-ui.py
+# Knappene over skrivefeltet lages av agentene i fasiten.
+COPY --chown=coder hugr/blankt-ui.py hugr/agenter.json /opt/blogeditor/
 RUN python3 /opt/blogeditor/blankt-ui.py \
       "$(ls -d /home/coder/.local/share/code-server/extensions/zoocodeorganization.zoo-code-${ZOO_VERSJON}*)" \
       /usr/lib/code-server/lib/vscode/out/vs/code/browser/workbench/workbench.html \
-      /home/coder/.local/share/blogeditor-zoo.json
+      /home/coder/.local/share/blogeditor-zoo.json \
+      /opt/blogeditor/agenter.json
 
 # Det Blogeditor trenger av Zoo Code, må finnes i denne utgaven. Bygget
 # feiler med navnet på det som mangler (docs/erfaringsoverforing.md).

@@ -256,11 +256,6 @@
     })
   }
 
-  async function velgAgent(modus: string) {
-    await prov(async () => {
-      await kall('POST', '/api/agent', { modus })
-    })
-  }
 </script>
 
 {#if kontakt}
@@ -289,7 +284,7 @@
     <!-- Pekeren over samtalen: bare for fokusvakten over, ikke en handling. -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <section class="kol samtale" style="flex-grow: {samtalebredde}" onpointerenter={() => (overSamtalen = true)} onpointerleave={() => (overSamtalen = false)} data-test="samtalen">
-      <Samtalelinje {t} {lasterOpp} ny={nySamtale} historikk={() => (aapen = aapen === 'samtaler' ? '' : 'samtaler')} {lastOpp} {velgAgent} />
+      <Samtalelinje {t} {lasterOpp} ny={nySamtale} historikk={() => (aapen = aapen === 'samtaler' ? '' : 'samtaler')} {lastOpp} />
       {#if t && !t.opper}
         <div class="info" data-test="uten-opper">Agentene svarer ikke ennå: nøkkelen til Opper er ikke levert fra Bitvordr. Editoren virker som vanlig.</div>
       {/if}

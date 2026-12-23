@@ -31,6 +31,11 @@ Endrer du flaten eller et verktøy, endres også det agentene vet, i samme
 commit: reglene i `hugr/regler/felles/` og beskrivelsen av verktøyet i
 `mcp.rs`. Ellers gir de råd om en editor som ikke finnes lenger.
 
+Agentene er fire: Redaktør, Tekst, Bilde og Dirigent (`hugr/agenter.json`,
+instruksene i `hugr/regler/<modus>/`). Hver har sin knapp over
+skrivefeltet i samtalen, og en samtale starter hos den som trykkes
+(`docs/erfaringsoverforing.md`, E21).
+
 Oppbygningen: `tjener/` (Rust, axum) serverer flaten i `flate/` (Svelte 5)
 på port 8510 og sender `/ide/` videre til code-server med Zoo Code i samme
 container. `hugr/` er agentene (`agenter.json` er fasit), reglene, det
@@ -58,6 +63,7 @@ i én visning (Jørn 19.12.2026: ingen Tekstmodus og Bildemodus).
 | `bilder.ts`, `wp.ts` | Bilder inn i innlegget, og kallene til WordPress |
 | `forbered.ts` | Et opplastet JPEG- eller PNG-bilde snus, skaleres til høyst 2560 piksler og kodes uten EXIF i nettleseren. Størrelsene til leserne lager WordPress, som WebP (`wordpress/kode15-webp.php`) |
 | `verktoy.ts` | Utfører verktøyene til agentene i vinduet, ett angresteg per kall |
+| `kontekst.ts` | Blokken markøren står i, til agentknappene over skrivefeltet: Tekst eller Bilde utheves og arbeider med blokken |
 | `innhold.css` | Utseendet på innlegget. All stil går gjennom `--editor-*` |
 
 Tre regler som er lette å bryte:

@@ -1,6 +1,7 @@
 <script lang="ts">
   // Innstillingene for agentene. Fanen «Valg» er det brukeren bestemmer:
-  // hvem samtalen går til, modellen for hvert trinn og takene. Fanen
+  // modellen for hvert trinn agentene bruker, og takene. Agenten velges
+  // med knappene over skrivefeltet i samtalen. Fanen
   // «Modeller» er lista: Opper har over tusen modeller, og modellen for
   // et trinn velges blant dem som ligger i lista. Fanen «Agenter» viser
   // det som gjelder for hver agent. Den kan bare leses.
@@ -255,23 +256,19 @@
         </div>
       {/if}
     {:else}
-      <h3>Hvem snakker du med?</h3>
-      <label class="rad">
-        <input type="radio" bind:group={i.samtale} value="dirigent" data-test="samtale-dirigent" />
-        <span><strong>Redaktør.</strong> Redaktør hjelper deg med hele innlegget. Det enkleste, og det som gjelder til du velger noe annet.</span>
-      </label>
-      <label class="rad">
-        <input type="radio" bind:group={i.samtale} value="velg" data-test="samtale-velg" />
-        <span><strong>Jeg velger agent selv.</strong> Redaktør, Skribent, Språkvask eller Kontrollør velges i linjen over samtalen, og neste samtale starter hos den.</span>
-      </label>
+      <h3>Agentene</h3>
+      <p class="dempet" data-test="om-agentene">
+        Skriv oppdraget i samtalen, og trykk på agenten som skal gjøre det: {agenter.map((a) => a.navn).join(', ')}. Hver samtale blir hos den agenten. Står markøren i en
+        tekstblokk eller et bilde, er Tekst eller Bilde uthevet, og agenten arbeider med den blokken. Ny samtale starter du med pennen øverst.
+      </p>
 
       <h3>Modeller</h3>
       <p class="dempet">
-        Hver agent bruker modellen til trinnet sitt. Du velger blant modellene i lista di. Trinnet Kontroll bør ha en modell fra en annen produsent enn den som skriver: den ser
-        andre feil.
+        Hver agent bruker modellen til trinnet sitt. Du velger blant modellene i lista di. Redaktør (Kontroll) bør ha en modell fra en annen produsent enn Tekst (Sterk): den som
+        retter, ser andre feil enn den som skrev.
         <button type="button" class="lenke" onclick={() => (fane = 'modeller')} data-test="endre-lista">Endre lista</button>
       </p>
-      {#each trinn as t}
+      {#each trinn.filter((t) => agenter.some((a) => a.trinn === t)) as t}
         {@const m = modell(i.trinn[t].modell)}
         <div class="trinn">
           <div class="hvem">

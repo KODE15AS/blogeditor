@@ -140,6 +140,21 @@ pub async fn sett_agent(State(app): State<Arc<App>>, Json(a): Json<AgentInn>) ->
     Ok(Json(json!({ "agent": agent })))
 }
 
+#[derive(Deserialize)]
+pub struct KontekstInn {
+    slag: Option<String>,
+    #[serde(default)]
+    id: String,
+    #[serde(default)]
+    om: String,
+}
+
+/// Blokken markøren står i, meldt av editoren (`hugr::skriv_kontekst`).
+pub async fn kontekst(State(app): State<Arc<App>>, Json(k): Json<KontekstInn>) -> Svar<Value> {
+    hugr::skriv_kontekst(&app, k.slag.as_deref(), &k.id, &k.om)?;
+    Ok(Json(json!({ "ok": true })))
+}
+
 pub async fn stopp(State(app): State<Arc<App>>) -> Json<Value> {
     let svar = hugr::kommando(&app, json!({ "kommando": "stopp" }), Duration::from_secs(5)).await;
     Json(json!({ "stoppet": svar.is_some() }))

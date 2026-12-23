@@ -2,7 +2,7 @@
   // Innleggene, i én fane for hvert av de to sporene under «Aktuelt»
   // (spor.ts). Et klikk på et innlegg viser valgene for det under raden:
   // åpne det, flytte det til det andre sporet, avpublisere det, eller lage
-  // et nytt innlegg fra det. Bytter sporet, kan Redaktøren skrive teksten
+  // et nytt innlegg fra det. Bytter sporet, kan agenten Tekst skrive teksten
   // om. Et dobbeltklikk åpner innlegget med en gang. Et nytt innlegg lages
   // alltid i sporet fanen viser.
   import { onMount } from 'svelte'
@@ -250,7 +250,7 @@
                   {#if spor && til}
                     <fieldset class="tekst" disabled={!!aapner} data-test="valg-tekst">
                       <legend>Når sporet byttes</legend>
-                      <label><input type="radio" bind:group={skrivOm} value={true} /> La Redaktøren skrive teksten om {tidsbytte(spor, til)}</label>
+                      <label><input type="radio" bind:group={skrivOm} value={true} /> La Tekst skrive teksten om {tidsbytte(spor, til)}</label>
                       <label><input type="radio" bind:group={skrivOm} value={false} /> Behold teksten som den er</label>
                     </fieldset>
                   {/if}

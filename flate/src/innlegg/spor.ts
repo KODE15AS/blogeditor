@@ -17,7 +17,7 @@ export function tidsbytte(fra: Spor, til: Spor): string {
   return `fra ${fra.tid} til ${til.tid}`
 }
 
-/** Oppdraget til Redaktøren når innlegget som er åpent, har byttet spor. */
+/** Oppdraget til Tekst når innlegget som er åpent, har byttet spor. */
 export function omskriving(fra: Spor, til: Spor, nytt: boolean): string {
   const hva = nytt
     ? `Innlegget som er åpent, er et nytt innlegg i «${til.navn}», laget fra et innlegg i «${fra.navn}».`
@@ -63,7 +63,7 @@ export async function nyttISpor(s: Spor) {
 /**
  * Flytter innlegget som er åpent, til `til`, eller lager et nytt innlegg
  * fra det der (`forgren`). Bytter sporet og `skrivOm` er valgt, får
- * Redaktøren oppdraget å skrive teksten om i en ny samtale. Svarer med
+ * Tekst oppdraget å skrive teksten om i en ny samtale. Svarer med
  * det skribenten skal få vite. Ingenting lagres i WordPress.
  */
 export async function tilSpor(hva: 'flytt' | 'forgren', til: Spor, skrivOm: boolean): Promise<{ melding: string; feil?: boolean }> {
@@ -75,11 +75,11 @@ export async function tilSpor(hva: 'flytt' | 'forgren', til: Spor, skrivOm: bool
   const gjort = hva === 'flytt' ? `Innlegget er flyttet til «${til.navn}».` : `Nytt innlegg i «${til.navn}», laget fra det forrige.`
   if (fra && fra.slug !== til.slug && skrivOm) {
     try {
-      await kall('POST', '/api/oppdrag', { tekst: omskriving(fra, til, hva === 'forgren'), modus: 'redaktor' })
+      await kall('POST', '/api/oppdrag', { tekst: omskriving(fra, til, hva === 'forgren'), modus: 'tekst' })
       window.dispatchEvent(new Event('blogeditor-vis-samtale'))
-      return { melding: `${gjort} Redaktøren skriver det om ${tidsbytte(fra, til)} i samtalen. Se over før du lagrer.` }
+      return { melding: `${gjort} Tekst skriver det om ${tidsbytte(fra, til)} i samtalen. Se over før du lagrer.` }
     } catch (e) {
-      return { melding: `${gjort} Redaktøren fikk ikke oppdraget: ${(e as Error).message}`, feil: true }
+      return { melding: `${gjort} Tekst fikk ikke oppdraget: ${(e as Error).message}`, feil: true }
     }
   }
   return { melding: `${gjort} ${hva === 'flytt' && publisert ? 'Trykk «Oppdater» når du er klar.' : 'Lagre når du er klar.'}` }

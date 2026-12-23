@@ -9,7 +9,7 @@ Arvet fra Cadifai (arbeidsflate/hugr/entrypoint.sh), der det samme
 gjøres ved hver oppstart og uten at en bom merkes. Tekstene og
 velgerne er kontrollert mot Zoo Code 3.98.3 og code-server 4.140.0.
 
-Bruk: blankt-ui.py <mappen til Zoo Code-utvidelsen> <workbench.html> <ut.json>
+Bruk: blankt-ui.py <mappen til Zoo Code-utvidelsen> <workbench.html> <ut.json> <agenter.json>
 
 I <ut.json> skrives det tjeneren trenger å vite om denne utgaven av Zoo
 Code: id-en til kunngjøringen, som ellers dekker flaten ved første
@@ -44,7 +44,7 @@ ZOO_CSS = f"""
 /* Introblokken beholder plassen sin, så promptfeltet står nederst. */
 div.flex.flex-col.h-full.p-6.min-h-0.overflow-y-auto.gap-4.relative {{ visibility: hidden !important; }}
 /* Linjen med modus, modellprofil og automatisk godkjenning. Agenten
-   velges i stripen til Blogeditor. */
+   velges med knappene over skrivefeltet. */
 div:has(> [data-testid="mode-selector-root"]),
 div:has(> div > [data-testid="mode-selector-root"]),
 div:has(> div > [data-testid="mode-selector-trigger"]) {{ display: none !important; }}
@@ -59,6 +59,133 @@ div:has(> [data-testid="highlight-layer"]) {{
   border: 1px solid var(--vscode-focusBorder) !important;
   border-radius: 4px;
 }}
+/* Knappene for agentene over skrivefeltet (AGENT_JS under). */
+#blogeditor-agenter {{ display: flex; gap: 6px; padding: 6px 0 4px; }}
+#blogeditor-agenter button {{
+  flex: 1; min-width: 0; padding: 5px 4px; border-radius: 999px; cursor: pointer;
+  font: 600 11px/1.2 var(--vscode-font-family); letter-spacing: 0.4px;
+  color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground);
+  border: 2px solid transparent; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}}
+#blogeditor-agenter button:hover {{ background: var(--vscode-button-secondaryHoverBackground); }}
+#blogeditor-agenter button.kontekst {{ border-color: var(--vscode-button-background); }}
+#blogeditor-agenter.blink button {{ animation: blogeditor-blink 0.5s ease-in-out 2; }}
+@keyframes blogeditor-blink {{ 50% {{ background: var(--vscode-button-background); color: var(--vscode-button-foreground); }} }}
+"""
+
+# Agentknappene: én knapp per agent over skrivefeltet. Et trykk starter en
+# ny samtale hos agenten med det som står i feltet: meldingen «newTask»
+# med modusen og modellprofilen, som Zoo Code bruker selv. Når ingen
+# samtale går, sendes ingenting med Enter eller send-knappen: agenten
+# må velges. «Start New Task» skjules: knappene gjør det samme.
+#
+# acquireVsCodeApi kan bare kalles én gang. Det første som kjøres i
+# bygget, gjør at kallet gir det samme svaret hver gang, så knappene
+# kan sende med det samme API-et som Zoo Code.
+#
+# Blokken markøren står i, kommer fra utvidelsen (meldingen
+# «blogeditorKontekst»). Er det en tekstblokk, utheves Tekst, og et bilde
+# utheves Bilde. Oppdraget fra den knappen gjelder da blokken.
+AGENT_JS_FORAN = "(()=>{const a=globalThis.acquireVsCodeApi;if(typeof a===\"function\"){let v;globalThis.acquireVsCodeApi=()=>v||(v=a())}})();\n"
+
+AGENT_JS = r"""
+;(() => {
+  const AGENTER = __AGENTER__;
+  const INTRO = "div.flex.flex-col.h-full.p-6.min-h-0.overflow-y-auto.gap-4.relative";
+  let kontekst = { slag: null };
+  const api = () => (typeof acquireVsCodeApi === "function" ? acquireVsCodeApi() : null);
+  const felt = () => document.querySelector(".chat-text-area textarea");
+  const tom = () => !!document.querySelector(INTRO);
+  function settVerdi(ta, verdi) {
+    const sett = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set;
+    sett.call(ta, verdi);
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  function blink() {
+    const r = document.getElementById("blogeditor-agenter");
+    if (!r) return;
+    r.classList.remove("blink");
+    void r.offsetWidth;
+    r.classList.add("blink");
+  }
+  function send(a) {
+    const ta = felt();
+    const tekst = ta ? ta.value.trim() : "";
+    if (!tekst) {
+      if (ta) {
+        ta.focus();
+        ta.placeholder = "Skriv oppdraget først, og trykk så på " + a.navn + " …";
+      }
+      return;
+    }
+    let oppdrag = tekst;
+    if (kontekst.slag && kontekst.slag === a.modus && kontekst.id) {
+      oppdrag += kontekst.id === "tittel"
+        ? "\n\nGjelder blokken [tittel] (tittelen på innlegget), der markøren står. Arbeid med tittelen, ikke med resten av innlegget."
+        : "\n\nGjelder blokken [" + kontekst.id + "]" + (kontekst.om ? " (" + kontekst.om + ")" : "") + ", der markøren står. Arbeid med den blokken, ikke med resten av innlegget.";
+    }
+    const v = api();
+    if (!v) return;
+    v.postMessage({ type: "newTask", text: oppdrag, images: [], taskConfiguration: { mode: a.modus, currentApiConfigName: a.profil } });
+    settVerdi(ta, "");
+  }
+  function oppdater() {
+    const r = document.getElementById("blogeditor-agenter");
+    if (!r) return;
+    for (const k of r.querySelectorAll("button")) {
+      const a = AGENTER.find((x) => x.modus === k.dataset.modus);
+      const her = !!kontekst.slag && kontekst.slag === a.modus;
+      k.classList.toggle("kontekst", her);
+      k.title = her ? a.gjor + "\n\nArbeider med blokken der markøren står" + (kontekst.om ? ": " + kontekst.om : "") + "." : a.gjor;
+    }
+  }
+  function sikre() {
+    for (const b of document.querySelectorAll("button")) {
+      if (b.textContent.trim() === "Start New Task" && b.style.display !== "none") b.style.display = "none";
+    }
+    const ta = felt();
+    const linje = ta && ta.closest(".chat-text-area") && ta.closest(".chat-text-area").parentElement && ta.closest(".chat-text-area").parentElement.parentElement;
+    if (!linje || linje.querySelector("#blogeditor-agenter")) return;
+    const r = document.createElement("div");
+    r.id = "blogeditor-agenter";
+    r.setAttribute("data-test", "agentknapper");
+    for (const a of AGENTER) {
+      const k = document.createElement("button");
+      k.type = "button";
+      k.textContent = a.navn;
+      k.dataset.modus = a.modus;
+      k.setAttribute("data-test", "agent-" + a.modus);
+      k.addEventListener("mousedown", (e) => e.preventDefault());
+      k.addEventListener("click", () => send(a));
+      r.appendChild(k);
+    }
+    linje.insertBefore(r, linje.firstChild);
+    oppdater();
+  }
+  // Uten en samtale i gang sendes ingenting før agenten er valgt.
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || e.shiftKey || e.isComposing || !tom()) return;
+    if (!(e.target instanceof HTMLTextAreaElement) || !e.target.closest(".chat-text-area")) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    blink();
+  }, true);
+  document.addEventListener("click", (e) => {
+    const b = e.target instanceof Element ? e.target.closest("button[aria-label]") : null;
+    if (!b || !tom() || !/^Press .* to send$/.test(b.getAttribute("aria-label"))) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    blink();
+  }, true);
+  window.addEventListener("message", (e) => {
+    if (e.data && e.data.type === "blogeditorKontekst" && e.data.kontekst) {
+      kontekst = e.data.kontekst;
+      oppdater();
+    }
+  });
+  new MutationObserver(sikre).observe(document.documentElement, { childList: true, subtree: true });
+  sikre();
+})();
 """
 
 # Det CSS-en over må finne i bygget til Zoo Code.
@@ -70,6 +197,10 @@ ZOO_KREVER = [
     "z-30 flex flex-col items-center gap-0",
     "checkpoint-menu-container",
     "highlight-layer",
+    # Agentknappene
+    "chat-text-area",
+    "Start New Task",
+    "to send",
 ]
 
 feil: list[str] = []
@@ -97,7 +228,15 @@ def zoo_css(sti: Path) -> None:
         sti.write_text(t + ZOO_CSS, encoding="utf-8")
 
 
-def zoo_js(sti: Path) -> None:
+def agentknapper(agenter: Path) -> str:
+    f = json.loads(agenter.read_text(encoding="utf-8"))
+    liste = [{"modus": a["modus"], "navn": a["navn"], "profil": a["trinn"], "gjor": a["gjor"]} for a in f["agenter"]]
+    if not liste:
+        feil.append("agenter.json: ingen agenter")
+    return AGENT_JS.replace("__AGENTER__", json.dumps(liste, ensure_ascii=False))
+
+
+def zoo_js(sti: Path, knapper: str) -> None:
     t = sti.read_text(encoding="utf-8")
     for krav in ZOO_KREVER:
         if krav not in t:
@@ -106,11 +245,11 @@ def zoo_js(sti: Path) -> None:
         return
     # Norsk i promptfeltet (norm «språk»), uten hintet om @ og /.
     t = bytt(t, "hint", r"=`\\n\(\$\{\w+\(`chat:addContext`\)\}[^;]*?\}\)`", "=``", regex=True)
-    t = bytt(t, "placeholder oppgave", "`Type your task here...`", "`Skriv hva du vil ha hjelp til \u2026`")
+    t = bytt(t, "placeholder oppgave", "`Type your task here...`", "`Skriv oppdraget, og trykk på agenten som skal gjøre det \u2026`")
     t = bytt(t, "placeholder melding", "`Type a message...`", "`Skriv en melding \u2026`")
     # Promptfeltet: fire rader i ro, vokser til 16.
     t = bytt(t, "rader", "minRows:3,maxRows:15", "minRows:4,maxRows:16")
-    sti.write_text(t + f"\n/* {MERKE} */\n", encoding="utf-8")
+    sti.write_text(AGENT_JS_FORAN + t + knapper + f"\n/* {MERKE} */\n", encoding="utf-8")
 
 
 def zoo_pakke(sti: Path) -> None:
@@ -127,6 +266,9 @@ def zoo_pakke(sti: Path) -> None:
 
 def kunngjoring(zoo: Path) -> str:
     t = (zoo / "dist/extension.js").read_text(encoding="utf-8", errors="replace")
+    # Agentknappene starter en samtale med modus og profil.
+    if 'case"newTask"' not in t or "taskConfiguration)" not in t:
+        feil.append("extension.js: «newTask» tar ikke imot taskConfiguration")
     treff = re.search(r'latestAnnouncementId\s*=\s*"([^"]+)"', t)
     if not treff:
         feil.append("extension.js: fant ikke latestAnnouncementId")
@@ -135,14 +277,14 @@ def kunngjoring(zoo: Path) -> str:
 
 
 def hoved(argv: list[str]) -> int:
-    if len(argv) != 4:
+    if len(argv) != 5:
         print(__doc__, file=sys.stderr)
         return 2
     zoo, wb = Path(argv[1]), Path(argv[2])
     Path(argv[3]).write_text(json.dumps({"kunngjoring": kunngjoring(zoo)}) + "\n", encoding="utf-8")
     workbench(wb)
     zoo_css(zoo / "webview-ui/build/assets/index.css")
-    zoo_js(zoo / "webview-ui/build/assets/index.js")
+    zoo_js(zoo / "webview-ui/build/assets/index.js", agentknapper(Path(argv[4])))
     zoo_pakke(zoo / "package.json")
     for f in feil:
         print(f"blankt-ui: {f}", file=sys.stderr)

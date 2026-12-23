@@ -453,6 +453,48 @@ async function oppdrag(tekst, modus, profil) {
   return { ok: true, id };
 }
 
+// --- Blokken markøren står i -------------------------------------------------
+// Editoren melder den til tjeneren, som skriver ~/.blogeditor/kontekst.json.
+// Knappene over skrivefeltet (hugr/blankt-ui.py) får den her, som en
+// melding til samtalen: Tekst eller Bilde utheves, og agenten arbeider
+// med blokken. Sendes når fila endres, og ellers hvert tredje sekund, så
+// en samtale som er lastet på nytt, også får den.
+
+const KONTEKST = path.join(HJEM, "kontekst.json");
+let kontekstSendt = { tekst: "", tid: 0 };
+
+async function sendKontekst() {
+  let tekst;
+  try {
+    tekst = fs.readFileSync(KONTEKST, "utf8");
+  } catch (_) {
+    tekst = '{"slag":null}';
+  }
+  if (tekst === kontekstSendt.tekst && Date.now() - kontekstSendt.tid < 3000) return;
+  let kontekst;
+  try {
+    kontekst = JSON.parse(tekst);
+  } catch (_) {
+    return;
+  }
+  const api = await zooApi();
+  const side = api && api.sidebarProvider;
+  const Klasse = side && side.constructor;
+  let flater = [];
+  try {
+    flater = Klasse && typeof Klasse.getAllInstances === "function" ? Klasse.getAllInstances() : [side];
+  } catch (_) {
+    flater = [side];
+  }
+  for (const p of flater) {
+    if (!p || typeof p.postMessageToWebview !== "function") continue;
+    try {
+      await p.postMessageToWebview({ type: "blogeditorKontekst", kontekst });
+    } catch (_) {}
+  }
+  kontekstSendt = { tekst, tid: Date.now() };
+}
+
 async function utfor(k) {
   if (k.kommando === "stopp") return stopp();
   if (k.kommando === "tilstand") return tilstand();
@@ -508,6 +550,7 @@ function startKommandovakt() {
       if (runde % 5 === 0) await medFrist(holdAgenten(), KOMMANDO_FRIST_MS, "Zoo Code");
       if (runde % 5 === 2) await medFrist(brukInnstillinger(), KOMMANDO_FRIST_MS, "Zoo Code");
       if (runde % 3 === 1) await medFrist(meldSamtalen(), KOMMANDO_FRIST_MS, "Zoo Code");
+      await medFrist(sendKontekst(), KOMMANDO_FRIST_MS, "Zoo Code");
     } catch (_) {
       /* prøves igjen i neste runde */
     } finally {

@@ -154,20 +154,27 @@ fn er_opplastet(adresse: &str) -> bool {
 /// filene med CORS, så nettleseren kan ikke lese pikslene i dem selv. Det
 /// trengs for lys, kontrast og filtre. Adressen er den WordPress oppgir
 /// for bildet, som brukeren som er logget inn.
-pub async fn bilde(State(app): State<Arc<App>>, Extension(p): Extension<Person>, Path(id): Path<String>) -> Response {
+///
+/// `?storrelse=large` gir en av størrelsene WordPress har laget, når den
+/// finnes: agentene ser bildet i 1024 piksler (`se_bilde`).
+pub async fn bilde(State(app): State<Arc<App>>, Extension(p): Extension<Person>, Path(id): Path<String>, RawQuery(sporring): RawQuery) -> Response {
     if !er_tall(&id) {
         return feil(StatusCode::NOT_FOUND, "Ukjent bilde.");
     }
     if p.epost.is_empty() {
         return feil(StatusCode::FORBIDDEN, UTEN_EPOST);
     }
-    let maal = format!("{}/wp-json/wp/v2/media/{id}?_fields=source_url,media_type", app.o.wp_base.trim_end_matches('/'));
+    let storrelse = sporring.as_deref().and_then(|q| q.strip_prefix("storrelse=")).filter(|s| !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')).map(str::to_string);
+    let maal = format!("{}/wp-json/wp/v2/media/{id}?_fields=source_url,media_type,media_details", app.o.wp_base.trim_end_matches('/'));
     let om: serde_json::Value = match hvem(app.http.get(maal).timeout(Duration::from_secs(30)), &p).header(header::ACCEPT, "application/json").send().await {
         Ok(s) if s.status().is_success() => s.json().await.unwrap_or_default(),
         Ok(s) => return feil(StatusCode::BAD_GATEWAY, format!("WordPress ga ikke bildet (status {}).", s.status().as_u16())),
         Err(e) => return feil(StatusCode::BAD_GATEWAY, format!("Får ikke kontakt med WordPress: {}", rot(&e))),
     };
-    let adresse = om["source_url"].as_str().unwrap_or_default();
+    let adresse = storrelse
+        .and_then(|s| om["media_details"]["sizes"][s.as_str()]["source_url"].as_str())
+        .or_else(|| om["source_url"].as_str())
+        .unwrap_or_default();
     if om["media_type"] != "image" || !er_opplastet(adresse) {
         return feil(StatusCode::BAD_GATEWAY, "WordPress oppga ikke en bildefil for bildet.");
     }

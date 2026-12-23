@@ -1,6 +1,7 @@
 <script lang="ts">
-  // Linjen over samtalen: tittelen, agenten, ny samtale, historikken og
-  // «Last opp fil». Det som brukes ofte, står her. Resten ligger i
+  // Linjen over samtalen: tittelen, agentene i samtalen, ny samtale,
+  // historikken og «Last opp fil». Agenten velges med knappene over
+  // skrivefeltet i samtalen (hugr/blankt-ui.py). Resten ligger i
   // Innstillinger.
   import type { Tilstand } from './api'
 
@@ -10,7 +11,6 @@
     ny,
     historikk,
     lastOpp,
-    velgAgent,
   }: {
     t: Tilstand | null
     /** En opplasting går nå. */
@@ -19,11 +19,9 @@
     historikk: () => void
     /** Legger filene i innboksen, og henvisningen i skrivefeltet. */
     lastOpp: (filer: File[]) => void
-    velgAgent: (modus: string) => void
   } = $props()
 
   const denne = $derived(t?.denne ?? null)
-  const agenten = $derived(t?.agenter.find((a) => a.modus === t?.agent))
 
   // Fildialogen til nettleseren. Knappen i Zoo Code åpner VS Code sin,
   // som ikke kan lukkes, og er skjult (hugr/blankt-ui.py).
@@ -41,14 +39,10 @@
   <div class="hva">
     <span class="tittel" class:tom={!denne} title={denne ? denne.oppdrag : 'Skriv hva du vil ha hjelp til, i feltet nederst'} data-test="samtaletittel">{denne ? denne.tittel : 'Ny samtale'}</span>
     <span class="under">
-      {#if t?.samtale === 'velg'}
-        <select value={t.agent} onchange={(e) => velgAgent(e.currentTarget.value)} title={agenten ? agenten.gjor : 'Agenten neste samtale starter hos'} data-test="agent">
-          {#each t.agenter as a}
-            <option value={a.modus}>{a.navn}</option>
-          {/each}
-        </select>
-      {:else if agenten}
-        <span title={agenten.gjor} data-test="agent">{agenten.navn}</span>
+      {#if denne}
+        <span title="Agentene i samtalen" data-test="agent">{denne.agenter.join(' · ')}</span>
+      {:else}
+        <span data-test="agent">Velg agent over skrivefeltet</span>
       {/if}
       {#if t?.opptatt}<span class="arbeider" title="Agenten arbeider">arbeider …</span>{/if}
     </span>
@@ -128,16 +122,6 @@
     text-transform: uppercase;
     color: var(--k15-noytralgraa);
     white-space: nowrap;
-  }
-  .under select {
-    border: none;
-    background: none;
-    padding: 0;
-    font: inherit;
-    letter-spacing: inherit;
-    text-transform: inherit;
-    color: var(--k15-blaagraa-mork);
-    cursor: pointer;
   }
   .arbeider {
     color: var(--k15-signal-gul);

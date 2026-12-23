@@ -1,6 +1,6 @@
 <script lang="ts">
   // Flytter innlegget til det andre sporet, eller lager et nytt innlegg
-  // med dette som utgangspunkt. Bytter sporet, kan Redaktøren skrive
+  // med dette som utgangspunkt. Bytter sporet, kan agenten Tekst skrive
   // teksten om fra fremtid til fortid, eller omvendt: da starter en ny
   // samtale, og endringen kan angres som alt agentene gjør.
   import { onMount } from 'svelte'
@@ -65,7 +65,7 @@
     {#if fra && bytter}
       <fieldset class="valg" disabled={arbeider} data-test="sporbytte-tid">
         <legend>Teksten</legend>
-        <label><input type="radio" bind:group={skrivOm} value={true} /> La Redaktøren skrive den om {tidsbytte(fra, valgt)}</label>
+        <label><input type="radio" bind:group={skrivOm} value={true} /> La Tekst skrive den om {tidsbytte(fra, valgt)}</label>
         <label><input type="radio" bind:group={skrivOm} value={false} /> Behold teksten som den er</label>
       </fieldset>
     {/if}

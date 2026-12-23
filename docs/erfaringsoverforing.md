@@ -165,10 +165,14 @@ at kostnaden i samtalen ikke er 0.
 
 | Agent | Trinn | MCP-tjener |
 |---|---|---|
-| Redaktør (hovedagenten) | middels | `blogeditor` |
-| Skribent | sterk | `blogeditor` |
-| Språkvask | rask | `blogeditor` |
-| Kontrollør | kontroll | `blogeditor-les` |
+| Redaktør | kontroll (GPT, en annen produsent enn Tekst) | `blogeditor` |
+| Tekst | sterk | `blogeditor` |
+| Bilde | middels (ser bilder) | `blogeditor` |
+| Dirigent (`dirigent` i fasiten) | sterk | `blogeditor` |
+
+Instruksene til hver agent (Jørn 23.12.2026) står i
+`hugr/regler/<modus>/`. Dirigent deler ut arbeid med `new_task`, som
+alle moduser har i Zoo Code. At de andre ikke gjør det, står i reglene.
 
 De innebygde modusene i Zoo Code (`code`, `architect`, `ask`, `debug`,
 `orchestrator`) har verktøy for filer og kommandoer. En egen modus med
@@ -177,9 +181,8 @@ en tom modus over hver av dem: ingen grupper og ingen MCP-tjenere.
 
 **Trenger:** at en egen modus med samme `slug` erstatter den innebygde,
 og `allowedMcpServers`.
-**Prøves med:** velg hver agent i linjen over samtalen, og se modus og
-profil i `GET /api/zoo`. Be Kontrollør endre et avsnitt: verktøyet skal
-ikke finnes for den.
+**Prøves med:** trykk på hver agentknapp (E21), og se modus og profil i
+`GET /api/zoo`.
 
 ### E9 MCP-tjenerne til Blogeditor
 
@@ -189,8 +192,8 @@ verktøy. `/mcp` og `/intern/` svarer bare på kall innenfra containeren.
 
 | Tjener | Adresse | Verktøy |
 |---|---|---|
-| `blogeditor` | `/mcp` | `les_innlegg`, `skriv_innlegg`, `sett_inn`, `endre_blokk`, `flytt_blokk`, `slett_blokk`, `sett_felter`, `lagre_utkast`, `les_vedlegg` |
-| `blogeditor-les` | `/mcp/les` | `les_innlegg`, `les_vedlegg` |
+| `blogeditor` | `/mcp` | `les_innlegg`, `skriv_innlegg`, `sett_inn`, `endre_blokk`, `flytt_blokk`, `slett_blokk`, `sett_felter`, `lagre_utkast`, `se_bilde`, `rediger_bilde`, `ny_versjon`, `les_vedlegg` |
+| `blogeditor-les` | `/mcp/les` | `les_innlegg`, `se_bilde`, `les_vedlegg` (ingen agent bruker den nå) |
 
 Det finnes ikke noe verktøy for å publisere.
 
@@ -203,7 +206,13 @@ kallet til det som sist ble brukt. Er ingen åpne, svarer verktøyet at
 editoren ikke er åpen.
 
 `timeout` er 300 sekunder. `les_vedlegg` svarer med et bilde når fila
-er et bilde.
+er et bilde. `se_bilde` henter størrelsen `large` (1024 px) av bildet
+gjennom `/api/wp-bilde/<id>?storrelse=large`, og vinduet sender den i
+base64 til tjeneren, som gir den videre som bilde. `rediger_bilde` gjør
+det bildeverktøyet gjør (WordPress lager et nytt bilde, eller
+nettleseren regner ut lys og farge), og setter det nye bildet inn i
+blokken i ett angresteg. `ny_versjon` er «Kopier» i lista
+(`lager.forgren`).
 
 **Trenger:** `streamable-http`, `alwaysAllow`, `timeout`, og at Zoo
 Code gir bilder i et verktøysvar videre til modellen
@@ -211,7 +220,7 @@ Code gir bilder i et verktøysvar videre til modellen
 **Prøves med:** `tools/list` og `les_innlegg` rett mot tjeneren mens et
 vindu er åpent:
 `docker exec blogeditor curl -s -X POST http://127.0.0.1:8510/mcp -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"les_innlegg","arguments":{}}}'`.
-Be så Redaktør sette inn et avsnitt, og trykk Ctrl+Z én gang: avsnittet
+Be så Tekst sette inn et avsnitt, og trykk Ctrl+Z én gang: avsnittet
 skal være borte.
 
 ### E10 Reglene
@@ -266,7 +275,7 @@ Dette er ikke lovet av Zoo Code, og er det som lettest ryker:
 - **Skrivefeltet:** `postMessageToWebview`, `insertTextIntoTextarea`,
   `focusInput`.
 
-**Prøves med:** bytt agent i linjen over samtalen mellom to samtaler,
+**Prøves med:** start samtaler hos to agenter etter hverandre,
 åpne en samtale fra historikken, slett en samtale, og last opp en fil
 (henvisningen skal havne i skrivefeltet).
 
@@ -327,7 +336,7 @@ vei: fra editoren til mediebiblioteket i WordPress
 **Trenger:** skrivefeltet i E13, og bilder i et verktøysvar (E9). I
 imaget: `poppler-utils` og `pandoc`.
 **Prøves med:** last opp en PDF med tekst og et bilde. Henvisningene
-skal stå i skrivefeltet. Be Skribent skrive et innlegg av PDF-en, og
+skal stå i skrivefeltet. Be Tekst skrive et innlegg av PDF-en, og
 spør hva bildet viser.
 
 ### E17 Kall fra andre sider (`Origin`)
@@ -379,6 +388,48 @@ samtalen og Tab inn i den slipper gjennom.
 **Prøves med:** last siden, klikk i tittelen med en gang, og skriv i ti
 sekunder. Alt skal havne i tittelen. Klikk så i skrivefeltet i
 samtalen og skriv: det skal havne der.
+
+### E21 Agentknappene over skrivefeltet
+
+Over skrivefeltet i samtalen står én knapp per agent: Redaktør, Tekst,
+Bilde og Dirigent (Jørn 23.12.2026). De står der «Start New Task» sto,
+og den er skjult. `hugr/blankt-ui.py` legger koden inn i bygget til Zoo
+Code (`webview-ui/build/assets/index.js`), og lager knappene av
+`hugr/agenter.json` når imaget bygges.
+
+- **Et trykk** starter en ny samtale hos agenten med teksten i feltet:
+  meldingen `newTask` med `taskConfiguration` (`mode` og
+  `currentApiConfigName`, profilen er trinnet), slik Zoo Code selv
+  starter en samtale. Samtalen husker agenten og profilen sin
+  (`_taskMode`, `_taskApiConfigName`), så svar i den går til samme
+  agent.
+- **Ingen samtale i gang** (introblokken står): Enter og send-knappen
+  («Press … to send») sender ingenting, og knappene blinker. Agenten må
+  velges.
+- **`acquireVsCodeApi`** kan bare kalles én gang. Det første i bygget
+  gjør at kallet gir det samme svaret hver gang, så knappene bruker det
+  samme API-et som Zoo Code.
+- **Blokken markøren står i:** editoren melder den til `POST
+  /api/kontekst` (`flate/src/innlegg/kontekst.ts`), tjeneren skriver
+  `~/.blogeditor/kontekst.json`, og utvidelsen sender den til samtalen
+  som meldingen `blogeditorKontekst`. Står markøren i tekst eller
+  tittelen, får Tekst en uthevet ramme, og i et bilde Bilde. Oppdraget
+  fra den knappen får linjen «Gjelder blokken [id] …, der markøren
+  står». Ellers gjelder det hele innlegget.
+
+`sjekk.sh` sjekker syntaksen i koden med `node --check`: en feil der gir
+en tom samtale.
+
+**Trenger:** `case"newTask"` med `taskConfiguration` i
+`dist/extension.js`, og `chat-text-area`, «Start New Task» og
+«… to send» i bygget av flaten. `blankt-ui.py` feiler bygget når noe
+mangler.
+**Prøves med:** sandkassen i `test/vindu.mjs` uten `BLOGEDITOR_BRUKER`.
+Rammene har samme opprinnelse, så DOM-en i samtalen nås fra siden:
+finn dokumentet med `[data-testid="highlight-layer"]` gjennom
+`iframe.contentDocument`. Skriv i feltet og trykk Enter: ingenting
+sendes. Trykk Tekst: `GET /api/zoo` viser `tekst` og `sterk`. Klikk i et
+bilde: `#blogeditor-agenter` har Bilde med klassen `kontekst`.
 
 ## Det som er prøvd, og når
 

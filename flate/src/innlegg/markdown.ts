@@ -94,7 +94,7 @@ export function blokkTilMarkdown(b: Blokk): string {
       return b.attributes.citation ? `${tekst}\n> — ${htmlTilTekst(b.attributes.citation)}` : tekst
     }
     case 'core/image':
-      return `(bilde. alt: «${b.attributes.alt}». bildetekst: «${htmlTilTekst(b.attributes.caption)}»)`
+      return `(bilde${b.attributes.id ? ` #${b.attributes.id}` : ', lastes opp'}. alt: «${b.attributes.alt}». bildetekst: «${htmlTilTekst(b.attributes.caption)}»)`
     case 'core/gallery':
       return `(galleri med ${b.innerBlocks.length} bilder${b.innerBlocks.map((x) => `\n  [${x.id}] ${blokkTilMarkdown(x)}`).join('')})`
   }

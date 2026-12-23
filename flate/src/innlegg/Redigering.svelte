@@ -13,6 +13,7 @@
   import Bildevelger from './Bildevelger.svelte'
   import Blokkpanel from './Blokkpanel.svelte'
   import { flyttTil, lagEditor, settAttributter, settInnHer, slett, toppblokker, valgtBilde, valgtBlokk } from './editor'
+  import { meldKontekst } from './kontekst'
   import './innhold.css'
   import { lager } from './lager.svelte'
   import { stilattributt } from './stil'
@@ -42,7 +43,10 @@
         rettMidlertidige(e)
         lager.merk()
       },
-      flyttet: () => (lager.puls += 1),
+      flyttet: () => {
+        lager.puls += 1
+        meldKontekst(e)
+      },
       filer: (filer, pos) => settInn(filer, pos, false),
       tast,
     })
@@ -55,6 +59,7 @@
     return () => {
       maaler.disconnect()
       if (lager.editor === e) lager.editor = null
+      meldKontekst(null)
       e.destroy()
     }
   })

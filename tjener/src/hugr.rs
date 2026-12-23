@@ -80,12 +80,12 @@ fn mcp_tjener(a: &innstillinger::Agent) -> &'static str {
 }
 
 /// Det en agent kan gjøre, slik brukeren leser det.
-fn verktoy(a: &innstillinger::Agent) -> Vec<String> {
+fn verktoy(a: &innstillinger::Agent, dirigent: bool) -> Vec<String> {
     let mut ut = Vec::new();
     if a.grupper.iter().any(|g| g.as_str() == Some("mcp")) {
         ut.push(mcp::om(mcp_tjener(a)));
     }
-    ut.push(if a.grupper.is_empty() { "deler ut deloppgaver, spør og melder seg ferdig".to_string() } else { "spør og melder seg ferdig".to_string() });
+    ut.push(if a.grupper.is_empty() || dirigent { "deler ut oppgaver til de andre agentene, spør og melder seg ferdig".to_string() } else { "spør og melder seg ferdig".to_string() });
     ut
 }
 
@@ -99,7 +99,7 @@ pub fn agentliste(f: &Fasit, i: &Innstillinger) -> Vec<AgentIListe> {
             trinn: a.trinn.clone(),
             modell: i.trinn[&a.trinn].modell.clone(),
             tenkenivaa: i.trinn[&a.trinn].tenkenivaa.clone(),
-            verktoy: verktoy(a),
+            verktoy: verktoy(a, a.modus == f.dirigent),
             rolle: a.rolle.clone(),
         })
         .collect()
@@ -196,7 +196,7 @@ fn moduser(f: &Fasit) -> Vec<Value> {
         ut.push(json!({
             "slug": slug,
             "name": format!("Ikke i bruk ({slug})"),
-            "roleDefinition": "Denne modusen er ikke i bruk i Blogeditor. Si til brukeren at agenten må velges i linjen over samtalen, og gjør ingenting annet.",
+            "roleDefinition": "Denne modusen er ikke i bruk i Blogeditor. Si til brukeren at agenten velges med knappene over skrivefeltet, og gjør ingenting annet.",
             "whenToUse": "Aldri. Modusen er ikke i bruk i Blogeditor.",
             "description": "Ikke i bruk i Blogeditor.",
             "groups": [],
@@ -440,6 +440,21 @@ pub async fn sett_agent(app: &App, onsket: &str) -> Result<String> {
     skriv_agent(app, &f, &agent)?;
     app.lagre_tilstand().await;
     Ok(agent)
+}
+
+/// Blokken markøren står i, til knappene over skrivefeltet i samtalen.
+/// Utvidelsen i code-server sender den videre til samtalen. Står
+/// markøren i en tekstblokk, er knappen Tekst uthevet, og i et bilde
+/// knappen Bilde. Da arbeider agenten med den blokken.
+pub fn skriv_kontekst(app: &App, slag: Option<&str>, id: &str, om: &str) -> Result<()> {
+    let slag = slag.filter(|s| ["tekst", "bilde"].contains(s));
+    let id: String = id.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').take(40).collect();
+    let om: String = om.chars().filter(|c| !c.is_control()).take(120).collect();
+    let k = match slag {
+        Some(s) if !id.is_empty() => json!({ "slag": s, "id": id, "om": om }),
+        _ => json!({ "slag": null }),
+    };
+    skriv(&blogeditor_hjem(app).join("kontekst.json"), &k.to_string(), false)
 }
 
 /// Ber utvidelsen i code-server gjøre noe med Zoo Code, og venter på
