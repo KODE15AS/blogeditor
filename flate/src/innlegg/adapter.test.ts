@@ -36,6 +36,12 @@ describe('adapteren', () => {
     expect(skrivMarkup(fraDokument(dok).blokker)).toBe(innlegg)
   })
 
+  it('stilen på tittelen går gjennom editoren, og det som ikke er satt, følger temaet', () => {
+    const dok = PmNode.fromJSON(pm, tilDokument('T', [], { justering: 'center', storrelse: 56 })).toJSON()
+    expect(fraDokument(dok).tittelstil).toEqual({ justering: 'center', storrelse: 56 })
+    expect(fraDokument(PmNode.fromJSON(pm, tilDokument('T', [])).toJSON()).tittelstil).toEqual({})
+  })
+
   it('et tomt innlegg får et avsnitt å skrive i, som ikke lagres', () => {
     const dok = tilDokument('', [])
     PmNode.fromJSON(pm, dok).check()

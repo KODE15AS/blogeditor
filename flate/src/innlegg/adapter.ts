@@ -10,6 +10,13 @@ import type { Avsnitt, Bilde, Blokk, Galleri, Overskrift, Sitat } from './tre'
 export type Node = { type: string; attrs?: Record<string, unknown>; content?: Node[]; text?: string; marks?: { type: string; attrs?: Record<string, unknown> }[] }
 export type Dokument = { type: 'doc'; content: Node[] }
 
+/**
+ * Stilen på tittelen. Den er ikke en blokk i WordPress, så den lagres på
+ * innlegget (`blogeditor_tittel_*`), og broen legger den på tittelen på
+ * nettsiden. Det som ikke er satt, følger temaet.
+ */
+export type Tittelstil = { justering?: 'center' | 'right'; storrelse?: number }
+
 function innhold(html: string): { content?: Node[] } {
   const i = fraHtml(html) as Node[]
   return i.length ? { content: i } : {}
@@ -68,10 +75,13 @@ export function tilNode(b: Blokk): Node {
 }
 
 /** Dokumentet for et innlegg. Uten blokker får det ett tomt avsnitt. */
-export function tilDokument(tittel: string, blokker: Blokk[]): Dokument {
+export function tilDokument(tittel: string, blokker: Blokk[], stil: Tittelstil = {}): Dokument {
   return {
     type: 'doc',
-    content: [{ type: 'tittel', ...(tittel ? { content: [{ type: 'text', text: tittel }] } : {}) }, ...(blokker.length ? blokker.map(tilNode) : [{ type: 'paragraph' }])],
+    content: [
+      { type: 'tittel', attrs: { justering: stil.justering ?? null, storrelse: stil.storrelse ?? null }, ...(tittel ? { content: [{ type: 'text', text: tittel }] } : {}) },
+      ...(blokker.length ? blokker.map(tilNode) : [{ type: 'paragraph' }]),
+    ],
   }
 }
 
@@ -137,11 +147,15 @@ function renTekst(n: Node): string {
   return (n.content ?? []).map((b) => (b.type === 'text' ? (b.text ?? '') : ' ')).join('')
 }
 
-/** Tittelen og blokkene i dokumentet. */
-export function fraDokument(dok: Dokument): { tittel: string; blokker: Blokk[] } {
+/** Tittelen, stilen på den og blokkene i dokumentet. */
+export function fraDokument(dok: Dokument): { tittel: string; tittelstil: Tittelstil; blokker: Blokk[] } {
   const [forste, ...resten] = dok.content
   const harTittel = forste?.type === 'tittel'
-  return { tittel: harTittel ? renTekst(forste).trim() : '', blokker: (harTittel ? resten : dok.content).map(fraNode) }
+  return {
+    tittel: harTittel ? renTekst(forste).trim() : '',
+    tittelstil: harTittel ? satt<Tittelstil>({ justering: forste.attrs?.justering, storrelse: forste.attrs?.storrelse }) : {},
+    blokker: (harTittel ? resten : dok.content).map(fraNode),
+  }
 }
 
 /**

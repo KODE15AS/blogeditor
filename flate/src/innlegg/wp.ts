@@ -1,5 +1,6 @@
 // WordPress, gjennom tjeneren (`/api/wp/…`, se tjener/src/wp.rs).
 // WordPress er fasit for innleggene og bildene.
+import type { Tittelstil } from './adapter'
 import { forbered } from './forbered'
 
 export type Bildestorrelse = { url: string; bredde: number; hoyde: number }
@@ -18,11 +19,16 @@ export type Media = {
 
 export type Status = 'draft' | 'publish' | 'future' | 'pending' | 'private'
 
+/** Stilen på tittelen, lagret på innlegget. Broen registrerer feltene (blogeditor-bro.php). */
+const JUSTERING = 'blogeditor_tittel_justering'
+const STORRELSE = 'blogeditor_tittel_storrelse'
+
 /** Et innlegg slik WordPress har det, til redigering. */
 export type WpInnlegg = {
   id: number
   status: Status
   tittel: string
+  tittelstil: Tittelstil
   markup: string
   utdrag: string
   kategorier: number[]
@@ -145,11 +151,19 @@ export async function rediger(m: Media, e: Bildeendring): Promise<Media> {
   return media(await wp('POST', `media/${m.id}/edit`, { src: m.url, modifiers }))
 }
 
+function tittelstil(meta: any): Tittelstil {
+  const s: Tittelstil = {}
+  if (meta?.[JUSTERING] === 'center' || meta?.[JUSTERING] === 'right') s.justering = meta[JUSTERING]
+  if (Number(meta?.[STORRELSE]) > 0) s.storrelse = Number(meta[STORRELSE])
+  return s
+}
+
 function innlegg(p: any): WpInnlegg {
   return {
     id: p.id,
     status: p.status,
     tittel: p.title?.raw ?? '',
+    tittelstil: tittelstil(p.meta),
     markup: p.content?.raw ?? '',
     utdrag: p.excerpt?.raw ?? '',
     kategorier: p.categories ?? [],
@@ -187,11 +201,18 @@ export async function sistLagretAv(id: number): Promise<string> {
   return u.name ?? ''
 }
 
-export type Lagres = { tittel: string; markup: string; utdrag: string; kategorier: number[]; fremhevet: number; slug?: string; status: Status }
+export type Lagres = { tittel: string; tittelstil: Tittelstil; markup: string; utdrag: string; kategorier: number[]; fremhevet: number; slug?: string; status: Status }
 
 /** Lagrer innlegget i WordPress. Uten id lages et nytt. */
 export async function lagreInnlegg(id: number | null, l: Lagres): Promise<WpInnlegg> {
-  const kropp: Record<string, unknown> = { title: l.tittel, content: l.markup, excerpt: l.utdrag, featured_media: l.fremhevet, status: l.status }
+  const kropp: Record<string, unknown> = {
+    title: l.tittel,
+    content: l.markup,
+    excerpt: l.utdrag,
+    featured_media: l.fremhevet,
+    status: l.status,
+    meta: { [JUSTERING]: l.tittelstil.justering ?? '', [STORRELSE]: l.tittelstil.storrelse ?? 0 },
+  }
   if (l.kategorier.length) kropp.categories = l.kategorier
   if (l.slug) kropp.slug = l.slug
   return innlegg(await wp('POST', id === null ? 'posts?context=edit' : `posts/${id}?context=edit`, kropp))

@@ -52,7 +52,7 @@ i én visning (Jørn 19.12.2026: ingen Tekstmodus og Bildemodus).
 | `lager.svelte.ts` | Innlegget som er åpent: feltene, arbeidskopien og lagringen |
 | `Redigering.svelte` | Editoren med boblen, `/`-menyen, grepet ved blokken og linjen over et bilde |
 | `Bilderedigering.svelte`, `bildefilter.ts` | Roter, speilvend og beskjær (WordPress lager et nytt bilde), og lys, kontrast og filtre (i nettleseren, gjennom `/api/wp-bilde`) |
-| `Blokkpanel.svelte`, `Innleggspanel.svelte`, `Stilpanel.svelte` | Valgene for en blokk, panelet «Bilde, utdrag og spor» (feltene rundt innlegget, ikke på arket), og stil per innlegg |
+| `Blokkpanel.svelte`, `Innleggspanel.svelte`, `Stilpanel.svelte` | Valgene for en blokk og for tittelen (justering og størrelse, lagret på innlegget og lagt på nettsiden av broen), panelet «Bilde, utdrag og spor» (feltene rundt innlegget, ikke på arket), og stil per innlegg |
 | `spor.ts`, `Sporbytte.svelte` | De to sporene under Aktuelt. Et innlegg uten spor kan ikke lagres. Flytte til det andre sporet, og nytt innlegg fra et annet |
 | `Innleggsliste.svelte` | Lista med fanene Kommende arrangementer og På huset. Et klikk viser valgene under raden: åpne, flytte, avpublisere, kopiere |
 | `bilder.ts`, `wp.ts` | Bilder inn i innlegget, og kallene til WordPress |

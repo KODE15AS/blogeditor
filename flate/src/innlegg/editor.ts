@@ -5,7 +5,7 @@ import { Editor, Extension } from '@tiptap/core'
 import { Dropcursor, Focus, Gapcursor, Placeholder, TrailingNode, UndoRedo } from '@tiptap/extensions'
 import type { Node as PmNode } from '@tiptap/pm/model'
 import { NodeSelection, Plugin, PluginKey, TextSelection } from '@tiptap/pm/state'
-import { fraDokument, fraNode, tilDokument, tilNode, utenTommeSist, type Dokument, type Node } from './adapter'
+import { fraDokument, fraNode, tilDokument, tilNode, utenTommeSist, type Dokument, type Node, type Tittelstil } from './adapter'
 import { skjema } from './skjema'
 import type { Blokk } from './tre'
 
@@ -134,10 +134,15 @@ export function valgtBilde(editor: Editor): { node: PmNode; pos: number } | null
   return null
 }
 
-/** Tittelen og treet, slik de lagres. */
-export function innholdet(editor: Editor): { tittel: string; blokker: Blokk[] } {
-  const { tittel, blokker } = fraDokument(editor.getJSON() as Dokument)
-  return { tittel, blokker: utenTommeSist(blokker) }
+/** Tittelen, stilen på den og treet, slik de lagres. */
+export function innholdet(editor: Editor): { tittel: string; tittelstil: Tittelstil; blokker: Blokk[] } {
+  const { tittel, tittelstil, blokker } = fraDokument(editor.getJSON() as Dokument)
+  return { tittel, tittelstil, blokker: utenTommeSist(blokker) }
+}
+
+/** Står markøren i tittelen? */
+export function iTittelen(editor: Editor): boolean {
+  return editor.state.selection.$from.parent.type.name === 'tittel'
 }
 
 // --- Endre ---
@@ -241,9 +246,16 @@ export function flyttValgt(editor: Editor, retning: -1 | 1): boolean {
 
 /** Bytter hele innholdet, og tittelen når den er gitt. */
 export function erstattAlt(editor: Editor, tittel: string | null, blokker: Blokk[]) {
-  const dok = editor.schema.nodeFromJSON(tilDokument(tittel ?? innholdet(editor).tittel, blokker))
+  const naa = innholdet(editor)
+  const dok = editor.schema.nodeFromJSON(tilDokument(tittel ?? naa.tittel, blokker, naa.tittelstil))
   const tr = editor.state.tr.replaceWith(0, editor.state.doc.content.size, dok.content)
   editor.view.dispatch(tr.setSelection(TextSelection.atStart(tr.doc)))
+}
+
+/** Endrer stilen på tittelen. `null` er temaet. Ett angresteg. */
+export function settTittelstil(editor: Editor, endring: { justering?: Tittelstil['justering'] | null; storrelse?: number | null }) {
+  const forste = editor.state.doc.firstChild!
+  editor.view.dispatch(editor.state.tr.setNodeMarkup(0, undefined, { ...forste.attrs, ...endring }))
 }
 
 /** Setter tittelen. */

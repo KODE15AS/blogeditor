@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blogeditor-bro
  * Description: Lar drengen blogeditor bruke REST-API-et på vegne av personen som er logget inn der.
- * Version: 0.4.0
+ * Version: 0.5.0
  *
  * Fasit: KODE15AS/blogeditor, wordpress/blogeditor-bro.php. Legges i
  * wp-content/mu-plugins/ hos WordPress. Trenger Apache-oppsettet i
@@ -41,6 +41,16 @@
  * derfor BLOGEDITOR_AVSENDER, som Apache setter fra forbindelsen
  * (blogeditor-bro.conf). Den er riktig enten mod_remoteip er på eller av.
  * Mangler den, er broen av.
+ *
+ * Stilen på tittelen (justering og størrelse) settes i Blogeditor, og
+ * lagres på innlegget i blogeditor_tittel_justering og
+ * blogeditor_tittel_storrelse. Tittelen er ikke en blokk, så broen
+ * legger stilen på tittelen på siden for innlegget: .entry-title i
+ * temaet Sydney, .wp-block-post-title i blokktemaer. Størrelsen gjelder
+ * stor skjerm; på nettbrett og mobil blir den to tredjedeler, som i
+ * Sydney (48 og 32).
+ *
+ * 0.5.0 mot 0.4.0: stilen på tittelen.
  *
  * 0.4.0 mot 0.3.0: personen lages som bruker når hen mangler, navnet
  * følger Kontakter, og id-en skrives på innlegget.
@@ -180,3 +190,46 @@ add_action('rest_after_insert_post', function ($innlegg) {
         update_post_meta($innlegg->ID, '_blogeditor_person', $person);
     }
 });
+
+// Stilen på tittelen, satt i Blogeditor.
+add_action('init', function () {
+    $kan = function ($tillatt, $nokkel, $innlegg) {
+        return current_user_can('edit_post', $innlegg);
+    };
+    register_post_meta('post', 'blogeditor_tittel_justering', array(
+        'type' => 'string',
+        'single' => true,
+        'default' => '',
+        'show_in_rest' => array('schema' => array('type' => 'string', 'enum' => array('', 'center', 'right'))),
+        'auth_callback' => $kan,
+    ));
+    register_post_meta('post', 'blogeditor_tittel_storrelse', array(
+        'type' => 'integer',
+        'single' => true,
+        'default' => 0,
+        'show_in_rest' => array('schema' => array('type' => 'integer', 'minimum' => 0, 'maximum' => 120)),
+        'auth_callback' => $kan,
+    ));
+});
+
+add_action('wp_head', function () {
+    if (!is_singular('post')) {
+        return;
+    }
+    $id = get_queried_object_id();
+    $justering = get_post_meta($id, 'blogeditor_tittel_justering', true);
+    $storrelse = (int) get_post_meta($id, 'blogeditor_tittel_storrelse', true);
+    $tittel = '.single .entry-header .entry-title, .single .wp-block-post-title';
+    $css = '';
+    if (in_array($justering, array('center', 'right'), true)) {
+        $css .= "$tittel { text-align: $justering; }\n";
+    }
+    if ($storrelse > 0 && $storrelse <= 120) {
+        $liten = (int) round($storrelse * 32 / 48);
+        $css .= "@media (min-width: 992px) { $tittel { font-size: {$storrelse}px; } }\n";
+        $css .= "@media (max-width: 991px) { $tittel { font-size: {$liten}px; } }\n";
+    }
+    if ($css !== '') {
+        echo "<style id=\"blogeditor-tittel\">\n$css</style>\n";
+    }
+}, 100);

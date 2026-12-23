@@ -4,9 +4,10 @@
 //
 // Overstyringen følger innlegget til den publiserte siden gjennom
 // WordPress' egne stilattributter på blokkene (markup.ts, `Stil`):
-// avsnittene og overskriftene i innlegget. Tittelen, sitatene og
-// bildetekstene følger temaet, i editoren som på nettsiden. Skriften
-// kan ikke overstyres: nettsiden har bare skriftene temaet laster.
+// avsnittene og overskriftene i innlegget. Sitatene og bildetekstene
+// følger temaet, i editoren som på nettsiden. Tittelen har sin egen
+// justering og størrelse i panelet «Blokk» (adapter.ts, `Tittelstil`).
+// Skriften kan ikke overstyres: nettsiden har bare skriftene temaet laster.
 import type { Stil } from './markup'
 
 export type Stilvalg = {

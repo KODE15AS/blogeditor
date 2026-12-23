@@ -6,7 +6,7 @@
   import Ikon from '../Ikon.svelte'
   import Bilderedigering from './Bilderedigering.svelte'
   import { fraMedia } from './bilder'
-  import { flyttValgt, settAttributter, slett, valgtBilde, valgtBlokk } from './editor'
+  import { flyttValgt, iTittelen, settAttributter, settTittelstil, slett, valgtBilde, valgtBlokk } from './editor'
   import { lager } from './lager.svelte'
   import { hentMedia, settAlt, type Media } from './wp'
 
@@ -27,6 +27,10 @@
     const b = valgtBilde(editor)
     if (!b) return null
     return { ...b, id: String(b.node.attrs.blokkId), iGalleri: editor.state.doc.resolve(b.pos).parent.type.name === 'galleri' }
+  })
+  const tittelstil = $derived.by(() => {
+    lager.puls
+    return iTittelen(editor) ? (editor.state.doc.firstChild!.attrs as { justering: string | null; storrelse: number | null }) : null
   })
   const type = $derived(blokk?.node.type.name ?? '')
   const id = $derived(blokk ? String(blokk.node.attrs.blokkId) : '')
@@ -76,6 +80,16 @@
     { verdi: null, navn: 'Venstre', ikon: 'tekstvenstre' },
     { verdi: 'center', navn: 'Midtstilt', ikon: 'tekstmidt' },
     { verdi: 'right', navn: 'Høyre', ikon: 'teksthoyre' },
+  ]
+
+  // Temaet på kode15.no: 48 px på stor skjerm, 32 på nettbrett og mobil.
+  const TITTEL_TEMA = 48
+  const TITTELSTORRELSER = [
+    { verdi: 32, navn: '32' },
+    { verdi: 40, navn: '40' },
+    { verdi: null, navn: 'Temaet' },
+    { verdi: 56, navn: '56' },
+    { verdi: 64, navn: '64' },
   ]
 
   function settType(nivaa: number) {
@@ -204,7 +218,23 @@
     <input id="panel-kilde" class="felt" placeholder="Hvem som sa det" value={somTekst(blokk.node.attrs.citation)} oninput={(e) => sett(id, { citation: somHtml(e.currentTarget.value) })} data-test="panel-kilde" />
   {/if}
 
-  {#if blokk}
+  {#if tittelstil}
+    {@const storrelse = tittelstil.storrelse ?? TITTEL_TEMA}
+    <h3>Tittel</h3>
+    <span class="etikett">Justering</span>
+    <div class="rad">
+      {#each TEKSTJUSTERING as j}
+        <button class="ikon" class:aktiv={(tittelstil.justering ?? null) === j.verdi} title={j.navn} aria-label={j.navn} onmousedown={(e) => e.preventDefault()} onclick={() => settTittelstil(editor, { justering: j.verdi as 'center' | 'right' | null })} data-test="panel-tittel-justering"><Ikon navn={j.ikon} /></button>
+      {/each}
+    </div>
+    <span class="etikett">Størrelse (px)</span>
+    <div class="rad">
+      {#each TITTELSTORRELSER as s}
+        <button class="valg" class:aktiv={(tittelstil.storrelse ?? null) === s.verdi} onmousedown={(e) => e.preventDefault()} onclick={() => settTittelstil(editor, { storrelse: s.verdi })} data-test="panel-tittel-storrelse">{s.navn}</button>
+      {/each}
+    </div>
+    <p class="dempet">På nettbrett og mobil blir tittelen {Math.round((storrelse * 32) / TITTEL_TEMA)} px. Tittelen kan ikke flyttes eller slettes, og er ren tekst.</p>
+  {:else if blokk}
     <div class="felles">
       <button class="ikon" title="Flytt blokken opp (Alt + pil opp)" aria-label="Flytt opp" disabled={blokk.indeks === 0} onmousedown={(e) => e.preventDefault()} onclick={() => flyttValgt(editor, -1)} data-test="panel-opp"><Ikon navn="opp" /></button>
       <button class="ikon" title="Flytt blokken ned (Alt + pil ned)" aria-label="Flytt ned" disabled={blokk.indeks >= antall - 1} onmousedown={(e) => e.preventDefault()} onclick={() => flyttValgt(editor, 1)} data-test="panel-ned"><Ikon navn="ned" /></button>

@@ -22,6 +22,18 @@ Hver person skriver som sin egen bruker på `kode15.no`. Tailscale Serve
 på `:8447` er stengt. Janne bruker wp-admin, ikke Blogeditor
 (Jørn 22.12).
 
+**Tittelen, 23.12.2026:** Jørn savnet valgene for tittelen i panelet
+«Blokk». Med markøren i tittelen viser panelet nå justering (venstre,
+midt, høyre) og størrelse (32, 40, temaet, 56, 64 px). Valgene er
+attributter på tittelen i editoren, så de kan angres. I WordPress
+lagres de på innlegget (`blogeditor_tittel_justering`,
+`blogeditor_tittel_storrelse`), og broen 0.5.0 legger dem på tittelen
+på siden for innlegget. Størrelsen gjelder stor skjerm, og blir to
+tredjedeler på nettbrett og mobil, som i Sydney. Kortene på `/aktuelt/`
+følger temaet. Prøvd i prøveoppsettet med Sydney kopiert inn: lagret
+gjennom Blogeditor, feltene står på innlegget, og siden får 56 px og
+midtstilt, etter Sydneys egen regel. `prov-bro.sh` holdt.
+
 **Tilstanden 19.12.2026:** Blogeditor er koblet til `kode15.no` over
 Øst-Vest, uten hemmelighet mot WordPress (Jørn 19.12). Containeren står
 på nettet `rutr-blogeditor`, og lesing som Jørns bruker på `kode15.no`

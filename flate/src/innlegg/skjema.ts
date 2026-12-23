@@ -28,8 +28,14 @@ const Tittel = Node.create({
   marks: '',
   defining: true,
   isolating: true,
+  addAttributes() {
+    return {
+      justering: { default: null, renderHTML: (a) => (a.justering ? { style: `text-align: ${a.justering}` } : {}) },
+      storrelse: { default: null, renderHTML: (a) => (a.storrelse ? { style: `font-size: ${a.storrelse}px` } : {}) },
+    }
+  },
   parseHTML: () => [{ tag: 'h1[data-tittel]' }],
-  renderHTML: () => ['h1', { 'data-tittel': '', class: 'tittel' }, 0],
+  renderHTML: ({ HTMLAttributes }) => ['h1', mergeAttributes({ 'data-tittel': '', class: 'tittel' }, HTMLAttributes), 0],
   addKeyboardShortcuts() {
     return {
       // Enter i tittelen går til teksten. Tittelen er én linje.

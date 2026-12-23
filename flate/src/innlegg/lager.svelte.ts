@@ -6,7 +6,7 @@
 // WordPress, som er fasit.
 import type { Editor } from '@tiptap/core'
 import { kall } from '../api'
-import { tilDokument, ukjentTekst, type Dokument } from './adapter'
+import { tilDokument, ukjentTekst, type Dokument, type Tittelstil } from './adapter'
 import { innholdet } from './editor'
 import { lesMarkup, skrivMarkup } from './markup'
 import { SPOR, sporFor } from './spor'
@@ -34,7 +34,7 @@ export type Felter = {
   stil: Record<string, string>
 }
 
-type Arbeidskopi = Felter & { tittel: string; blokker: Blokk[]; ulagret: boolean; endret: number }
+type Arbeidskopi = Felter & { tittel: string; tittelstil?: Tittelstil; blokker: Blokk[]; ulagret: boolean; endret: number }
 export type KopiIListe = { nokkel: string; tittel: string | null; wpId: number | null; status: string | null; ulagret: boolean; kategorier: number[]; endret: number }
 
 /**
@@ -146,8 +146,8 @@ class Lager {
   }
 
   private vis(k: Arbeidskopi) {
-    const { tittel, blokker, ulagret, endret: _endret, ...felter } = k
-    this.bytt({ ...tomme(), ...felter }, tilDokument(tittel ?? '', blokker ?? []), !!ulagret)
+    const { tittel, tittelstil, blokker, ulagret, endret: _endret, ...felter } = k
+    this.bytt({ ...tomme(), ...felter }, tilDokument(tittel ?? '', blokker ?? [], tittelstil ?? {}), !!ulagret)
   }
 
   /** Et nytt, tomt innlegg. Det finnes ikke i WordPress før det lagres. */
@@ -164,11 +164,11 @@ class Lager {
    */
   async forgren(kategorier: number[]) {
     await this.skrivNaa()
-    const { tittel, blokker } = this.innhold()
+    const { tittel, tittelstil, blokker } = this.innhold()
     const f = $state.snapshot(this.felter)
     const felter: Felter = { ...tomme(), utdrag: f.utdrag, kategorier, fremhevet: f.fremhevet, stil: f.stil }
-    this.bytt(felter, tilDokument(tittel, blokker), true)
-    const kopi: Arbeidskopi = { ...felter, tittel, blokker, ulagret: true, endret: Date.now() }
+    this.bytt(felter, tilDokument(tittel, blokker, tittelstil), true)
+    const kopi: Arbeidskopi = { ...felter, tittel, tittelstil, blokker, ulagret: true, endret: Date.now() }
     await kall('PUT', `/api/arbeidskopier/${felter.nokkel}`, kopi).catch(() => null)
   }
 
@@ -214,7 +214,7 @@ class Lager {
         endretWp: p.endret,
         stil,
       }
-      this.bytt(felter, tilDokument(p.tittel, lest.blokker), false)
+      this.bytt(felter, tilDokument(p.tittel, lest.blokker, p.tittelstil), false)
       return { ukjent: [], kopi: false }
     } finally {
       this.henter = false
@@ -222,8 +222,8 @@ class Lager {
   }
 
   /** Tittelen og treet slik de står i editoren nå. */
-  innhold(): { tittel: string; blokker: Blokk[] } {
-    return this.editor ? innholdet(this.editor) : { tittel: '', blokker: [] }
+  innhold(): { tittel: string; tittelstil: Tittelstil; blokker: Blokk[] } {
+    return this.editor ? innholdet(this.editor) : { tittel: '', tittelstil: {}, blokker: [] }
   }
 
   /** Noe er endret: innlegget er ulagret, og arbeidskopien skrives om litt. */
@@ -244,10 +244,10 @@ class Lager {
     if (this.timer) clearTimeout(this.timer)
     this.timer = null
     if (!this.editor) return
-    const { tittel, blokker } = this.innhold()
+    const { tittel, tittelstil, blokker } = this.innhold()
     // Et nytt innlegg som ingen har skrevet i, er ikke verdt en arbeidskopi.
     if (this.felter.wpId === null && !this.ulagret) return
-    const kopi: Arbeidskopi = { ...$state.snapshot(this.felter), tittel, blokker, ulagret: this.ulagret, endret: Date.now() }
+    const kopi: Arbeidskopi = { ...$state.snapshot(this.felter), tittel, tittelstil, blokker, ulagret: this.ulagret, endret: Date.now() }
     try {
       await kall('PUT', `/api/arbeidskopier/${kopi.nokkel}`, kopi)
     } catch {
@@ -271,7 +271,7 @@ class Lager {
   async lagre(status?: wp.Status, overskriv = false): Promise<void> {
     const hinder = this.hindrer()
     if (hinder) throw new Error(hinder)
-    const { tittel, blokker } = this.innhold()
+    const { tittel, tittelstil, blokker } = this.innhold()
     this.lagrer = true
     try {
       const f = this.felter
@@ -281,6 +281,7 @@ class Lager {
       }
       const p = await wp.lagreInnlegg(f.wpId, {
         tittel,
+        tittelstil,
         markup: skrivMarkup(blokker, tilMarkupstil(f.stil)),
         utdrag: f.utdrag,
         kategorier: f.kategorier,
