@@ -807,5 +807,11 @@ Gjort 24.12.2026, e-post til Autoblog, etappe A:
   prøven. Autoblog tok dem ut og satte en plassholder, som reglene
   sier. Utkastet, bildene, vedleggene, samtalen og linjen i loggen er
   slettet etterpå.
+- Satt i drift 24.12.2026 kl. 12.54 (`healthz` ok). I drift: vekkingen
+  fra `epost` gjennom rutr-gateway ga 202, og en annen sti samme vei
+  404. Med `X-Rutr-Drengr: epost` satt selv ga vekkingen 403 fra verten,
+  fra `blogeditor.kode15.app` og fra en prosess i containeren.
+  Blogeditor får 401 på innboksen hos epost, og loggen sier det én
+  gang: postboksen er ikke slått på der.
 - Ikke prøvd: den ekte postboksen (STW avviser innloggingen), og et
   brev med fotografier.
