@@ -95,12 +95,12 @@ Blogeditor leser den når den vekkes, ved oppstart og hvert tiende
 minutt. Hvem som startet eller la bort hvilket brev, står i
 `data/epost-logg.jsonl`.
 
-**Postboksen virker ikke ennå.** STW avviser innloggingen til
-`autoblog@kode15.no` med passordet som ligger i Bitvordr, så epost har
-ikke postboksen slått på, og svarer Blogeditor 401. Etappe A er derfor
-prøvd mot en stedfortreder for epost i prøveoppsettet
-(`test/wordpress/liksom-epost.py`), ikke mot den ekte postboksen. Se
-«Det som gjenstår».
+**Postboksen er i drift (24.12 kl. 13.36).** Jørn lagret et nytt
+passord i Bitvordr, epost logger inn hos STW og vekket Blogeditor, og
+Blogeditor leste de to brevene Jørn hadde sendt («2 brev venter på
+Autoblog»). «Start Autoblog» er fortsatt bare prøvd mot stedfortrederen
+for epost i prøveoppsettet (`test/wordpress/liksom-epost.py`), ikke med
+et ekte brev. Se «Det som gjenstår».
 
 **Tilstanden 19.12.2026:** Blogeditor er koblet til `kode15.no` over
 Øst-Vest, uten hemmelighet mot WordPress (Jørn 19.12). Containeren står
@@ -528,15 +528,11 @@ I den rekkefølgen det låser opp mest:
    prøvd 19.12 med et utkast og et bilde som er slettet igjen.
 4. ~~Innlogging gjennom Kontakter~~ (etappe 7). Gjort 21.–22.12.2026.
 5. ~~Terminalen i code-server~~ er lukket (22.12.2026).
-6. **Postboksen `autoblog@kode15.no`.** Jørn setter passordet på nytt i
-   Plesk hos STW, og lagrer det i Bitvordr under `epost/autoblog`. Da
-   legges adressen i `EPOST_POSTBOKSER` hos epost igjen, og kjeden
-   prøves med et ekte brev: STW, epost, rutr-gateway, stripen, utkastet.
-   Den delen er ikke prøvd. `epost/autoblog` i Bitvordr har fortsatt
-   bare versjonen fra 24.12 kl. 12.01, den STW avviste kl. 12.14.
-   Oppføringen Jørn la under `epost-leveranse` med `autogblog@`, er feil.
-   Bitvordr har fått «Slett» (bygget herfra 24.12, se tabellen under),
-   og Jørn sletter den der.
+6. **Et ekte brev hele veien.** Postboksen `autoblog@kode15.no` logger
+   inn og Blogeditor har lest innboksen (24.12 kl. 13.36). Ikke sett:
+   stripen i den ekte Blogeditor, «Start Autoblog» med et ekte brev, at
+   brevet havner i Levert, og vekkingen av et brev som kommer mens
+   lytteren står.
 7. **Autoblog med ekte bilder.** Prøvekjøringen hadde fargeflater som
    bilder, og Autoblog tok dem ut. At fotografier blir stående med
    alt-tekst og bildetekst, er ikke sett.
@@ -814,7 +810,7 @@ Gjort 24.12.2026, e-post til Autoblog, etappe A:
   fra `epost` gjennom rutr-gateway ga 202, og en annen sti samme vei
   404. Med `X-Rutr-Drengr: epost` satt selv ga vekkingen 403 fra verten,
   fra `blogeditor.kode15.app` og fra en prosess i containeren.
-  Blogeditor får 401 på innboksen hos epost, og loggen sier det én
-  gang: postboksen er ikke slått på der.
-- Ikke prøvd: den ekte postboksen (STW avviser innloggingen), og et
-  brev med fotografier.
+  Fra kl. 13.36 er postboksen slått på hos epost, og Blogeditor leste
+  de to brevene som lå der.
+- Ikke prøvd: «Start Autoblog» med et brev fra den ekte postboksen, og
+  et brev med fotografier.
