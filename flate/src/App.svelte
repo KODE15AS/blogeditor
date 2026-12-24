@@ -5,6 +5,7 @@
   import { onMount } from 'svelte'
   import { Brudd, MAKS_OPPLAST, kall, storrelse, type OpplastSvar, type Samtale, type Tilstand } from './api'
   import Arbeidsflate from './Arbeidsflate.svelte'
+  import Epoststripe from './Epoststripe.svelte'
   import Innstillinger from './Innstillinger.svelte'
   import Samtalelinje from './Samtalelinje.svelte'
   import Samtaler from './Samtaler.svelte'
@@ -72,6 +73,16 @@
     visSamtale = !visSamtale
     localStorage.setItem(SKJULT, visSamtale ? 'nei' : 'ja')
   }
+
+  // Brevene til Autoblog står i stripen over samtalen. Er samtalen
+  // skjult når det kommer et nytt, sies det fra.
+  let brevFor = -1
+  $effect(() => {
+    const antall = t?.epost.length
+    if (antall === undefined) return
+    if (brevFor >= 0 && antall > brevFor && !visSamtale) beskjed = 'Autoblog har fått e-post. Vis samtalen for å lese brevet.'
+    brevFor = antall
+  })
 
   // Editoren ga en agent et oppdrag (Sporbytte.svelte): samtalen vises.
   onMount(() => {
@@ -285,6 +296,7 @@
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <section class="kol samtale" style="flex-grow: {samtalebredde}" onpointerenter={() => (overSamtalen = true)} onpointerleave={() => (overSamtalen = false)} data-test="samtalen">
       <Samtalelinje {t} {lasterOpp} ny={nySamtale} historikk={() => (aapen = aapen === 'samtaler' ? '' : 'samtaler')} {lastOpp} />
+      <Epoststripe {t} meld={(m, erFeil) => (erFeil ? (feil = m) : (beskjed = m))} />
       {#if t && !t.opper}
         <div class="info" data-test="uten-opper">Agentene svarer ikke ennå: nøkkelen til Opper er ikke levert fra Bitvordr. Editoren virker som vanlig.</div>
       {/if}

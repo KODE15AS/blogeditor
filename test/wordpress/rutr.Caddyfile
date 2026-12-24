@@ -1,29 +1,45 @@
 # Liksom-rutr for prøvene: gjør det rutr-gateway gjør med et Øst-Vest-kall
-# til WordPress (rutr-gateway/README.md, «Identitet i rutr og
-# X-Rutr-Drengr»), så prøve-WordPress kjenner igjen Blogeditor på samme
-# måte som kode15.no, uten noen hemmelighet.
+# (rutr-gateway/README.md, «Identitet i rutr og X-Rutr-Drengr»), så
+# prøve-WordPress og liksom-epost kjenner igjen Blogeditor, og
+# Blogeditor kjenner igjen epost, på samme måte som i drift: uten noen
+# hemmelighet.
 #
 # - Nettet kallet kommer fra, er identiteten: prove-rutr-blogeditor
-#   (172.31.250.0/28) er Blogeditor. Alt annet er «ukjent».
+#   (172.31.250.0/28) er Blogeditor, og prove-rutr-epost
+#   (172.31.250.32/28) er epost. Alt annet er «ukjent».
 # - X-Rutr-Drengr fra den som kaller, fjernes. Rutr setter sin egen.
-# - Bare blogeditor slipper gjennom, og bare til /wp-json/* og til
+# - Til WordPress slipper bare blogeditor, og bare til /wp-json/* og til
 #   bildefilene (GET /wp-content/uploads/*). Bildefilene går ikke gjennom
 #   rutr-gateway på kode15.no: der hentes de på den offentlige adressen.
 #   Prøve-WordPress har sin på tailnettet, som containeren ikke når.
+# - Til leveransen hos epost slipper bare blogeditor.
+# - Til Blogeditor slipper bare epost, og bare POST /epost/ny-post.
 #
-# WordPress ser kallet komme fra 172.31.250.18 (BLOGEDITOR_KILDER der).
+# WordPress ser kallet komme fra 172.31.250.18 (BLOGEDITOR_KILDER der),
+# og Blogeditor fra 172.31.250.2 (BLOGEDITOR_RUTR der).
 {
 	auto_https off
 	admin off
 }
 
 :80 {
-	# Docker-gatewayen på de to nettene er verten, ikke en drengr.
-	@vert remote_ip 172.31.250.1/32 172.31.250.17/32
+	# Docker-gatewayen på nettene er verten, ikke en drengr.
+	@vert remote_ip 172.31.250.1/32 172.31.250.17/32 172.31.250.33/32
 	@fra_blogeditor remote_ip 172.31.250.0/28
+	@fra_epost remote_ip 172.31.250.32/28
 	@identifisert not vars rutr_drengr ukjent
 	@ikke_blogeditor not vars rutr_drengr blogeditor
 	@wordpress host wordpress-prove.rutr.kode15.app
+	@epost host epost-prove.rutr.kode15.app
+	@blogeditor host blogeditor-prove.rutr.kode15.app
+	@blogeditor_nekt {
+		host blogeditor-prove.rutr.kode15.app
+		not vars rutr_drengr epost
+	}
+	@vekking {
+		method POST
+		path /epost/ny-post
+	}
 	@wp_opplasting {
 		method POST
 		path /wp-json/wp/v2/media
@@ -35,13 +51,29 @@
 
 		vars rutr_drengr ukjent
 		vars @fra_blogeditor rutr_drengr blogeditor
+		vars @fra_epost rutr_drengr epost
 		request_header -X-Rutr-Drengr
 		request_header @identifisert X-Rutr-Drengr {vars.rutr_drengr}
 
 		respond /rutr-helse "rutr ok" 200
 		respond /rutr-hvem "{vars.rutr_drengr}" 200
 
+		# Vekkingen fra epost til Blogeditor.
+		respond @blogeditor_nekt "Ingen tilgang for {vars.rutr_drengr}." 403
+		handle @blogeditor {
+			handle @vekking {
+				reverse_proxy blogeditor:8510
+			}
+			handle {
+				respond 404
+			}
+		}
+
+		# Resten er bare for Blogeditor.
 		respond @ikke_blogeditor "Ingen tilgang for {vars.rutr_drengr}." 403
+		handle @epost {
+			reverse_proxy epost:8105
+		}
 		handle @wordpress {
 			handle /wp-json/* {
 				# Bildeopplasting: kropper opp til 64 MiB, som i rutr-gateway.

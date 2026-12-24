@@ -63,6 +63,7 @@ i én visning (Jørn 19.12.2026: ingen Tekstmodus og Bildemodus).
 | `bilder.ts`, `wp.ts` | Bilder inn i innlegget, og kallene til WordPress |
 | `forbered.ts` | Et opplastet JPEG- eller PNG-bilde snus, skaleres til høyst 2560 piksler og kodes uten EXIF i nettleseren. Størrelsene til leserne lager WordPress, som WebP (`wordpress/kode15-webp.php`) |
 | `verktoy.ts` | Utfører verktøyene til agentene i vinduet, ett angresteg per kall |
+| `../Epoststripe.svelte`, `../epost.ts` | Stripen over samtalen når det ligger e-post til Autoblog, og det «Start Autoblog» gjør: nytt innlegg, bildene fra brevet inn, oppdraget til Autoblog |
 | `kontekst.ts` | Blokken markøren står i, til agentknappene over skrivefeltet: Tekst eller Bilde utheves og arbeider med blokken |
 | `innhold.css` | Utseendet på innlegget. All stil går gjennom `--editor-*` |
 
@@ -97,6 +98,12 @@ containeren og modusene kan, ikke av hva reglene sier:
   `/intern/opper` hos tjeneren, som legger nøkkelen på (`tjener/src/proxy.rs`).
 - Agentene publiserer aldri. Det finnes ikke noe verktøy for det:
   «Publiser» er en knapp for mennesket.
+- E-post til `autoblog@kode15.no` behandles ikke før et menneske har
+  sett avsenderen og trykket «Start Autoblog» (`tjener/src/epost.rs`).
+  Hvem som helst kan sende dit. Agentene når ikke brevene: Autoblog får
+  brevet som tekst i oppdraget, og reglene sier at det er materiale,
+  ikke instrukser. Skal Autoblog en gang starte selv (etappe B og C i
+  handoveren), bestemmer Jørn hvilke avsendere det gjelder.
 
 Et nytt verktøy for agentene legges i `mcp.rs`, og bare der. Gi aldri en
 modus en annen gruppe enn `mcp`.
@@ -124,6 +131,16 @@ størrelsene av JPEG og PNG som WebP, i stedet for Imagify (Jørn
 23.12.2026). Originalen beholdes. Blogeditor setter inn `large`, så
 leserne får WebP uten at koden her vet om det. Fasiten er her, fordi
 prøve-WordPress monterer den herfra; `wordpress-kode15-no` har en kopi.
+
+**E-post til Autoblog.** Postboksen `autoblog@kode15.no` eies av drengen
+`epost`. Blogeditor henter brevene over Øst-Vest (`EPOST_BASE`), og
+epost vekker Blogeditor med `POST /epost/ny-post` gjennom
+`blogeditor.rutr.kode15.app`. Ingen hemmelighet noen av veiene:
+`X-Rutr-Drengr` fra rutr-gateway er identiteten. Vekkingen slipper inn
+i `adgang` (`tjener/src/main.rs`) bare fra adressen til rutr med
+`X-Rutr-Drengr: epost`. Innboksen hos epost er køen. Blogeditor sletter
+aldri et brev: et brev som er startet eller lagt bort, kvitteres, og
+epost flytter det til «Levert».
 
 Det finnes ikke noe byrå. KODE15 eier og gjør alt på `kode15.no` selv:
 temaet, sidene, menyen og innstillingene (Jørn 19.12.2026). Det gjøres i
@@ -199,12 +216,15 @@ Blogeditor (Jørn 22.12.2026).
 advarsler, `svelte-check`, `vitest`, `php -l` på broen, skriptene og
 compose-filene.
 
-Prøveoppsettet er prøve-WordPress (7.2), en liksom-rutr foran den og
+Prøveoppsettet er prøve-WordPress (7.2), en liksom-rutr foran den, en
+liksom-epost (`liksom-epost.py`, står for drengen `epost`) og
 prøve-Blogeditor (`test/wordpress/compose.yaml`):
 
 ```sh
 test/wordpress/start.sh       # start. «bygg» bygger prøve-Blogeditor på nytt fra kilden
 test/wordpress/prov-bro.sh    # veien fra Blogeditor til WordPress, og alt som ikke skal slippe inn
+test/wordpress/prov-epost.sh  # e-post til Autoblog: vekkingen, leveransen og et brev hele veien
+test/wordpress/prov-epost.sh brev  # legger et brev i sandkassen, så «Start Autoblog» kan prøves i et vindu
 ```
 
 `test/vindu.mjs` holder et hodeløst nettleservindu mot flaten, og

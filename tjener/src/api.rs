@@ -79,6 +79,8 @@ pub struct TilstandUt {
     /// Navnet på nettstedet innleggene lagres på. Tom når Blogeditor ikke er koblet til WordPress.
     wordpress: String,
     sandkasse: bool,
+    /// Brevene som venter på Autoblog, de eldste først.
+    epost: Vec<crate::epost::Brev>,
 }
 
 pub async fn tilstand(
@@ -90,6 +92,7 @@ pub async fn tilstand(
     let okt_igjen = crate::innlogging::igjen(&app, &h).await;
     let f = innstillinger::les_fasit(&app)?;
     let i = innstillinger::les(&app, &f);
+    let epost = app.epost.venter().await;
     let t = app.t.lock().await;
     Ok(Json(TilstandUt {
         ide: format!("/ide/?folder={}", kod_sti(&hugr::arbeidsmappe(&app).to_string_lossy())),
@@ -106,6 +109,7 @@ pub async fn tilstand(
         okt_igjen,
         wordpress: if app.o.wp_base.is_empty() { String::new() } else { app.o.wp_navn.clone() },
         sandkasse: app.o.sandkasse,
+        epost,
     }))
 }
 

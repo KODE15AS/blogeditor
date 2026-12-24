@@ -12,6 +12,7 @@
 mod api;
 mod arbeidskopi;
 mod bro;
+mod epost;
 mod hugr;
 mod innboks;
 mod innlogging;
@@ -79,6 +80,9 @@ pub struct Oppsett {
     pub wp_filer: String,
     /// Sandkassen: koblet til prøve-WordPress, ikke til kode15.no. Flaten sier det i stripen.
     pub sandkasse: bool,
+    /// Adressen til leveransen hos drengen `epost`, over Øst-Vest. Der
+    /// ligger brevene til Autoblog (`epost.rs`). Tom: ikke koblet til.
+    pub epost_base: String,
 }
 
 impl Oppsett {
@@ -116,6 +120,8 @@ pub struct App {
     /// Veien fra agentene til editoren i vinduet.
     pub bro: bro::Bro,
     pub inn: Arc<innlogging::Innlogging>,
+    /// Brevene som venter på Autoblog.
+    pub epost: epost::Epost,
 }
 
 impl App {
@@ -184,6 +190,7 @@ async fn kjor() -> anyhow::Result<()> {
         wp_navn: miljo("WORDPRESS_NAVN", "WordPress"),
         wp_filer: miljo("WORDPRESS_FILER", ""),
         sandkasse: miljo("BLOGEDITOR_SANDKASSE", "") == "ja",
+        epost_base: miljo("EPOST_BASE", "").trim_end_matches('/').to_string(),
     };
     std::fs::create_dir_all(&o.data)?;
     if o.opper_nokkel().is_none() {
@@ -202,6 +209,7 @@ async fn kjor() -> anyhow::Result<()> {
         modeller: Mutex::new(None),
         bro: bro::Bro::default(),
         inn: innlogging::Innlogging::fra_miljo(),
+        epost: epost::Epost::default(),
     });
 
     hugr::skriv_alt(&app).await?;
@@ -222,6 +230,11 @@ async fn kjor() -> anyhow::Result<()> {
                 break;
             }
         });
+    }
+
+    // Brevene til Autoblog. Epost sier fra når det kommer et nytt.
+    if !app.o.epost_base.is_empty() {
+        tokio::spawn(epost::vakt(app.clone()));
     }
 
     if miljo("BLOGEDITOR_START_IDE", "1") == "1" {
@@ -268,6 +281,12 @@ async fn kjor() -> anyhow::Result<()> {
         .route("/api/wp-bilde/{id}", get(wp::bilde))
         .route("/api/arbeidskopier", get(arbeidskopi::liste))
         .route("/api/arbeidskopier/{nokkel}", get(arbeidskopi::les).put(arbeidskopi::skriv).delete(arbeidskopi::slett).layer(DefaultBodyLimit::max(16 * 1024 * 1024)))
+        // Oppdrag til Autoblog på e-post: vekkingen fra epost, og det
+        // flaten gjør med et brev som venter.
+        .route("/epost/ny-post", post(epost::vekket))
+        .route("/api/epost/{uid}", get(epost::les).delete(epost::legg_bort))
+        .route("/api/epost/{uid}/forbered", post(epost::forbered))
+        .route("/api/epost/{uid}/start", post(epost::start))
         .route("/api/bro/neste", get(bro::neste))
         .route("/api/bro/svar", post(bro::svar).layer(DefaultBodyLimit::max(8 * 1024 * 1024)))
         .route("/intern/opper/{*rest}", any(proxy::opper))
@@ -298,9 +317,13 @@ pub fn tailscale_bruker(h: &axum::http::HeaderMap) -> String {
 /// - `/intern/` og `/mcp` er bare for prosessene i containeren, og de
 ///   når ikke noe annet. En terminal i code-server kan derfor ikke kalle
 ///   WordPress forbi sjekken av hvem som publiserer.
-/// - Kall fra rutr-gateway kommer fra `blogeditor.kode15.app`, og krever
-///   en økt fra Kontakter med `blogeditor:redigere` (`innlogging.rs`).
-///   Overskriften fra Tailscale gjelder ikke for dem.
+/// - `/epost/ny-post` er vekkingen fra drengen `epost` over Øst-Vest.
+///   Den slipper bare inn fra rutr-gateway med `X-Rutr-Drengr: epost`.
+///   Rutr-gateway setter overskriften selv, og fjerner den på alt som
+///   kommer fra `blogeditor.kode15.app` (norm «rutr», regel 2).
+/// - Andre kall fra rutr-gateway kommer fra `blogeditor.kode15.app`, og
+///   krever en økt fra Kontakter med `blogeditor:redigere`
+///   (`innlogging.rs`). Overskriften fra Tailscale gjelder ikke for dem.
 /// - Resten kommer gjennom Tailscale Serve, som fører opp hvem brukeren
 ///   er. Er `BLOGEDITOR_BRUKERE` satt, slipper bare de inn. Tailscale
 ///   fjerner overskriften fra det nettleseren sender, så den kan ikke
@@ -316,6 +339,13 @@ async fn adgang(State(app): State<Arc<App>>, ConnectInfo(fra): ConnectInfo<Socke
     }
     if sti == "/healthz" {
         return neste.run(foresporsel).await;
+    }
+    if sti == "/epost/ny-post" {
+        let fra_epost = app.o.rutr.contains(&fra.ip()) && foresporsel.headers().get("x-rutr-drengr").is_some_and(|v| v.as_bytes() == b"epost");
+        if fra_epost && foresporsel.method() == axum::http::Method::POST {
+            return neste.run(foresporsel).await;
+        }
+        return (StatusCode::FORBIDDEN, "Bare for drengen epost, over Øst-Vest.\n").into_response();
     }
     if fra.ip().is_loopback() {
         if prosess {

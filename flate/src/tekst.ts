@@ -18,6 +18,12 @@ export function naar(ms: number): string {
   return `${d.getDate()}. ${MND[d.getMonth()]}${aar} ${klokke}`
 }
 
+/** «Jørn Watvedt» av «Jørn Watvedt <jorn@kode15.no>». Adressen når navnet mangler. */
+export function navnFra(fra: string): string {
+  const navn = fra.replace(/<[^>]*>/g, '').replace(/^["'\s]+|["'\s]+$/g, '')
+  return navn || fra.replace(/[<>]/g, '').trim() || 'ukjent avsender'
+}
+
 /** ÅÅÅÅ-MM-DD skrevet som «5. des. 2026». */
 export function dato(iso: string): string {
   const [aar, mnd, dag] = iso.split('-').map(Number)

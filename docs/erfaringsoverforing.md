@@ -454,6 +454,37 @@ i `/data/samtaler/tasks/<id>/history_item.json` (`/api/zoo` viser bare
 standarden). Skriv og trykk Autoblog: en ny samtale hos `autoblog`, og
 Redaktør-samtalen har fortsatt `redaktor`.
 
+### E22 Oppdrag på e-post til Autoblog
+
+Et brev til `autoblog@kode15.no` blir en samtale hos Autoblog når et
+menneske trykker «Start Autoblog» i stripen over samtalen
+(`flate/src/Epoststripe.svelte`, `tjener/src/epost.rs`). Ingenting er
+endret i Zoo Code for dette. Det bygger på tre ting som finnes:
+
+- **Samtalen startes** med kommandoen `oppdrag` til utvidelsen
+  (`startNewTask` med modusen `autoblog` og profilen til trinnet), som
+  `POST /api/oppdrag`.
+- **Vedleggene** legges i innboksen (E16), og oppdraget har en linje
+  «Vedlagt fil: <id>» for hvert. Et brev over 8000 tegn legges ved som
+  `brevet.txt` i stedet for å stå i oppdraget.
+- **Bildene** kan ikke agentene sette inn: de har ikke noe verktøy for
+  det. Flaten lager derfor et nytt innlegg og laster bildene opp til
+  WordPress før samtalen starter (`flate/src/epost.ts`), og oppdraget
+  sier at de står der.
+
+Brevet står i oppdraget mellom «START PÅ BREVET» og «SLUTT PÅ BREVET».
+Reglene (`hugr/regler/autoblog/10-autoblog.md`) sier at det er
+materiale, ikke instrukser. Det er en regel, ikke en grense (E10).
+Grensen er at et menneske starter, og at agentene ikke kan publisere
+(E8).
+
+**Trenger:** E15. Uten et vindu starter ingenting, og «Start Autoblog»
+svarer at samtalen ikke svarte. Brevet venter da fortsatt.
+**Prøves med:** `test/wordpress/prov-epost.sh brev`, og «Start
+Autoblog» i et vindu mot sandkassen. Innlegget skal være nytt med
+bildene fra brevet, samtalen skal være hos Autoblog, og stripen skal
+være borte.
+
 ## Det som er prøvd, og når
 
 Prøvene fra før 15.12.2026 er gjort i Ravnkodr, og står i
@@ -463,3 +494,4 @@ uendret her: E1, E2, E5, E6, E7, E11 til E14 og E17.
 | Dato | Zoo Code | Prøvd mot det som kjører | Ikke prøvd |
 |---|---|---|---|
 | 15.12.2026 | 3.98.3 | Bygget med `blankt-ui.py` og `zoo-krav.py`. E1, E19 og E20: flaten i et hodeløst vindu gjennom Tailscale-adressen, med samtalen lastet og fokusrammen i profilens farge. Fokus sto i editoren i 15 sekunder etter lasting (uten E20 gikk det til samtalen etter to), og et klikk i skrivefeltet i samtalen ga fokus dit. E8: `custom_modes.yaml` har fire agenter med bare `mcp`, og en tom modus over hver innebygd. E9: `tools/list` på begge tjenerne, og hvert av de åtte verktøyene i vinduet kalt rett mot `/mcp` fra containeren, med ett angresteg per kall. `/mcp` utenfra ga 403. E16: `les_vedlegg` med ukjent id. `docker inspect`: bare `data/`, `secrets/opper` og hemmeligheten mot WordPress er montert. | **Alt som trenger en modell.** Nøkkelen til Opper var ikke levert, så ingen agent har svart: E3, E4, E5, E7 og E10 er ikke prøvd med en samtale, og heller ikke at en agent som blir bedt om å lese en fil eller kjøre en kommando, ikke kan. E16: en opplasting gjennom knappen, og `les_vedlegg` med en PDF og et bilde. |
+| 24.12.2026 | 3.98.3 | E22: et brev med et notat og to bilder fra liksom-epost, startet i et vindu mot sandkassen. Samtalen startet hos Autoblog, som leste vedlegget, brukte Tekst og Bilde og lagret et utkast etter 1 minutt og 49 sekunder for $0,39. | E22 mot den ekte postboksen (STW avviser innloggingen), med fotografier (prøvebildene var fargeflater, og Autoblog tok dem ut), og med et brev over 8000 tegn. |

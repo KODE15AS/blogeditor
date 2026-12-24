@@ -51,6 +51,25 @@ export type Tilstand = {
   wordpress: string
   /** Sandkassen: koblet til prøve-WordPress, ikke til kode15.no. */
   sandkasse: boolean
+  /** Brevene som venter på Autoblog, de eldste først. */
+  epost: Brev[]
+}
+/** Et brev til autoblog@kode15.no som venter, uten teksten. */
+export type Brev = {
+  uid: number
+  /** Slik avsenderen selv har skrevet det. Ingen har sjekket at det stemmer. */
+  fra: string
+  emne: string
+  /** Når brevet ble sendt, med sone. */
+  dato: string | null
+  vedlegg: { seksjon: string; navn: string; mime: string }[]
+}
+export type BrevMedTekst = Brev & { til: string; tekst: string; kuttet: boolean }
+/** Vedleggene til et brev, lagt i innboksen til samtalen. */
+export type Forberedt = {
+  filer: Opplastet[]
+  /** Vedleggene som ikke kunne tas imot, med grunnen. */
+  avvist: string[]
 }
 export type Trinn = { modell: string; tenkenivaa: string }
 export type Innstillinger = {

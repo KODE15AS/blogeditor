@@ -5,14 +5,21 @@
 #
 # Prøve-Blogeditor når prøve-WordPress slik den ekte når kode15.no: over
 # Øst-Vest gjennom en rutr, uten hemmelighet (norm «kontoer»). `rutr`
-# gjør det rutr-gateway gjør (rutr.Caddyfile), på to nett som likner på
+# gjør det rutr-gateway gjør (rutr.Caddyfile), på tre nett som likner på
 # dem rutr-gateway tildeler:
 #
 #   prove-rutr-blogeditor  172.31.250.0/28   Blogeditor og rutr (.2)
 #   prove-rutr-wordpress   172.31.250.16/28  WordPress og rutr (.18)
+#   prove-rutr-epost       172.31.250.32/28  liksom-epost og rutr (.34)
+#
+# Brevene til Autoblog kommer fra en liksom-epost (liksom-epost.py), ikke
+# fra en postboks: den svarer som leveransen hos drengen `epost`, og
+# vekker prøve-Blogeditor gjennom rutr. Brevene legges inn av
+# test/wordpress/prov-epost.sh.
 #
 #   127.0.0.1:8511  wp-admin i prøve-WordPress
 #   127.0.0.1:8512  prøve-Blogeditor
+#   127.0.0.1:8513  liksom-epost, bare det prøvene styrer den med
 name: blogeditor-prove-wordpress
 
 services:
@@ -79,9 +86,28 @@ services:
         ipv4_address: 172.31.250.2
         # Navnet Blogeditor kaller, slik navnene er alias for rutr-gateway
         # på nettet til en drengr.
-        aliases: [wordpress-prove.rutr.kode15.app]
+        aliases: [wordpress-prove.rutr.kode15.app, epost-prove.rutr.kode15.app]
       rutr-wordpress:
         ipv4_address: 172.31.250.18
+      rutr-epost:
+        ipv4_address: 172.31.250.34
+        aliases: [blogeditor-prove.rutr.kode15.app]
+    restart: unless-stopped
+
+  # Står for drengen `epost`: leveransen på 8105 (bare gjennom rutr), og
+  # det prøvene styrer den med på 8106.
+  epost:
+    image: python:3.13-alpine
+    container_name: blogeditor-prove-epost
+    command: ["python3", "-u", "/liksom-epost.py"]
+    environment:
+      VEKK: http://blogeditor-prove.rutr.kode15.app/epost/ny-post
+    ports:
+      - "127.0.0.1:8513:8106"
+    volumes:
+      - ./liksom-epost.py:/liksom-epost.py:ro
+    networks:
+      - rutr-epost
     restart: unless-stopped
 
   # Blogeditor for prøvene: samme image som den ekte, med egne data og
@@ -97,6 +123,11 @@ services:
       WORDPRESS_FILER: http://wordpress-prove.rutr.kode15.app
       WORDPRESS_NAVN: Prøve-WordPress
       BLOGEDITOR_SANDKASSE: "ja"
+      # Adressen til rutr på nettet til Blogeditor: vekkingen fra epost
+      # gjelder bare derfra. Prøvene og sandkassen kommer inn på porten
+      # (172.31.250.1), og berøres ikke.
+      BLOGEDITOR_RUTR: 172.31.250.2
+      EPOST_BASE: http://epost-prove.rutr.kode15.app
       BLOGEDITOR_OPPER_FIL: /hemmelig/opper/TOKEN-VALUE
       TZ: Europe/Oslo
     ports:
@@ -131,3 +162,10 @@ networks:
         - subnet: 172.31.250.16/28
           gateway: 172.31.250.17
           ip_range: 172.31.250.24/29
+  rutr-epost:
+    name: prove-rutr-epost
+    ipam:
+      config:
+        - subnet: 172.31.250.32/28
+          gateway: 172.31.250.33
+          ip_range: 172.31.250.40/29

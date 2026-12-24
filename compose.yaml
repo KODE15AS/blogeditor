@@ -4,7 +4,8 @@
 # :8447 er stengt (Jørn 22.12.2026).
 #
 # Containeren har ikke docker.sock, ikke ~/dev og ingen nøkler til
-# GitHub. Det eneste den når utenfor seg selv, er Opper og WordPress.
+# GitHub. Det eneste den når utenfor seg selv, er Opper, WordPress og
+# leveransen hos epost.
 #
 # Prøvene går ikke mot denne containeren. De har sin egen Blogeditor mot
 # prøve-WordPress (test/wordpress/), så en prøve aldri skriver til kode15.no.
@@ -42,6 +43,11 @@ services:
       # setter X-Rutr-Drengr på kallet.
       WORDPRESS_BASE: http://wordpress-kode15-no.rutr.kode15.app
       WORDPRESS_NAVN: kode15.no
+      # Brevene til Autoblog (autoblog@kode15.no) ligger hos drengen
+      # `epost`, og hentes over Øst-Vest. Ingen hemmelighet: epost kjenner
+      # Blogeditor på X-Rutr-Drengr, og Blogeditor kjenner vekkingen fra
+      # epost (POST /epost/ny-post) på samme måte, fra BLOGEDITOR_RUTR.
+      EPOST_BASE: http://epost.rutr.kode15.app
       TZ: Europe/Oslo
     volumes:
       # Innleggene, samtalene, innstillingene og det brukeren laster opp.

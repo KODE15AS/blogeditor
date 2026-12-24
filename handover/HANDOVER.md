@@ -75,6 +75,33 @@ og den siste blokken som ble valgt, står når man skriver i samtalen. En
 linje under knappene sier hvilken blokk det er. Prøvd i sandkassen, og
 satt i drift 24.12.2026 kl. 09.20 (`healthz` ok).
 
+**E-post til Autoblog, etappe A, 24.12.2026:** Materiale sendt til
+`autoblog@kode15.no` skal bli et utkast, uten at Jørn skriver oppdraget
+selv. Målet er at Autoblog arbeider uten vindu (etappe C). Zoo Code og
+innlegget lever i vinduet i dag, så det bygges i etapper (Jørn 24.12).
+Etappe A er bygget: brevet venter i en stripe øverst i ruten med
+samtalen. Et klikk viser avsender, emne, teksten og vedleggene. «Start
+Autoblog» lager et nytt innlegg i sporet som er valgt, laster bildene
+fra brevet opp og setter dem inn, og gir Autoblog brevet som oppdrag i
+en ny samtale. «Legg bort» flytter brevet til «Levert» uten å starte
+noe. Ingenting behandles før et menneske har sett avsenderen: hvem som
+helst kan sende e-post til adressen.
+
+Brevene eies av drengen `epost`. Blogeditor når dem over Øst-Vest uten
+hemmelighet (`tjener/src/epost.rs`): epost kjenner Blogeditor på
+`X-Rutr-Drengr`, og Blogeditor kjenner vekkingen fra epost
+(`POST /epost/ny-post`) på samme måte. Innboksen hos epost er køen, og
+Blogeditor leser den når den vekkes, ved oppstart og hvert tiende
+minutt. Hvem som startet eller la bort hvilket brev, står i
+`data/epost-logg.jsonl`.
+
+**Postboksen virker ikke ennå.** STW avviser innloggingen til
+`autoblog@kode15.no` med passordet som ligger i Bitvordr, så epost har
+ikke postboksen slått på, og svarer Blogeditor 401. Etappe A er derfor
+prøvd mot en stedfortreder for epost i prøveoppsettet
+(`test/wordpress/liksom-epost.py`), ikke mot den ekte postboksen. Se
+«Det som gjenstår».
+
 **Tilstanden 19.12.2026:** Blogeditor er koblet til `kode15.no` over
 Øst-Vest, uten hemmelighet mot WordPress (Jørn 19.12). Containeren står
 på nettet `rutr-blogeditor`, og lesing som Jørns bruker på `kode15.no`
@@ -383,9 +410,15 @@ skriver og publiserer Jørn.
       sendes ingenting før en agent er trykket. Står markøren i tekst
       eller et bilde, er Tekst eller Bilde uthevet og arbeider med den
       blokken.
-- [ ] Autoblog på e-post, og etter hvert hele innlegg selv: oppdrag
-      med tekst og bilder på e-post, som Autoblog gjør til et utkast.
-      Bygges i etapper (Jørn 24.12.2026). Ikke bygget.
+- [x] Autoblog på e-post, etappe A (24.12.2026): et brev til
+      `autoblog@kode15.no` venter i stripen over samtalen, og et
+      menneske starter Autoblog med ett klikk. Bildene i brevet settes
+      inn av flaten, fordi agentene ikke kan sette inn bilder. Prøvd i
+      sandkassen med en stedfortreder for epost.
+- [ ] Autoblog på e-post, etappe B og C: Autoblog starter selv for
+      avsendere Jørn har godkjent, og arbeider uten at et vindu er
+      åpent. Krever at innlegget og verktøyene kan leve hos tjeneren,
+      ikke bare i vinduet. Ikke bygget.
 - [ ] Bilde lager bilder: generering finnes ikke. Bilde kan se, velge
       og redigere det som finnes.
 - [x] Skrivestilen er gitt som regel (`hugr/regler/felles/10-skrivestil.md`).
@@ -495,6 +528,16 @@ I den rekkefølgen det låser opp mest:
    prøvd 19.12 med et utkast og et bilde som er slettet igjen.
 4. ~~Innlogging gjennom Kontakter~~ (etappe 7). Gjort 21.–22.12.2026.
 5. ~~Terminalen i code-server~~ er lukket (22.12.2026).
+6. **Postboksen `autoblog@kode15.no`.** Jørn setter passordet på nytt i
+   Plesk hos STW, og lagrer det i Bitvordr under `epost/autoblog`. Da
+   legges adressen i `EPOST_POSTBOKSER` hos epost igjen, og kjeden
+   prøves med et ekte brev: STW, epost, rutr-gateway, stripen, utkastet.
+   Den delen er ikke prøvd. Oppføringen Jørn la under `epost-leveranse`
+   med `autogblog@`, er feil og skal slettes (Bitvordr har ikke
+   «Slett» ennå: bestilt samme dag).
+7. **Autoblog med ekte bilder.** Prøvekjøringen hadde fargeflater som
+   bilder, og Autoblog tok dem ut. At fotografier blir stående med
+   alt-tekst og bildetekst, er ikke sett.
 
 ## Hos andre drenger
 
@@ -512,6 +555,8 @@ eier-repoet. Blogeditor har ikke endret noe hos de andre utenom pekerne.
 | `deploi-dns` | A-post `blogeditor.kode15.app` til `62.92.43.149` (21.12, commit 08b3f68, lagt inn herfra) | |
 | `KODE15AS` | `blogeditor` i Drengr-menyen på `https://kode15.app` (22.12, på beskjed fra Jørn) | |
 | `sikkerhetssjef` | Peker om at blogeditor er på åpent nett (22.12) | `sikkerhetssjef/handover/2026-12-22-peker-fra-blogeditor-paa-aapent-nett.md` |
+| `epost` | Gjort der 24.12, herfra med Jørns fullmakt (commit 8822250): leveransen gir Blogeditor `autoblog@kode15.no` på `X-Rutr-Drengr` (`EPOST_EIER_AUTOBLOG`), `GET /melding/{uid}` gir brevteksten, og epost vekker Blogeditor (`EPOST_VEKK_AUTOBLOG`). Epost står på `rutr-epost`. Postboksen er ikke slått på: STW avviser innloggingen | `epost/handover/HANDOVER.md` |
+| `rutr-gateway` (e-post) | Gjort der 24.12, herfra med Jørns fullmakt (commit f9a80f4): `blogeditor` i `brukes_av` for `epost:8105`, og Øst-Vest-ruten `blogeditor.rutr.kode15.app`, bare `POST /epost/ny-post` og bare for `epost` | `rutr-gateway/handover/HANDOVER.md` |
 
 ## Åpent
 
@@ -741,3 +786,26 @@ Gjort 21.12.2026, testrapport 1 fra Jørn (20.12):
   og kopien slettet, og ingenting ble lagret i WordPress. Omskrivingen
   hos Redaktøren er ikke prøvd med modell ennå. `/api/oppdrag` avviser en
   agent som ikke finnes.
+
+Gjort 24.12.2026, e-post til Autoblog, etappe A:
+
+- `test/wordpress/prov-epost.sh` holdt (30 linjer). Vekkingen slipper
+  inn bare gjennom rutr fra nettet til epost. Den avvises fra verten,
+  fra en innlogget bruker som setter `X-Rutr-Drengr` selv, fra en annen
+  container på nettet til Blogeditor og fra en prosess i containeren,
+  der agentene kjører. Gjennom ruten når epost bare
+  `POST /epost/ny-post`. Et brev med tre vedlegg sto i tilstanden, ble
+  lest, vedleggene ble hentet én gang, og brevet ble lagt bort og
+  kvittert. `prov-bro.sh` holdt etter at liksom-rutren fikk et tredje
+  nett.
+- I et vindu mot sandkassen: stripen viste «Julelunsj på huset», og
+  dialogen avsender, vedlegg og tekst. «Start Autoblog» lastet de to
+  bildene opp til prøve-WordPress, la innlegget i «På huset» og startet
+  samtalen på tre sekunder. Autoblog brukte Tekst og Bilde, lagret
+  «Julelunsj i kantina» som utkast etter 1 minutt og 49 sekunder for
+  $0,39, og sa hva som måtte sjekkes. Bildene var fargeflater laget av
+  prøven. Autoblog tok dem ut og satte en plassholder, som reglene
+  sier. Utkastet, bildene, vedleggene, samtalen og linjen i loggen er
+  slettet etterpå.
+- Ikke prøvd: den ekte postboksen (STW avviser innloggingen), og et
+  brev med fotografier.

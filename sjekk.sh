@@ -39,7 +39,7 @@ ledd "flaten: svelte-check" bash -c 'cd flate && npm run -s check'
 ledd "flaten: vitest" bash -c 'cd flate && npm test --silent'
 ledd "mu-pluginene: php -l" docker run --rm -v "$PWD/wordpress:/w:ro" php:8.3-cli sh -c "php -l /w/blogeditor-bro.php && php -l /w/kode15-webp.php"
 ledd "skriptene: bash -n" bash -c 'for f in sjekk.sh test/*.sh test/wordpress/*.sh; do bash -n "$f" || exit 1; done'
-ledd "skriptene: python" bash -c 'for f in hugr/*.py; do python3 -m py_compile "$f" || exit 1; done; find hugr -name __pycache__ -exec rm -rf {} +'
+ledd "skriptene: python" bash -c 'for f in hugr/*.py test/wordpress/*.py; do python3 -m py_compile "$f" || exit 1; done; find hugr test -name __pycache__ -exec rm -rf {} +'
 # Agentknappene legges i bygget til Zoo Code. En syntaksfeil der gir en
 # tom samtale, og viser seg ellers først i nettleseren.
 ledd "agentknappene: node --check" bash -c 'f=$(mktemp --suffix=.mjs) && python3 -c "import importlib.util,pathlib,sys; s=importlib.util.spec_from_file_location(\"b\",\"hugr/blankt-ui.py\"); b=importlib.util.module_from_spec(s); s.loader.exec_module(b); sys.stdout.write(b.AGENT_JS_FORAN+b.agentknapper(pathlib.Path(\"hugr/agenter.json\")))" > "$f" && node --check "$f"; r=$?; rm -f "$f"; exit $r'
