@@ -1,8 +1,9 @@
 // Blokken markøren står i, til knappene over skrivefeltet i samtalen.
 // Står markøren i tekst, er knappen Tekst uthevet, og i et bilde knappen
 // Bilde. Oppdraget fra den knappen gjelder da blokken (hugr/blankt-ui.py).
-// Markøren blir stående når brukeren klikker i samtalen, og det gjør
-// konteksten også.
+// Konteksten følger markøren bare mens editoren har fokus. Går brukeren
+// til samtalen for å skrive, står den siste blokken som ble valgt
+// (Jørn 24.12.2026). Det agentene endrer, flytter den heller ikke.
 import type { Editor } from '@tiptap/core'
 import { iTittelen, valgtBilde, valgtBlokk } from './editor'
 
@@ -35,8 +36,13 @@ export function kontekst(editor: Editor | null): Kontekst {
 let sendt = ''
 let venter: ReturnType<typeof setTimeout> | undefined
 
-/** Melder konteksten til tjeneren når den er endret, litt etter at markøren står. */
+/**
+ * Melder konteksten til tjeneren når den er endret, litt etter at
+ * markøren står. Uten fokus i editoren meldes ingenting: da står den
+ * forrige. `null` tømmer den (editoren lukkes, eller et innlegg åpnes).
+ */
 export function meldKontekst(editor: Editor | null) {
+  if (editor && !editor.isDestroyed && !editor.isFocused) return
   clearTimeout(venter)
   venter = setTimeout(() => {
     const k = kontekst(editor)

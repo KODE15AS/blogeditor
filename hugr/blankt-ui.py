@@ -60,7 +60,13 @@ div:has(> [data-testid="highlight-layer"]) {{
   border-radius: 4px;
 }}
 /* Knappene for agentene over skrivefeltet (AGENT_JS under). */
-#blogeditor-agenter {{ display: flex; gap: 6px; padding: 6px 0 4px; }}
+#blogeditor-agenter {{ padding: 6px 0 4px; }}
+#blogeditor-agenter .knapper {{ display: flex; gap: 6px; }}
+#blogeditor-agenter .om {{
+  padding: 4px 4px 0; font-size: 11px; color: var(--vscode-descriptionForeground);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}}
+#blogeditor-agenter .om:empty {{ display: none; }}
 #blogeditor-agenter button {{
   flex: 1; min-width: 0; padding: 5px 4px; border-radius: 999px; cursor: pointer;
   font: 600 11px/1.2 var(--vscode-font-family); letter-spacing: 0.4px;
@@ -84,8 +90,10 @@ div:has(> [data-testid="highlight-layer"]) {{
 # kan sende med det samme API-et som Zoo Code.
 #
 # Blokken markøren står i, kommer fra utvidelsen (meldingen
-# «blogeditorKontekst»). Er det en tekstblokk, utheves Tekst, og et bilde
-# utheves Bilde. Oppdraget fra den knappen gjelder da blokken.
+# «blogeditorKontekst»): den siste blokken skribenten valgte i innlegget.
+# Er det en tekstblokk, utheves Tekst, og et bilde utheves Bilde. Linjen
+# under knappene sier hvilken blokk det er. Oppdraget fra den knappen
+# gjelder da blokken.
 AGENT_JS_FORAN = "(()=>{const a=globalThis.acquireVsCodeApi;if(typeof a===\"function\"){let v;globalThis.acquireVsCodeApi=()=>v||(v=a())}})();\n"
 
 AGENT_JS = r"""
@@ -121,8 +129,8 @@ AGENT_JS = r"""
     let oppdrag = tekst;
     if (kontekst.slag && kontekst.slag === a.modus && kontekst.id) {
       oppdrag += kontekst.id === "tittel"
-        ? "\n\nGjelder blokken [tittel] (tittelen på innlegget), der markøren står. Arbeid med tittelen, ikke med resten av innlegget."
-        : "\n\nGjelder blokken [" + kontekst.id + "]" + (kontekst.om ? " (" + kontekst.om + ")" : "") + ", der markøren står. Arbeid med den blokken, ikke med resten av innlegget.";
+        ? "\n\nGjelder blokken [tittel] (tittelen på innlegget), som skribenten valgte i innlegget. Arbeid med tittelen, ikke med resten av innlegget."
+        : "\n\nGjelder blokken [" + kontekst.id + "]" + (kontekst.om ? " (" + kontekst.om + ")" : "") + ", som skribenten valgte i innlegget. Arbeid med den blokken, ikke med resten av innlegget.";
     }
     const v = api();
     if (!v) return;
@@ -132,11 +140,18 @@ AGENT_JS = r"""
   function oppdater() {
     const r = document.getElementById("blogeditor-agenter");
     if (!r) return;
+    let om = "";
     for (const k of r.querySelectorAll("button")) {
       const a = AGENTER.find((x) => x.modus === k.dataset.modus);
       const her = !!kontekst.slag && kontekst.slag === a.modus;
       k.classList.toggle("kontekst", her);
-      k.title = her ? a.gjor + "\n\nArbeider med blokken der markøren står" + (kontekst.om ? ": " + kontekst.om : "") + "." : a.gjor;
+      k.title = her ? a.gjor + "\n\nArbeider med blokken du sist valgte i innlegget" + (kontekst.om ? ": " + kontekst.om : "") + "." : a.gjor;
+      if (her) om = a.navn + ": " + (kontekst.om || "blokken du valgte");
+    }
+    const linje = r.querySelector(".om");
+    if (linje.textContent !== om) {
+      linje.textContent = om;
+      linje.title = om ? om + ". Klikk et annet sted i innlegget for å bytte." : "";
     }
   }
   function sikre() {
@@ -149,6 +164,12 @@ AGENT_JS = r"""
     const r = document.createElement("div");
     r.id = "blogeditor-agenter";
     r.setAttribute("data-test", "agentknapper");
+    const knapper = document.createElement("div");
+    knapper.className = "knapper";
+    const om = document.createElement("div");
+    om.className = "om";
+    om.setAttribute("data-test", "agentkontekst");
+    r.append(knapper, om);
     for (const a of AGENTER) {
       const k = document.createElement("button");
       k.type = "button";
@@ -157,7 +178,7 @@ AGENT_JS = r"""
       k.setAttribute("data-test", "agent-" + a.modus);
       k.addEventListener("mousedown", (e) => e.preventDefault());
       k.addEventListener("click", () => send(a));
-      r.appendChild(k);
+      knapper.appendChild(k);
     }
     linje.insertBefore(r, linje.firstChild);
     oppdater();

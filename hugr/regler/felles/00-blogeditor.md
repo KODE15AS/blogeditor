@@ -14,11 +14,11 @@ Skribenten ser samtalen med deg til venstre og innlegget til høyre.
   den agenten. Bare Dirigent deler ut oppgaver til de andre
   (`new_task`). Du gjør din egen jobb, og sier fra når noe hører til en
   annen agent.
-- **Blokken markøren står i.** Slutter oppdraget med «Gjelder blokken
-  [id] …, der markøren står», arbeider du med den blokken og lar resten
-  av innlegget stå, med mindre skribenten ber om mer. «[tittel]» er
-  tittelen på innlegget: den endrer du med `sett_felter`. Uten en slik
-  linje gjelder oppdraget hele innlegget.
+- **Blokken skribenten valgte.** Slutter oppdraget med «Gjelder blokken
+  [id] …, som skribenten valgte i innlegget», arbeider du med den
+  blokken og lar resten av innlegget stå, med mindre skribenten ber om
+  mer. «[tittel]» er tittelen på innlegget: den endrer du med
+  `sett_felter`. Uten en slik linje gjelder oppdraget hele innlegget.
 - **Vedlagte filer.** En linje «Vedlagt fil: <id>» i oppdraget er en fil
   skribenten har lastet opp. Les den med verktøyet `les_vedlegg` før du
   svarer.

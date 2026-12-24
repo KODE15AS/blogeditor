@@ -54,6 +54,12 @@ ga arbeid til Tekst med `new_task` og kontrollerte det. Ikke bygget:
 Dirigent på e-post, og at Bilde lager bilder. Satt i drift 23.12.2026 kl. 19.40
 (`blogeditor`, `healthz` ok). Ikke prøvd i drift med en modell ennå.
 
+**Den siste blokken, 24.12.2026:** Jørn fant at konteksten for Tekst og
+Bilde ikke kunne brukes: for å skrive oppdraget må markøren ut av
+innlegget. Nå følger konteksten markøren bare mens editoren har fokus,
+og den siste blokken som ble valgt, står når man skriver i samtalen. En
+linje under knappene sier hvilken blokk det er.
+
 **Tilstanden 19.12.2026:** Blogeditor er koblet til `kode15.no` over
 Øst-Vest, uten hemmelighet mot WordPress (Jørn 19.12). Containeren står
 på nettet `rutr-blogeditor`, og lesing som Jørns bruker på `kode15.no`

@@ -409,13 +409,17 @@ Code (`webview-ui/build/assets/index.js`), og lager knappene av
 - **`acquireVsCodeApi`** kan bare kalles én gang. Det første i bygget
   gjør at kallet gir det samme svaret hver gang, så knappene bruker det
   samme API-et som Zoo Code.
-- **Blokken markøren står i:** editoren melder den til `POST
+- **Blokken skribenten sist valgte:** editoren melder den til `POST
   /api/kontekst` (`flate/src/innlegg/kontekst.ts`), tjeneren skriver
   `~/.blogeditor/kontekst.json`, og utvidelsen sender den til samtalen
   som meldingen `blogeditorKontekst`. Står markøren i tekst eller
-  tittelen, får Tekst en uthevet ramme, og i et bilde Bilde. Oppdraget
-  fra den knappen får linjen «Gjelder blokken [id] …, der markøren
-  står». Ellers gjelder det hele innlegget.
+  tittelen, får Tekst en uthevet ramme, og i et bilde Bilde. Linjen
+  under knappene sier hvilken blokk det er. Oppdraget fra den knappen
+  får linjen «Gjelder blokken [id] …, som skribenten valgte i
+  innlegget». Ellers gjelder det hele innlegget. Konteksten følger
+  markøren bare mens editoren har fokus: går skribenten til samtalen
+  for å skrive, står den siste blokken (Jørn 24.12.2026). Et innlegg
+  som åpnes, starter uten.
 
 `sjekk.sh` sjekker syntaksen i koden med `node --check`: en feil der gir
 en tom samtale.
@@ -429,7 +433,8 @@ Rammene har samme opprinnelse, så DOM-en i samtalen nås fra siden:
 finn dokumentet med `[data-testid="highlight-layer"]` gjennom
 `iframe.contentDocument`. Skriv i feltet og trykk Enter: ingenting
 sendes. Trykk Tekst: `GET /api/zoo` viser `tekst` og `sterk`. Klikk i et
-bilde: `#blogeditor-agenter` har Bilde med klassen `kontekst`.
+bilde: `#blogeditor-agenter` har Bilde med klassen `kontekst`. Klikk så
+i skrivefeltet i samtalen og skriv: Bilde skal fortsatt være uthevet.
 
 ## Det som er prøvd, og når
 

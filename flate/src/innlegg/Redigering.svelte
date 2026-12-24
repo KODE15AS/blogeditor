@@ -52,6 +52,8 @@
     })
     editor = e
     lager.editor = e
+    // Et innlegg som åpnes, har ingen valgt blokk før det klikkes i det.
+    meldKontekst(null)
     // Et nytt innlegg starter i tittelen.
     if (!e.state.doc.firstChild?.content.size) e.commands.focus('start')
     const maaler = new ResizeObserver(() => (lager.puls += 1))
