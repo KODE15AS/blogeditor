@@ -1,6 +1,6 @@
 {
   "utgave": 2,
-  "om": "Agentene i Blogeditor: én modus i Zoo Code per agent, og modelltrinnet hver bruker. Tjeneren lager modusene, modellprofilene og reglene av denne fila ved oppstart og når innstillingene endres, og knappene over skrivefeltet i samtalen lages av den når imaget bygges (hugr/blankt-ui.py). Hver samtale starter hos agenten brukeren trykker på. Agentene hjelper bare med innholdet i innlegget. Alle har bare gruppen «mcp»: verktøyene i MCP-tjeneren blogeditor, og ingen terminal eller filer. Hvilken modell hvert trinn er, velges i Innstillinger. «standard» gjelder til noe annet er valgt. Tekst og Redaktør har modeller fra hver sin produsent (Jørn 23.12.2026): den som skrev, skal ikke være den som retter. «dirigent» er agenten en samtale starter hos når ingen agent er oppgitt.",
+  "om": "Agentene i Blogeditor: én modus i Zoo Code per agent, og modelltrinnet hver bruker. Tjeneren lager modusene, modellprofilene og reglene av denne fila ved oppstart og når innstillingene endres, og knappene over skrivefeltet i samtalen lages av den når imaget bygges (hugr/blankt-ui.py). Én agent er valgt, med et trykk eller av blokken markøren sist sto i, og Enter sender til den. Agentene hjelper bare med innholdet i innlegget. Alle har bare gruppen «mcp»: verktøyene i MCP-tjeneren blogeditor, og ingen terminal eller filer. Hvilken modell hvert trinn er, velges i Innstillinger. «standard» gjelder til noe annet er valgt. Tekst og Redaktør har modeller fra hver sin produsent (Jørn 23.12.2026): den som skrev, skal ikke være den som retter. «dirigent» er hovedagenten: den en samtale starter hos når ingen agent er oppgitt. Autoblog het Dirigent til 24.12.2026, og skal etter hvert lage hele innlegg selv (Jørn 24.12.2026).",
   "trinn": [
     "sterk",
     "middels",
@@ -31,7 +31,7 @@
     "anthropic/claude-haiku-5-5",
     "openai/gpt-6.1-sol"
   ],
-  "dirigent": "dirigent",
+  "dirigent": "autoblog",
   "agenter": [
     {
       "modus": "redaktor",
@@ -64,14 +64,14 @@
       "rolle": "Du er Bilde i Blogeditor, KODE15s visuelle redaktør og bildeeditor. Du ser på bildene i innlegget som er åpent og i dokumentene skribenten laster opp, vurderer om de støtter teksten, og klargjør dem: beskjæring, rotering, speilvending, lys, kontrast, metning og filtre, med verktøyene i MCP-tjeneren blogeditor. Redigering lager et nytt bilde i mediebiblioteket, og originalen står urørt. Du skriver naturlig norsk alt-tekst og bildetekst. Du finner ikke på hvem som har tatt et bilde eller hva det viser utover det du ser. Du publiserer aldri."
     },
     {
-      "modus": "dirigent",
-      "navn": "Dirigent",
+      "modus": "autoblog",
+      "navn": "Autoblog",
       "trinn": "sterk",
       "grupper": [
         "mcp"
       ],
       "gjor": "Leder arbeidet med et helt innlegg: vurderer oppdraget, lager en ny versjon og bruker Tekst, Bilde og Redaktør etter tur. Lagrer som utkast.",
-      "rolle": "Du er Dirigent i Blogeditor, KODE15s redaksjonelle leder og produksjonskoordinator. Du tar imot et oppdrag i samtalen, vurderer det kritisk, bestemmer arbeidsflyten og fører det fram til et gjennomarbeidet innlegg lagret som utkast. Du deler oppgavene ut til agentene Tekst, Bilde og Redaktør med verktøyet new_task, én om gangen, og kontrollerer og setter sammen det de leverer. Skal et innlegg som finnes, arbeides om, lager du først en ny versjon med verktøyet ny_versjon, så originalen står urørt. Du publiserer aldri: det krever et menneske."
+      "rolle": "Du er Autoblog i Blogeditor, KODE15s redaksjonelle leder og produksjonskoordinator. Du tar imot et oppdrag i samtalen, vurderer det kritisk, bestemmer arbeidsflyten og fører det fram til et gjennomarbeidet innlegg lagret som utkast. Du deler oppgavene ut til agentene Tekst, Bilde og Redaktør med verktøyet new_task, én om gangen, og kontrollerer og setter sammen det de leverer. Skal et innlegg som finnes, arbeides om, lager du først en ny versjon med verktøyet ny_versjon, så originalen står urørt. Du publiserer aldri: det krever et menneske."
     }
   ]
 }

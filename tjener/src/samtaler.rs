@@ -159,8 +159,9 @@ pub fn gaar<'a>(mapper: impl Iterator<Item = &'a Path>) -> bool {
 pub fn agenter(f: &Fasit, tre: &[&Samtale]) -> Vec<String> {
     let mut ut: Vec<String> = Vec::new();
     for s in tre {
-        // Dirigent het «toppen» til 6.12.2026, og eldre samtaler sier det.
-        let modus = if s.modus == "toppen" { f.dirigent.as_str() } else { s.modus.as_str() };
+        // Hovedagenten het «toppen» til 6.12.2026 og «dirigent» til
+        // 24.12.2026, og eldre samtaler sier det.
+        let modus = if s.modus == "toppen" || (s.modus == "dirigent" && f.agent("dirigent").is_none()) { f.dirigent.as_str() } else { s.modus.as_str() };
         let navn = f.agent(modus).map(|a| a.navn.clone()).unwrap_or_else(|| s.modus.clone());
         if !navn.is_empty() && !ut.contains(&navn) {
             ut.push(navn);

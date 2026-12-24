@@ -74,33 +74,43 @@ div:has(> [data-testid="highlight-layer"]) {{
   border: 2px solid transparent; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }}
 #blogeditor-agenter button:hover {{ background: var(--vscode-button-secondaryHoverBackground); }}
-#blogeditor-agenter button.kontekst {{ border-color: var(--vscode-button-background); }}
+#blogeditor-agenter button.valgt {{ border-color: var(--vscode-button-background); }}
 #blogeditor-agenter.blink button {{ animation: blogeditor-blink 0.5s ease-in-out 2; }}
 @keyframes blogeditor-blink {{ 50% {{ background: var(--vscode-button-background); color: var(--vscode-button-foreground); }} }}
 """
 
-# Agentknappene: én knapp per agent over skrivefeltet. Et trykk starter en
-# ny samtale hos agenten med det som står i feltet: meldingen «newTask»
-# med modusen og modellprofilen, som Zoo Code bruker selv. Når ingen
-# samtale går, sendes ingenting med Enter eller send-knappen: agenten
-# må velges. «Start New Task» skjules: knappene gjør det samme.
+# Agentknappene: én knapp per agent over skrivefeltet. Én agent er valgt
+# (rammen), og Enter sender til den. Den velges med et trykk, eller av
+# blokken skribenten sist valgte i innlegget: tekst velger Tekst, og et
+# bilde Bilde. Et trykk med tekst i feltet sender teksten til den
+# agenten, og et trykk på et tomt felt velger den bare (Jørn 24.12.2026).
+# Er samtalen i ruten hos den valgte, svarer Enter i den samtalen. Ellers
+# starter en ny samtale hos den valgte: meldingen «newTask» med modusen
+# og modellprofilen, som Zoo Code bruker selv. «Start New Task» skjules:
+# knappene gjør det samme.
 #
 # acquireVsCodeApi kan bare kalles én gang. Det første som kjøres i
 # bygget, gjør at kallet gir det samme svaret hver gang, så knappene
 # kan sende med det samme API-et som Zoo Code.
 #
-# Blokken markøren står i, kommer fra utvidelsen (meldingen
-# «blogeditorKontekst»): den siste blokken skribenten valgte i innlegget.
-# Er det en tekstblokk, utheves Tekst, og et bilde utheves Bilde. Linjen
-# under knappene sier hvilken blokk det er. Oppdraget fra den knappen
-# gjelder da blokken.
+# Blokken og agenten samtalen i ruten er hos, kommer fra utvidelsen
+# (meldingen «blogeditorKontekst»). Linjen under knappene sier hva den
+# valgte agenten arbeider med: blokken (Tekst og Bilde), eller hele
+# innlegget.
 AGENT_JS_FORAN = "(()=>{const a=globalThis.acquireVsCodeApi;if(typeof a===\"function\"){let v;globalThis.acquireVsCodeApi=()=>v||(v=a())}})();\n"
 
 AGENT_JS = r"""
 ;(() => {
   const AGENTER = __AGENTER__;
   const INTRO = "div.flex.flex-col.h-full.p-6.min-h-0.overflow-y-auto.gap-4.relative";
+  // Blokken skribenten sist valgte i innlegget, og agenten samtalen i
+  // ruten er hos. Begge kommer fra utvidelsen.
   let kontekst = { slag: null };
+  let sistKontekst = "";
+  let samtale = null;
+  // Den valgte agenten: den med rammen, som Enter sender til.
+  let valgt = null;
+  const agent = (modus) => AGENTER.find((a) => a.modus === modus) || null;
   const api = () => (typeof acquireVsCodeApi === "function" ? acquireVsCodeApi() : null);
   const felt = () => document.querySelector(".chat-text-area textarea");
   const tom = () => !!document.querySelector(INTRO);
@@ -116,42 +126,70 @@ AGENT_JS = r"""
     void r.offsetWidth;
     r.classList.add("blink");
   }
-  function send(a) {
-    const ta = felt();
-    const tekst = ta ? ta.value.trim() : "";
-    if (!tekst) {
-      if (ta) {
-        ta.focus();
-        ta.placeholder = "Skriv oppdraget først, og trykk så på " + a.navn + " …";
-      }
-      return;
-    }
+  // Blokken gjelder Tekst og Bilde, når den er av deres slag.
+  const blokkFor = (a) => !!a && !!kontekst.slag && kontekst.slag === a.modus && !!kontekst.id;
+  function start(a, tekst) {
     let oppdrag = tekst;
-    if (kontekst.slag && kontekst.slag === a.modus && kontekst.id) {
+    if (blokkFor(a)) {
       oppdrag += kontekst.id === "tittel"
         ? "\n\nGjelder blokken [tittel] (tittelen på innlegget), som skribenten valgte i innlegget. Arbeid med tittelen, ikke med resten av innlegget."
         : "\n\nGjelder blokken [" + kontekst.id + "]" + (kontekst.om ? " (" + kontekst.om + ")" : "") + ", som skribenten valgte i innlegget. Arbeid med den blokken, ikke med resten av innlegget.";
     }
     const v = api();
     if (!v) return;
-    v.postMessage({ type: "newTask", text: oppdrag, images: [], taskConfiguration: { mode: a.modus, currentApiConfigName: a.profil } });
+    const ta = felt();
     settVerdi(ta, "");
+    samtale = a.modus;
+    const ny = () => v.postMessage({ type: "newTask", text: oppdrag, images: [], taskConfiguration: { mode: a.modus, currentApiConfigName: a.profil } });
+    if (tom()) return ny();
+    // Zoo Code bytter profilen før den lukker samtalen i ruten, og den
+    // samtalen får da den nye profilen. Lukk den først.
+    v.postMessage({ type: "clearTask" });
+    const slutt = Date.now() + 5000;
+    const vent = () => (tom() || Date.now() > slutt ? ny() : setTimeout(vent, 50));
+    vent();
+  }
+  // Et trykk på en agent: med tekst i feltet går den dit, og uten tekst
+  // blir agenten bare valgt.
+  function trykk(a) {
+    valgt = a.modus;
+    oppdater();
+    const ta = felt();
+    const tekst = ta ? ta.value.trim() : "";
+    if (tekst) start(a, tekst);
+    else if (ta) ta.focus();
+  }
+  // Enter og send-knappen: til den valgte agenten. Er samtalen i ruten
+  // hos den, svarer Zoo Code som vanlig i samtalen. Ellers starter en
+  // ny samtale hos den valgte. Svarer true når Zoo Code skal sende selv.
+  function sendValgt() {
+    const a = agent(valgt);
+    if (!a) {
+      blink();
+      return false;
+    }
+    if (!tom() && samtale === a.modus) return true;
+    const ta = felt();
+    const tekst = ta ? ta.value.trim() : "";
+    if (!tekst) return false;
+    start(a, tekst);
+    return false;
   }
   function oppdater() {
     const r = document.getElementById("blogeditor-agenter");
     if (!r) return;
-    let om = "";
     for (const k of r.querySelectorAll("button")) {
-      const a = AGENTER.find((x) => x.modus === k.dataset.modus);
-      const her = !!kontekst.slag && kontekst.slag === a.modus;
-      k.classList.toggle("kontekst", her);
-      k.title = her ? a.gjor + "\n\nArbeider med blokken du sist valgte i innlegget" + (kontekst.om ? ": " + kontekst.om : "") + "." : a.gjor;
-      if (her) om = a.navn + ": " + (kontekst.om || "blokken du valgte");
+      const a = agent(k.dataset.modus);
+      const her = a.modus === valgt;
+      k.classList.toggle("valgt", her);
+      k.title = a.gjor + (her ? "\n\nValgt: Enter sender hit." : "\n\nTrykk for å velge. Med tekst i feltet sendes den hit.");
     }
+    const a = agent(valgt);
+    const om = !a ? "Velg agent" : blokkFor(a) ? a.navn + ": " + (kontekst.om || "blokken du valgte") : a.navn + ": hele innlegget";
     const linje = r.querySelector(".om");
     if (linje.textContent !== om) {
       linje.textContent = om;
-      linje.title = om ? om + ". Klikk et annet sted i innlegget for å bytte." : "";
+      linje.title = blokkFor(a) ? om + ". Klikk et annet sted i innlegget for å bytte." : "";
     }
   }
   function sikre() {
@@ -177,32 +215,39 @@ AGENT_JS = r"""
       k.dataset.modus = a.modus;
       k.setAttribute("data-test", "agent-" + a.modus);
       k.addEventListener("mousedown", (e) => e.preventDefault());
-      k.addEventListener("click", () => send(a));
+      k.addEventListener("click", () => trykk(a));
       knapper.appendChild(k);
     }
     linje.insertBefore(r, linje.firstChild);
     oppdater();
   }
-  // Uten en samtale i gang sendes ingenting før agenten er valgt.
   document.addEventListener("keydown", (e) => {
-    if (e.key !== "Enter" || e.shiftKey || e.isComposing || !tom()) return;
+    if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
     if (!(e.target instanceof HTMLTextAreaElement) || !e.target.closest(".chat-text-area")) return;
+    if (sendValgt()) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    blink();
   }, true);
   document.addEventListener("click", (e) => {
     const b = e.target instanceof Element ? e.target.closest("button[aria-label]") : null;
-    if (!b || !tom() || !/^Press .* to send$/.test(b.getAttribute("aria-label"))) return;
+    if (!b || !/^Press .* to send$/.test(b.getAttribute("aria-label"))) return;
+    if (sendValgt()) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    blink();
   }, true);
   window.addEventListener("message", (e) => {
-    if (e.data && e.data.type === "blogeditorKontekst" && e.data.kontekst) {
-      kontekst = e.data.kontekst;
-      oppdater();
+    if (!e.data || e.data.type !== "blogeditorKontekst") return;
+    samtale = e.data.samtale || null;
+    if (!e.data.kontekst) return;
+    kontekst = e.data.kontekst;
+    // En ny blokk i innlegget velger agenten for den. Den samme blokken
+    // meldes på nytt hvert tredje sekund, og overstyrer ikke et trykk.
+    const naa = JSON.stringify(kontekst);
+    if (naa !== sistKontekst) {
+      sistKontekst = naa;
+      if (agent(kontekst.slag)) valgt = kontekst.slag;
     }
+    oppdater();
   });
   new MutationObserver(sikre).observe(document.documentElement, { childList: true, subtree: true });
   sikre();
@@ -266,7 +311,7 @@ def zoo_js(sti: Path, knapper: str) -> None:
         return
     # Norsk i promptfeltet (norm «språk»), uten hintet om @ og /.
     t = bytt(t, "hint", r"=`\\n\(\$\{\w+\(`chat:addContext`\)\}[^;]*?\}\)`", "=``", regex=True)
-    t = bytt(t, "placeholder oppgave", "`Type your task here...`", "`Skriv oppdraget, og trykk på agenten som skal gjøre det \u2026`")
+    t = bytt(t, "placeholder oppgave", "`Type your task here...`", "`Skriv oppdraget, og trykk Enter eller en annen agent \u2026`")
     t = bytt(t, "placeholder melding", "`Type a message...`", "`Skriv en melding \u2026`")
     # Promptfeltet: fire rader i ro, vokser til 16.
     t = bytt(t, "rader", "minRows:3,maxRows:15", "minRows:4,maxRows:16")

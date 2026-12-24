@@ -456,8 +456,8 @@ async function oppdrag(tekst, modus, profil) {
 // --- Blokken markøren står i -------------------------------------------------
 // Editoren melder den til tjeneren, som skriver ~/.blogeditor/kontekst.json.
 // Knappene over skrivefeltet (hugr/blankt-ui.py) får den her, som en
-// melding til samtalen: Tekst eller Bilde utheves, og agenten arbeider
-// med blokken. Sendes når fila endres, og ellers hvert tredje sekund, så
+// melding til samtalen, sammen med agenten samtalen i ruten er hos:
+// Tekst eller Bilde velges, og agenten arbeider med blokken. Sendes når fila endres, og ellers hvert tredje sekund, så
 // en samtale som er lastet på nytt, også får den.
 
 const KONTEKST = path.join(HJEM, "kontekst.json");
@@ -470,7 +470,16 @@ async function sendKontekst() {
   } catch (_) {
     tekst = '{"slag":null}';
   }
-  if (tekst === kontekstSendt.tekst && Date.now() - kontekstSendt.tid < 3000) return;
+  // Agenten samtalen i ruten er hos: Enter svarer i den samtalen bare
+  // når den er hos den valgte agenten.
+  let samtale = null;
+  try {
+    const p = await ruten();
+    const oppgave = p && typeof p.getCurrentTask === "function" ? p.getCurrentTask() : null;
+    samtale = (oppgave && (oppgave._taskMode || oppgave.taskMode)) || null;
+  } catch (_) {}
+  const nokkel = tekst + "|" + samtale;
+  if (nokkel === kontekstSendt.tekst && Date.now() - kontekstSendt.tid < 3000) return;
   let kontekst;
   try {
     kontekst = JSON.parse(tekst);
@@ -489,10 +498,10 @@ async function sendKontekst() {
   for (const p of flater) {
     if (!p || typeof p.postMessageToWebview !== "function") continue;
     try {
-      await p.postMessageToWebview({ type: "blogeditorKontekst", kontekst });
+      await p.postMessageToWebview({ type: "blogeditorKontekst", kontekst, samtale });
     } catch (_) {}
   }
-  kontekstSendt = { tekst, tid: Date.now() };
+  kontekstSendt = { tekst: nokkel, tid: Date.now() };
 }
 
 async function utfor(k) {

@@ -168,10 +168,10 @@ at kostnaden i samtalen ikke er 0.
 | Redaktør | kontroll (GPT, en annen produsent enn Tekst) | `blogeditor` |
 | Tekst | sterk | `blogeditor` |
 | Bilde | middels (ser bilder) | `blogeditor` |
-| Dirigent (`dirigent` i fasiten) | sterk | `blogeditor` |
+| Autoblog (hovedagenten, `dirigent` i fasiten; het Dirigent til 24.12.2026) | sterk | `blogeditor` |
 
 Instruksene til hver agent (Jørn 23.12.2026) står i
-`hugr/regler/<modus>/`. Dirigent deler ut arbeid med `new_task`, som
+`hugr/regler/<modus>/`. Autoblog deler ut arbeid med `new_task`, som
 alle moduser har i Zoo Code. At de andre ikke gjør det, står i reglene.
 
 De innebygde modusene i Zoo Code (`code`, `architect`, `ask`, `debug`,
@@ -392,29 +392,38 @@ samtalen og skriv: det skal havne der.
 ### E21 Agentknappene over skrivefeltet
 
 Over skrivefeltet i samtalen står én knapp per agent: Redaktør, Tekst,
-Bilde og Dirigent (Jørn 23.12.2026). De står der «Start New Task» sto,
+Bilde og Autoblog (Jørn 23.12.2026). De står der «Start New Task» sto,
 og den er skjult. `hugr/blankt-ui.py` legger koden inn i bygget til Zoo
 Code (`webview-ui/build/assets/index.js`), og lager knappene av
 `hugr/agenter.json` når imaget bygges.
 
-- **Et trykk** starter en ny samtale hos agenten med teksten i feltet:
-  meldingen `newTask` med `taskConfiguration` (`mode` og
-  `currentApiConfigName`, profilen er trinnet), slik Zoo Code selv
-  starter en samtale. Samtalen husker agenten og profilen sin
-  (`_taskMode`, `_taskApiConfigName`), så svar i den går til samme
-  agent.
-- **Ingen samtale i gang** (introblokken står): Enter og send-knappen
-  («Press … to send») sender ingenting, og knappene blinker. Agenten må
-  velges.
+- **Én agent er valgt** (rammen), og linjen under knappene sier hva den
+  arbeider med. Den velges med et trykk, eller av blokken skribenten
+  sist valgte i innlegget: tekst velger Tekst, og et bilde Bilde
+  (Jørn 24.12.2026).
+- **Et trykk** med tekst i feltet sender teksten til den agenten, og
+  velger den. Et trykk på et tomt felt velger den bare. Slik nås
+  Redaktør og Autoblog, og slik overstyres Tekst og Bilde.
+- **Enter og send-knappen** («Press … to send») sender til den valgte.
+  Er samtalen i ruten hos den, svarer Zoo Code som vanlig i samtalen.
+  Ellers starter en ny samtale hos den valgte: meldingen `newTask` med
+  `taskConfiguration` (`mode` og `currentApiConfigName`, profilen er
+  trinnet), slik Zoo Code selv starter en samtale. Står en samtale i
+  ruten, lukkes den først med `clearTask`: `createTask` bytter profilen
+  før den lukker samtalen i ruten, og den samtalen får ellers den nye
+  profilen i historikken. Samtalen husker
+  agenten og profilen sin (`_taskMode`, `_taskApiConfigName`). Uten en
+  valgt agent sendes ingenting, og knappene blinker.
 - **`acquireVsCodeApi`** kan bare kalles én gang. Det første i bygget
   gjør at kallet gir det samme svaret hver gang, så knappene bruker det
   samme API-et som Zoo Code.
 - **Blokken skribenten sist valgte:** editoren melder den til `POST
   /api/kontekst` (`flate/src/innlegg/kontekst.ts`), tjeneren skriver
   `~/.blogeditor/kontekst.json`, og utvidelsen sender den til samtalen
-  som meldingen `blogeditorKontekst`. Står markøren i tekst eller
-  tittelen, får Tekst en uthevet ramme, og i et bilde Bilde. Linjen
-  under knappene sier hvilken blokk det er. Oppdraget fra den knappen
+  som meldingen `blogeditorKontekst`, sammen med agenten samtalen i
+  ruten er hos (`getCurrentTask()._taskMode`). En ny blokk velger
+  agenten for den. Den samme blokken meldes hvert tredje sekund, og
+  overstyrer ikke et trykk. Oppdraget til Tekst eller Bilde
   får linjen «Gjelder blokken [id] …, som skribenten valgte i
   innlegget». Ellers gjelder det hele innlegget. Konteksten følger
   markøren bare mens editoren har fokus: går skribenten til samtalen
@@ -432,9 +441,13 @@ mangler.
 Rammene har samme opprinnelse, så DOM-en i samtalen nås fra siden:
 finn dokumentet med `[data-testid="highlight-layer"]` gjennom
 `iframe.contentDocument`. Skriv i feltet og trykk Enter: ingenting
-sendes. Trykk Tekst: `GET /api/zoo` viser `tekst` og `sterk`. Klikk i et
-bilde: `#blogeditor-agenter` har Bilde med klassen `kontekst`. Klikk så
-i skrivefeltet i samtalen og skriv: Bilde skal fortsatt være uthevet.
+sendes uten en valgt agent. Klikk i et bilde: Bilde har klassen
+`valgt`. Klikk så i skrivefeltet i samtalen og skriv: Bilde er fortsatt
+valgt. Trykk Redaktør med tomt felt: Redaktør er valgt. Skriv og trykk
+Enter: den nye samtalen har `"mode":"redaktor","apiConfigName":"kontroll"`
+i `/data/samtaler/tasks/<id>/history_item.json` (`/api/zoo` viser bare
+standarden). Skriv og trykk Autoblog: en ny samtale hos `autoblog`, og
+Redaktør-samtalen har fortsatt `kontroll`.
 
 ## Det som er prøvd, og når
 

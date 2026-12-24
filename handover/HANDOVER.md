@@ -54,6 +54,14 @@ ga arbeid til Tekst med `new_task` og kontrollerte det. Ikke bygget:
 Dirigent på e-post, og at Bilde lager bilder. Satt i drift 23.12.2026 kl. 19.40
 (`blogeditor`, `healthz` ok). Ikke prøvd i drift med en modell ennå.
 
+**Valgt agent og Autoblog, 24.12.2026:** Med konteksten kunne Jørn
+ikke lenger nå Redaktør og Dirigent. Nå er én agent valgt (rammen), og
+Enter sender til den. Markøren velger Tekst eller Bilde som før, og et
+trykk på en knapp velger den agenten. Med tekst i feltet sender trykket
+teksten dit. Er samtalen i ruten hos den valgte, svarer Enter i den
+samtalen, og ellers starter en ny. Dirigent heter Autoblog (modusen
+`autoblog`), fordi den skal bli en automatisk bloggskaper, i etapper.
+
 **Den siste blokken, 24.12.2026:** Jørn fant at konteksten for Tekst og
 Bilde ikke kunne brukes: for å skrive oppdraget må markøren ut av
 innlegget. Nå følger konteksten markøren bare mens editoren har fokus,
@@ -255,7 +263,7 @@ så de kan gjøres om:
 | Beskjæring | Et nytt bilde i WordPress (`POST /media/{id}/edit`). Originalen står urørt. Gjelder også rotering og speilvending. | Utsnittet følger da med til siden uten egen CSS, og kan gjøres om. |
 | Stil per innlegg | Skrives som WordPress' egne stilattributter på hvert avsnitt og hver overskrift. Fem valg: størrelse, linjehøyde, tekstfarge, farge og vekt på overskriftene. | Ingenting skyves inn i temaet, og innlegget ser likt ut uten Blogeditor. |
 | Σ | Tatt ut. | Blogeditor har ikke noe repo for innhold. |
-| Agentene (Jørn 23.12.2026) | Redaktør (kontroll: GPT), Tekst (sterk: Claude Opus), Bilde (middels: ser bilder) og Dirigent (sterk). Hver har en knapp over skrivefeltet, og en samtale starter hos den som trykkes. | Redaktør og Tekst har hver sin produsent: den som retter, skal ikke være den som skrev. Språkvask og kontroll er Redaktørens. Erstatter Redaktør, Skribent, Språkvask og Kontrollør. |
+| Agentene (Jørn 23.12.2026) | Redaktør (kontroll: GPT), Tekst (sterk: Claude Opus), Bilde (middels: ser bilder) og Autoblog (sterk, het Dirigent til 24.12). Hver har en knapp over skrivefeltet, og en samtale starter hos den som trykkes. | Redaktør og Tekst har hver sin produsent: den som retter, skal ikke være den som skrev. Språkvask og kontroll er Redaktørens. Erstatter Redaktør, Skribent, Språkvask og Kontrollør. |
 | Sporene under «Aktuelt» (Jørn 19.12.2026) | To kategorier i WordPress, kjent igjen på adressen: `kommende-arrangementer` og `pa-huset` (`flate/src/innlegg/spor.ts`). Blogeditor lager dem første gang de trengs. | Siden «Aktuelt» på `kode15.no` lages i `wordpress-kode15-no` og henter innleggene på de samme kategoriene. Ingen ny datamodell. |
 | Stikkord, adresse og publiseringstid | Ikke i flaten. Adressen lager WordPress av tittelen. | Jørn nevnte fremhevet bilde, kategori og utdrag som de viktige. |
 
@@ -361,7 +369,7 @@ skriver og publiserer Jørn.
       publisere.
 - [x] En endring fra en agent er ett steg i angrehistorikken. Prøvd:
       fire kall, fire Ctrl+Z, fire Ctrl+Y.
-- [x] Roller for innhold: Redaktør, Tekst, Bilde og Dirigent (23.12.2026,
+- [x] Roller for innhold: Redaktør, Tekst, Bilde og Autoblog (23.12.2026,
       erstatter Redaktør, Skribent, Språkvask og Kontrollør), med
       instruksene fra Jørn i `hugr/regler/<modus>/`.
 - [x] Agentknappene over skrivefeltet, i stedet for «Start New Task»
@@ -369,8 +377,9 @@ skriver og publiserer Jørn.
       sendes ingenting før en agent er trykket. Står markøren i tekst
       eller et bilde, er Tekst eller Bilde uthevet og arbeider med den
       blokken.
-- [ ] Dirigent på e-post: oppdrag med tekst og bilder på e-post, som
-      Dirigent gjør til et utkast. Ikke bygget.
+- [ ] Autoblog på e-post, og etter hvert hele innlegg selv: oppdrag
+      med tekst og bilder på e-post, som Autoblog gjør til et utkast.
+      Bygges i etapper (Jørn 24.12.2026). Ikke bygget.
 - [ ] Bilde lager bilder: generering finnes ikke. Bilde kan se, velge
       og redigere det som finnes.
 - [x] Skrivestilen er gitt som regel (`hugr/regler/felles/10-skrivestil.md`).

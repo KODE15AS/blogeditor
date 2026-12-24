@@ -258,8 +258,9 @@
     {:else}
       <h3>Agentene</h3>
       <p class="dempet" data-test="om-agentene">
-        Skriv oppdraget i samtalen, og trykk på agenten som skal gjøre det: {agenter.map((a) => a.navn).join(', ')}. Hver samtale blir hos den agenten. Står markøren i en
-        tekstblokk eller et bilde, er Tekst eller Bilde uthevet, og agenten arbeider med den blokken. Ny samtale starter du med pennen øverst.
+        Velg agent over skrivefeltet: {agenter.map((a) => a.navn).join(', ')}. Enter sender oppdraget til den valgte. Et trykk på en annen agent
+        sender det dit. Med tomt felt velger trykket bare agenten. Står markøren i en tekstblokk eller et bilde, velges Tekst eller Bilde, og
+        agenten arbeider med den blokken. Ny samtale starter du med pennen øverst.
       </p>
 
       <h3>Modeller</h3>

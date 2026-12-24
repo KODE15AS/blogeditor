@@ -31,7 +31,7 @@ Endrer du flaten eller et verktøy, endres også det agentene vet, i samme
 commit: reglene i `hugr/regler/felles/` og beskrivelsen av verktøyet i
 `mcp.rs`. Ellers gir de råd om en editor som ikke finnes lenger.
 
-Agentene er fire: Redaktør, Tekst, Bilde og Dirigent (`hugr/agenter.json`,
+Agentene er fire: Redaktør, Tekst, Bilde og Autoblog (`hugr/agenter.json`,
 instruksene i `hugr/regler/<modus>/`). Hver har sin knapp over
 skrivefeltet i samtalen, og en samtale starter hos den som trykkes
 (`docs/erfaringsoverforing.md`, E21).
