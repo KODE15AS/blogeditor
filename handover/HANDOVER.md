@@ -532,9 +532,11 @@ I den rekkefølgen det låser opp mest:
    Plesk hos STW, og lagrer det i Bitvordr under `epost/autoblog`. Da
    legges adressen i `EPOST_POSTBOKSER` hos epost igjen, og kjeden
    prøves med et ekte brev: STW, epost, rutr-gateway, stripen, utkastet.
-   Den delen er ikke prøvd. Oppføringen Jørn la under `epost-leveranse`
-   med `autogblog@`, er feil og skal slettes (Bitvordr har ikke
-   «Slett» ennå: bestilt samme dag).
+   Den delen er ikke prøvd. `epost/autoblog` i Bitvordr har fortsatt
+   bare versjonen fra 24.12 kl. 12.01, den STW avviste kl. 12.14.
+   Oppføringen Jørn la under `epost-leveranse` med `autogblog@`, er feil.
+   Bitvordr har fått «Slett» (bygget herfra 24.12, se tabellen under),
+   og Jørn sletter den der.
 7. **Autoblog med ekte bilder.** Prøvekjøringen hadde fargeflater som
    bilder, og Autoblog tok dem ut. At fotografier blir stående med
    alt-tekst og bildetekst, er ikke sett.
@@ -547,6 +549,7 @@ eier-repoet. Blogeditor har ikke endret noe hos de andre utenom pekerne.
 | Drengr | Hva blogeditor trenger | Peker |
 |---|---|---|
 | `bitvordr` | `shared/opper` er levert til `secrets/opper/` (19.12). `shared/blogeditor-wordpress` er avlyst (Jørn 19.12) | `bitvordr/handover/2026-12-15-peker-fra-blogeditor-opper-og-wordpress.md` |
+| `bitvordr` (sletting) | Gjort der 24.12, herfra med Jørns fullmakt (commit 4f75671): «Slett» på raden med dialog, valg om Bitwarden og én times angrefrist. I drift kl. 13.23. Ikke prøvd mot Bitwarden: det gjør Jørn når han sletter `epost/epost-leveranse/USER` | `bitvordr/handover/2026-12-24-peker-fra-blogeditor-sletting.md` |
 | `wordpress-kode15-no` | Gjort der 19.12: eget nett, en bruker med Jørns e-post, og broen 0.3.0 med `blogeditor-bro.conf` og `BLOGEDITOR_KILDER`. Grensene for opplasting var 512M hele tiden. Ingenting gjenstår | `wordpress-kode15-no/handover/2026-12-19-peker-fra-blogeditor-bro-0-3-0.md` |
 | `rutr-gateway` | Gjort der 19.12: oppføring i drengregisteret, nettet `rutr-blogeditor` og Øst-Vest-ruten for `/wp-json/*`. 21.12: Øst-Vest til Kontakter (`/oidc/token`, `/oidc/userinfo`, `/oidc/jwks`), og Nord-Sør `blogeditor.kode15.app` i modus web (lagt inn herfra, på Jørns fullmakt) | `rutr-gateway/handover/2026-12-19-peker-fra-blogeditor-staar-paa-nettet.md` |
 | `wordpress-kode15-no` (Aktuelt) | Siden «Aktuelt» henter innleggene på kategoriene `kommende-arrangementer` og `pa-huset` | `wordpress-kode15-no/handover/2026-12-19-peker-fra-blogeditor-sporene-under-aktuelt.md` |
