@@ -98,9 +98,8 @@ minutt. Hvem som startet eller la bort hvilket brev, står i
 **Postboksen er i drift (24.12 kl. 13.36).** Jørn lagret et nytt
 passord i Bitvordr, epost logger inn hos STW og vekket Blogeditor, og
 Blogeditor leste de to brevene Jørn hadde sendt («2 brev venter på
-Autoblog»). «Start Autoblog» er fortsatt bare prøvd mot stedfortrederen
-for epost i prøveoppsettet (`test/wordpress/liksom-epost.py`), ikke med
-et ekte brev. Se «Det som gjenstår».
+Autoblog»). Kl. 13.39 startet Jørn Autoblog på det ene, og utkastet
+ble lagret tre minutter senere. Se «Det som gjenstår».
 
 **Tilstanden 19.12.2026:** Blogeditor er koblet til `kode15.no` over
 Øst-Vest, uten hemmelighet mot WordPress (Jørn 19.12). Containeren står
@@ -528,14 +527,21 @@ I den rekkefølgen det låser opp mest:
    prøvd 19.12 med et utkast og et bilde som er slettet igjen.
 4. ~~Innlogging gjennom Kontakter~~ (etappe 7). Gjort 21.–22.12.2026.
 5. ~~Terminalen i code-server~~ er lukket (22.12.2026).
-6. **Et ekte brev hele veien.** Postboksen `autoblog@kode15.no` logger
-   inn og Blogeditor har lest innboksen (24.12 kl. 13.36). Ikke sett:
-   stripen i den ekte Blogeditor, «Start Autoblog» med et ekte brev, at
-   brevet havner i Levert, og vekkingen av et brev som kommer mens
-   lytteren står.
-7. **Autoblog med ekte bilder.** Prøvekjøringen hadde fargeflater som
-   bilder, og Autoblog tok dem ut. At fotografier blir stående med
-   alt-tekst og bildetekst, er ikke sett.
+6. ~~Et ekte brev hele veien.~~ Gjort 24.12 kl. 13.39: Jørn startet
+   Autoblog på brevet «autoblog» i den ekte Blogeditor. Utkastet ble
+   lagret (innlegg 374) etter 3 minutter for $0,53, med 24 kall til
+   modellene og ingen løkker. Brevet står i Levert. Ikke sett:
+   vekkingen av et brev som kommer mens lytteren står.
+7. ~~Autoblog med ekte bilder.~~ Sett i samme kjøring: fotografiet ble
+   stående, med alt-tekst og bildetekst fra Bilde.
+8. **Fremhevet bilde fra agentene.** Brevet ba om forsidebilde, men
+   agentene har ikke noe verktøy som setter det (`sett_felter` tar
+   tittel, utdrag og kategori). Autoblog meldte det som en mangel.
+9. **Raskere og dyktigere Autoblog.** Funnene fra kjøringen 24.12:
+   Redaktøren brukte 73 av 181 sekunder og nesten halve kostnaden,
+   hver agent leser innlegget og ser på bildet på nytt, og Autoblog
+   kalte vedlegget `KODE15-moteomrade.png` selv om fila het
+   `image001.png`. Ikke bestemt hva som gjøres.
 
 ## Hos andre drenger
 
@@ -812,5 +818,5 @@ Gjort 24.12.2026, e-post til Autoblog, etappe A:
   fra `blogeditor.kode15.app` og fra en prosess i containeren.
   Fra kl. 13.36 er postboksen slått på hos epost, og Blogeditor leste
   de to brevene som lå der.
-- Ikke prøvd: «Start Autoblog» med et brev fra den ekte postboksen, og
-  et brev med fotografier.
+- Prøvd med et ekte brev og et fotografi 24.12 kl. 13.39 (se «Det som
+  gjenstår», punkt 6).
