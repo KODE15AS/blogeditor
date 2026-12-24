@@ -1,12 +1,12 @@
 //! Fasiten for agentene (`hugr/agenter.json`) og valgene Jørn gjør i
 //! Innstillinger (`data/innstillinger.json`).
 //!
-//! Opper har over tusen modeller. Jørn velger derfor i to trinn: først
-//! lista si (fanen «Modeller»), så modellen for hvert trinn fra den
-//! lista (fanen «Valg»). Lista ligger i innstillingene. Startlista står
-//! i `agenter.json` og gjelder til han har laget sin egen. Det Opper
-//! ikke slipper gjennom (regler for modelltilgang hos Opper), kan ikke
-//! velges for et trinn.
+//! Opper har over tusen modeller. Jørn velger derfor i to steg: først
+//! lista si (fanen «Modeller»), så modellen for hver agent fra den lista
+//! (fanen «Agenter»). Hver agent er sitt eget trinn, med modusen som
+//! navn. Lista ligger i innstillingene. Startlista står i `agenter.json`
+//! og gjelder til han har laget sin egen. Det Opper ikke slipper gjennom
+//! (regler for modelltilgang hos Opper), kan ikke velges.
 
 use std::{
     collections::{BTreeMap, HashMap},
@@ -48,6 +48,10 @@ pub struct Fasit {
     /// alltid med.
     #[serde(default)]
     pub modeller: Vec<String>,
+    /// Trinnet et trinn het før: valget derfra tas med fra innstillinger
+    /// som er lagret før det fikk nytt navn.
+    #[serde(default)]
+    pub fra: BTreeMap<String, String>,
     /// Modusen Jørn snakker med når han ikke velger agent selv: den som
     /// deler ut arbeidet (Orchestrator i Zoo Code).
     pub dirigent: String,
@@ -118,11 +122,25 @@ fn standard(f: &Fasit) -> Innstillinger {
 }
 
 pub fn les(app: &App, f: &Fasit) -> Innstillinger {
-    let mut i = std::fs::read_to_string(app.o.data.join("innstillinger.json"))
+    let i = std::fs::read_to_string(app.o.data.join("innstillinger.json"))
         .ok()
         .and_then(|t| serde_json::from_str::<Innstillinger>(&t).ok())
         .unwrap_or_else(|| standard(f));
-    // Et trinn som er nytt i fasiten, får standarden. Et som er borte, fjernes.
+    ordne(f, i)
+}
+
+/// Innstillingene slik fasiten er nå: ett valg for hvert trinn, og
+/// modellene deres i lista.
+fn ordne(f: &Fasit, mut i: Innstillinger) -> Innstillinger {
+    // Et trinn som er nytt i fasiten, får valget fra trinnet det het før,
+    // ellers standarden. Et som er borte, fjernes.
+    for t in &f.trinn {
+        if !i.trinn.contains_key(t) {
+            if let Some(gammelt) = f.fra.get(t).and_then(|g| i.trinn.get(g)).cloned() {
+                i.trinn.insert(t.clone(), gammelt);
+            }
+        }
+    }
     i.trinn.retain(|k, _| f.trinn.contains(k));
     for t in &f.trinn {
         i.trinn.entry(t.clone()).or_insert_with(|| f.standard[t].clone());
@@ -512,5 +530,29 @@ mod prover {
         let mut trinn = fasit().standard;
         trinn.get_mut("rask").unwrap().modell = "c/ny".into();
         assert_eq!(uten_liste(&fasit(), &trinn), vec!["a/stor", "b/annen", "a/liten", "c/ny"]);
+    }
+
+    #[test]
+    fn valget_tas_med_fra_trinnet_det_het_for() {
+        let f: Fasit = serde_json::from_str(
+            r#"{"trinn":["tekst","bilde","ny"],"fra":{"tekst":"sterk","bilde":"middels","ny":"borte"},
+            "standard":{"tekst":{"modell":"a/stor","tenkenivaa":""},"bilde":{"modell":"a/liten","tenkenivaa":""},"ny":{"modell":"a/liten","tenkenivaa":""}},
+            "dirigent":"tekst","agenter":[{"modus":"tekst","navn":"Tekst","trinn":"tekst","grupper":[],"gjor":"","rolle":""}]}"#,
+        )
+        .unwrap();
+        let mut i = standard(&fasit());
+        i.trinn.get_mut("sterk").unwrap().modell = "c/valgt".into();
+        i.trinn.get_mut("sterk").unwrap().tenkenivaa = "high".into();
+        i.trinn.insert("middels".into(), Trinn { modell: "d/bilde".into(), tenkenivaa: "low".into() });
+        let i = ordne(&f, i);
+        assert_eq!(i.trinn.keys().collect::<Vec<_>>(), vec!["bilde", "ny", "tekst"]);
+        assert_eq!((i.trinn["tekst"].modell.as_str(), i.trinn["tekst"].tenkenivaa.as_str()), ("c/valgt", "high"));
+        assert_eq!(i.trinn["bilde"].modell, "d/bilde");
+        assert_eq!(i.trinn["ny"].modell, "a/liten");
+        assert!(i.modeller.contains(&"c/valgt".to_string()) && i.modeller.contains(&"d/bilde".to_string()));
+        // Det som er lagret etter overgangen, står seg.
+        let mut j = i.clone();
+        j.trinn.get_mut("tekst").unwrap().modell = "e/annen".into();
+        assert_eq!(ordne(&f, j).trinn["tekst"].modell, "e/annen");
     }
 }

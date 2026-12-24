@@ -1,36 +1,32 @@
 <script lang="ts">
-  // Innstillingene for agentene. Fanen «Valg» er det brukeren bestemmer:
-  // modellen for hvert trinn agentene bruker, og takene. Agenten velges
-  // med knappene over skrivefeltet i samtalen. Fanen
-  // «Modeller» er lista: Opper har over tusen modeller, og modellen for
-  // et trinn velges blant dem som ligger i lista. Fanen «Agenter» viser
-  // det som gjelder for hver agent. Den kan bare leses.
+  // Innstillingene for agentene. Fanen «Agenter» har de fire agentene i
+  // rekkefølgen fra agenter.json, med modellen og tenkenivået til hver,
+  // og takene. Hver agent er sitt eget trinn. Fanen «Modeller» er lista:
+  // Opper har over tusen modeller, og modellen til en agent velges blant
+  // dem som ligger i lista.
   import { onMount } from 'svelte'
   import { kall, type Agent, type Innstillinger, type InnstillingerSvar, type Modell } from './api'
 
   let { lukk, lagret }: { lukk: () => void; lagret: () => void } = $props()
 
   let i = $state<Innstillinger | null>(null)
-  let trinn = $state<string[]>([])
   let agenter = $state<Agent[]>([])
   let modeller = $state<Modell[]>([])
   let feil = $state('')
   let lagrer = $state(false)
-  let fane = $state<'valg' | 'modeller' | 'agenter'>('valg')
+  let fane = $state<'agenter' | 'modeller'>('agenter')
   // Søket i katalogen hos Opper.
   let sok = $state('')
   let produsent = $state('')
   let utvalg = $state<'egne' | 'samlinger' | 'alle'>('egne')
   const TAK = 120
 
-  const trinnnavn: Record<string, string> = { sterk: 'Sterk', middels: 'Middels', rask: 'Rask', kontroll: 'Kontroll' }
   const nivaanavn: Record<string, string> = { '': 'Modellens eget', none: 'Ingen', minimal: 'Minimalt', low: 'Lavt', medium: 'Middels', high: 'Høyt', xhigh: 'Svært høyt', max: 'Høyest' }
 
   onMount(async () => {
     try {
       const [svar, liste] = await Promise.all([kall<InnstillingerSvar>('GET', '/api/innstillinger'), kall<Modell[]>('GET', '/api/modeller')])
       i = svar.innstillinger
-      trinn = svar.trinn
       agenter = svar.agenter
       modeller = liste
     } catch (e) {
@@ -44,8 +40,8 @@
   const oppslag = $derived(new Map(modeller.map((m) => [m.id, m])))
   const modell = (id: string) => oppslag.get(id)
 
-  /** Trinnene som bruker modellen. */
-  const brukes = (id: string) => (i ? trinn.filter((t) => i!.trinn[t].modell === id) : [])
+  /** Agentene som bruker modellen. */
+  const brukes = (id: string) => (i ? agenter.filter((a) => i!.trinn[a.trinn]?.modell === id).map((a) => a.navn) : [])
 
   const tusen = (n: number) => (n >= 1_000_000 ? `${+(n / 1_000_000).toFixed(1)}M` : `${Math.round(n / 1000)}k`)
   const ganger = (n: number) => String(n).replace('.', ',')
@@ -119,44 +115,55 @@
   <form class="dialog" onsubmit={(e) => (e.preventDefault(), lagre())} data-test="innstillinger-dialog">
     <h2>Innstillinger</h2>
     <div class="faner" role="tablist">
-      <button type="button" role="tab" aria-selected={fane === 'valg'} class:valgt={fane === 'valg'} onclick={() => (fane = 'valg')} data-test="fane-valg">Valg</button>
-      <button type="button" role="tab" aria-selected={fane === 'modeller'} class:valgt={fane === 'modeller'} onclick={() => (fane = 'modeller')} data-test="fane-modeller">Modeller</button>
       <button type="button" role="tab" aria-selected={fane === 'agenter'} class:valgt={fane === 'agenter'} onclick={() => (fane = 'agenter')} data-test="fane-agenter">Agenter</button>
+      <button type="button" role="tab" aria-selected={fane === 'modeller'} class:valgt={fane === 'modeller'} onclick={() => (fane = 'modeller')} data-test="fane-modeller">Modeller</button>
     </div>
     {#if !i}
       <p class="dempet">{feil || 'Henter …'}</p>
     {:else if fane === 'agenter'}
-      <p class="dempet">
-        Det som gjelder for hver agent nå. Agentene hjelper bare med innholdet i innlegget, gjennom verktøyene i Blogeditor. Modellen og tenkenivået følger trinnet og velges under
-        «Valg».
+      <p class="dempet" data-test="om-agentene">
+        Velg agent over skrivefeltet. Enter sender oppdraget til den valgte, og et trykk på en annen agent sender det dit. Med tomt felt velger trykket bare agenten. Står
+        markøren i en tekstblokk eller et bilde, velges Tekst eller Bilde, og agenten arbeider med den blokken. Redaktør bør ha en modell fra en annen produsent enn Tekst: den
+        som retter, ser andre feil enn den som skrev. Modellene velges fra lista di.
+        <button type="button" class="lenke" onclick={() => (fane = 'modeller')} data-test="endre-lista">Endre lista</button>
       </p>
-      {#each agenter as a}
+      {#each agenter as a (a.modus)}
         {@const valg = i.trinn[a.trinn]}
         {@const m = modell(valg.modell)}
         <section class="agent" data-test={`agent-${a.modus}`}>
-          <div class="navn">
-            <strong>{a.navn}</strong>
-            <span class="luft"></span>
-            <span class="merke">{trinnnavn[a.trinn] ?? a.trinn}</span>
-          </div>
+          <div class="navn"><strong>{a.navn}</strong></div>
           <div>{a.gjor}</div>
           <dl>
             <dt>Modell</dt>
             <dd>
-              {#if m}{m.navn} <span class="dempet">({m.id})</span>{:else}{valg.modell}{/if}
+              <select class="felt" bind:value={i.trinn[a.trinn].modell} onchange={() => byttModell(a.trinn)} data-test={`modell-${a.modus}`}>
+                {#each i.modeller as id (id)}
+                  {@const v = modell(id)}
+                  <option value={id} disabled={!!v?.sperret && id !== valg.modell}>{v ? `${v.navn} (${id})` : id}</option>
+                {/each}
+              </select>
             </dd>
             <dt>Tenkenivå</dt>
-            <dd>{nivaanavn[valg.tenkenivaa] ?? valg.tenkenivaa}</dd>
-            {#if m}
-              <dt>Fra Opper</dt>
-              <dd>
+            <dd>
+              <select class="felt" bind:value={i.trinn[a.trinn].tenkenivaa} data-test={`tenkenivaa-${a.modus}`}>
+                <option value="">{nivaanavn['']}</option>
+                {#each m?.tenkenivaaer ?? [] as n}
+                  <option value={n}>{nivaanavn[n] ?? n}</option>
+                {/each}
+              </select>
+            </dd>
+            <dt>Fra Opper</dt>
+            <dd class:feil={(modeller.length > 0 && !m) || !!m?.sperret}>
+              {#if m?.sperret}
+                Kan ikke velges: {m.sperret}.
+              {:else if m}
                 {hvor(m)}. {fakta(m)}
-                {#if m.tenkenivaaer.length}Tenkenivåer: {m.tenkenivaaer.map((n) => (nivaanavn[n] ?? n).toLowerCase()).join(', ')}.{/if}
-              </dd>
-            {:else if modeller.length > 0}
-              <dt>Fra Opper</dt>
-              <dd class="feil">Opper har ingen modell som heter dette.</dd>
-            {/if}
+              {:else if modeller.length > 0}
+                Opper har ingen modell som heter dette.
+              {:else}
+                Fikk ikke modellista fra Opper.
+              {/if}
+            </dd>
             <dt>Kan</dt>
             <dd>{a.verktoy.join(', ')}</dd>
           </dl>
@@ -166,9 +173,22 @@
           </details>
         </section>
       {/each}
+
+      <h3>Tak</h3>
+      <div class="tak">
+        <label>
+          <span>Tak på antall kall per oppdrag</span>
+          <input class="felt" type="number" min="1" bind:value={i.tak_kall} placeholder="Ikke noe tak" data-test="tak-kall" />
+        </label>
+        <label>
+          <span>Tak på kostnad per oppdrag, i dollar</span>
+          <input class="felt" type="number" min="0.1" step="0.1" bind:value={i.tak_kostnad} placeholder="Ikke noe tak" data-test="tak-kostnad" />
+        </label>
+      </div>
+      <p class="dempet">Når et tak nås, stopper agenten og spør deg.</p>
     {:else if fane === 'modeller'}
       <p class="dempet">
-        Lista di er modellene du velger mellom for hvert trinn under «Valg». Opper har {modeller.length} modeller som agentene kan bruke. Legg til dem du vil ha for hånden, og fjern dem
+        Lista di er modellene du velger mellom for hver agent under «Agenter». Opper har {modeller.length} modeller som agentene kan bruke. Legg til dem du vil ha for hånden, og fjern dem
         du ikke bruker. Lista lagres med «Lagre».
       </p>
       <h3>Lista di</h3>
@@ -179,7 +199,7 @@
           <div class="modell" data-test={`mine-${id}`}>
             <div>
               <strong>{m?.navn ?? id}</strong>
-              {#each hos as t}<span class="merke">{trinnnavn[t] ?? t}</span>{/each}
+              {#each hos as navn}<span class="merke">{navn}</span>{/each}
               <div class="dempet">{id}</div>
               {#if m}
                 <div class="dempet">{hvor(m)}. {fakta(m)}</div>
@@ -193,7 +213,7 @@
               type="button"
               class="knapp"
               disabled={hos.length > 0}
-              title={hos.length > 0 ? `Brukes av trinnet ${hos.map((t) => trinnnavn[t] ?? t).join(' og ')}. Velg en annen modell for trinnet under «Valg» først.` : 'Fjern fra lista'}
+              title={hos.length > 0 ? `Brukes av ${hos.join(' og ')}. Velg en annen modell for agenten under «Agenter» først.` : 'Fjern fra lista'}
               onclick={() => fjern(id)}
               data-test={`fjern-${id}`}>Fjern</button
             >
@@ -255,79 +275,11 @@
           {/each}
         </div>
       {/if}
-    {:else}
-      <h3>Agentene</h3>
-      <p class="dempet" data-test="om-agentene">
-        Velg agent over skrivefeltet: {agenter.map((a) => a.navn).join(', ')}. Enter sender oppdraget til den valgte. Et trykk på en annen agent
-        sender det dit. Med tomt felt velger trykket bare agenten. Står markøren i en tekstblokk eller et bilde, velges Tekst eller Bilde, og
-        agenten arbeider med den blokken. Ny samtale starter du med pennen øverst.
-      </p>
-
-      <h3>Modeller</h3>
-      <p class="dempet">
-        Hver agent bruker modellen til trinnet sitt. Du velger blant modellene i lista di. Redaktør (Kontroll) bør ha en modell fra en annen produsent enn Tekst (Sterk): den som
-        retter, ser andre feil enn den som skrev.
-        <button type="button" class="lenke" onclick={() => (fane = 'modeller')} data-test="endre-lista">Endre lista</button>
-      </p>
-      {#each trinn.filter((t) => agenter.some((a) => a.trinn === t)) as t}
-        {@const m = modell(i.trinn[t].modell)}
-        <div class="trinn">
-          <div class="hvem">
-            <strong>{trinnnavn[t] ?? t}</strong>
-            <div class="dempet">
-              {agenter
-                .filter((a) => a.trinn === t)
-                .map((a) => a.navn)
-                .join(', ')}
-            </div>
-          </div>
-          <div>
-            <select class="felt" bind:value={i.trinn[t].modell} onchange={() => byttModell(t)} data-test={`modell-${t}`}>
-              {#each i.modeller as id (id)}
-                {@const valg = modell(id)}
-                <option value={id} disabled={!!valg?.sperret && id !== i.trinn[t].modell}>{valg ? `${valg.navn} (${id})` : id}</option>
-              {/each}
-            </select>
-            <div class="dempet" class:feil={(modeller.length > 0 && !m) || !!m?.sperret}>
-              {#if m?.sperret}
-                Kan ikke velges: {m.sperret}.
-              {:else if m}
-                {fakta(m)}
-              {:else if modeller.length > 0}
-                Opper har ingen modell som heter dette.
-              {/if}
-            </div>
-          </div>
-          <select class="felt" bind:value={i.trinn[t].tenkenivaa} title="Tenkenivå" data-test={`tenkenivaa-${t}`}>
-            <option value="">{nivaanavn['']}</option>
-            {#each m?.tenkenivaaer ?? [] as n}
-              <option value={n}>{nivaanavn[n] ?? n}</option>
-            {/each}
-          </select>
-        </div>
-      {/each}
-
-      <h3>Tak</h3>
-      <div class="tak">
-        <label>
-          <span>Tak på antall kall per oppdrag</span>
-          <input class="felt" type="number" min="1" bind:value={i.tak_kall} placeholder="Ikke noe tak" data-test="tak-kall" />
-        </label>
-        <label>
-          <span>Tak på kostnad per oppdrag, i dollar</span>
-          <input class="felt" type="number" min="0.1" step="0.1" bind:value={i.tak_kostnad} placeholder="Ikke noe tak" data-test="tak-kostnad" />
-        </label>
-      </div>
-      <p class="dempet">Når et tak nås, stopper agenten og spør deg.</p>
     {/if}
     {#if i && feil}<p class="feil" data-test="innstillinger-feil">{feil}</p>{/if}
     <div class="knapper">
-      {#if fane === 'agenter'}
-        <button type="button" class="knapp" onclick={lukk}>Lukk</button>
-      {:else}
-        <button type="button" class="knapp" onclick={lukk}>Avbryt</button>
-        <button type="submit" class="knapp primar" disabled={!i || lagrer} data-test="lagre">Lagre</button>
-      {/if}
+      <button type="button" class="knapp" onclick={lukk}>Avbryt</button>
+      <button type="submit" class="knapp primar" disabled={!i || lagrer} data-test="lagre">Lagre</button>
     </div>
   </form>
 </div>
@@ -365,9 +317,6 @@
     align-items: baseline;
     gap: 8px;
   }
-  .luft {
-    flex: 1;
-  }
   .merke {
     font-size: 10px;
     text-transform: uppercase;
@@ -382,6 +331,7 @@
     display: grid;
     grid-template-columns: 90px 1fr;
     gap: 2px 10px;
+    align-items: baseline;
     margin: 8px 0 4px;
     font-size: 13px;
   }
@@ -390,6 +340,9 @@
   }
   dd {
     margin: 0;
+  }
+  dd select {
+    width: 100%;
   }
   details {
     font-size: 13px;
@@ -449,14 +402,6 @@
     color: var(--k15-blaagraa-mork);
     text-decoration: underline;
     cursor: pointer;
-  }
-  .trinn {
-    display: grid;
-    grid-template-columns: 130px 1fr 150px;
-    gap: 10px;
-    align-items: start;
-    padding: 8px 0;
-    border-top: 1px solid var(--k15-linje);
   }
   .tak {
     display: grid;

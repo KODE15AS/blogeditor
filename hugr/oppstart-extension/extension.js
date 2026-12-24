@@ -414,6 +414,17 @@ async function brukInnstillinger() {
   if (typeof api.upsertProfile === "function") {
     for (const [navn, profil] of Object.entries(profiler)) await api.upsertProfile(navn, profil, false);
   }
+  // En profil tjeneren ikke lager lenger (trinnene før de ble ett per
+  // agent), slettes. En samtale som viser til den, får profilen til
+  // agenten sin når den åpnes.
+  const psm = provider.providerSettingsManager;
+  if (psm && typeof psm.listConfig === "function" && typeof api.deleteProfile === "function") {
+    try {
+      for (const p of await psm.listConfig()) {
+        if (String(p.id || "").startsWith("blogeditor-") && !(p.name in profiler)) await api.deleteProfile(p.name).catch(() => {});
+      }
+    } catch (_) {}
+  }
   // Modusene følger Prosjektet (custom_modes.yaml), og modusen og
   // profilen som gjelder, settes av «Agenten» over.
   const { customModes, mode, lastShownAnnouncementId, ...felles } = d.globalSettings || {};
@@ -429,8 +440,14 @@ async function tilstand() {
   const api = await zooApi();
   if (!api) return { ok: false, feil: "Zoo Code svarer ikke" };
   const c = api.getConfiguration();
+  let profiler;
+  try {
+    const psm = api.sidebarProvider && api.sidebarProvider.providerSettingsManager;
+    if (psm && typeof psm.listConfig === "function") profiler = (await psm.listConfig()).map((p) => p.name);
+  } catch (_) {}
   return {
     ok: true,
+    profiler,
     modus: c.mode,
     profil: c.currentApiConfigName,
     modell: c.openAiModelId,

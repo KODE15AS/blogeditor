@@ -54,6 +54,12 @@ ga arbeid til Tekst med `new_task` og kontrollerte det. Ikke bygget:
 Dirigent på e-post, og at Bilde lager bilder. Satt i drift 23.12.2026 kl. 19.40
 (`blogeditor`, `healthz` ok). Ikke prøvd i drift med en modell ennå.
 
+**Innstillinger, 24.12.2026:** Fanen Valg er borte. Under Agenter står
+de fire agentene, og hver har sin egen modell og sitt eget tenkenivå i
+en nedtrekksliste. Takene står under dem. Trinnene er ett per agent, med
+modusen som navn, og valgene fra de gamle trinnene er tatt med (`fra` i
+`agenter.json`).
+
 **Valgt agent og Autoblog, 24.12.2026:** Med konteksten kunne Jørn
 ikke lenger nå Redaktør og Dirigent. Nå er én agent valgt (rammen), og
 Enter sender til den. Markøren velger Tekst eller Bilde som før, og et

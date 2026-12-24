@@ -1,29 +1,35 @@
 {
   "utgave": 2,
-  "om": "Agentene i Blogeditor: én modus i Zoo Code per agent, og modelltrinnet hver bruker. Tjeneren lager modusene, modellprofilene og reglene av denne fila ved oppstart og når innstillingene endres, og knappene over skrivefeltet i samtalen lages av den når imaget bygges (hugr/blankt-ui.py). Én agent er valgt, med et trykk eller av blokken markøren sist sto i, og Enter sender til den. Agentene hjelper bare med innholdet i innlegget. Alle har bare gruppen «mcp»: verktøyene i MCP-tjeneren blogeditor, og ingen terminal eller filer. Hvilken modell hvert trinn er, velges i Innstillinger. «standard» gjelder til noe annet er valgt. Tekst og Redaktør har modeller fra hver sin produsent (Jørn 23.12.2026): den som skrev, skal ikke være den som retter. «dirigent» er hovedagenten: den en samtale starter hos når ingen agent er oppgitt. Autoblog het Dirigent til 24.12.2026, og skal etter hvert lage hele innlegg selv (Jørn 24.12.2026).",
+  "om": "Agentene i Blogeditor: én modus i Zoo Code per agent, og modellen og tenkenivået hver bruker. Tjeneren lager modusene, modellprofilene og reglene av denne fila ved oppstart og når innstillingene endres, og knappene over skrivefeltet i samtalen lages av den når imaget bygges (hugr/blankt-ui.py). Én agent er valgt, med et trykk eller av blokken markøren sist sto i, og Enter sender til den. Agentene hjelper bare med innholdet i innlegget. Alle har bare gruppen «mcp»: verktøyene i MCP-tjeneren blogeditor, og ingen terminal eller filer. Modellen og tenkenivået til hver agent velges i Innstillinger, under Agenter. «standard» gjelder til noe annet er valgt. «trinn» er én per agent, og navnet er modusen: det er også navnet på modellprofilen i Zoo Code. Agentene delte trinn til 24.12.2026 (Jørn: en modell per agent), og «fra» sier hvilket trinn valget hentes fra i innstillinger som er lagret før. Tekst og Redaktør har modeller fra hver sin produsent (Jørn 23.12.2026): den som skrev, skal ikke være den som retter. «dirigent» er hovedagenten: den en samtale starter hos når ingen agent er oppgitt. Autoblog het Dirigent til 24.12.2026, og skal etter hvert lage hele innlegg selv (Jørn 24.12.2026).",
   "trinn": [
-    "sterk",
-    "middels",
-    "rask",
-    "kontroll"
+    "redaktor",
+    "tekst",
+    "bilde",
+    "autoblog"
   ],
   "standard": {
-    "sterk": {
+    "redaktor": {
+      "modell": "openai/gpt-6.1-sol",
+      "tenkenivaa": "medium"
+    },
+    "tekst": {
       "modell": "anthropic/claude-opus-5-5",
       "tenkenivaa": "medium"
     },
-    "middels": {
+    "bilde": {
       "modell": "anthropic/claude-sonnet-5-5",
       "tenkenivaa": "low"
     },
-    "rask": {
-      "modell": "anthropic/claude-haiku-5-5",
-      "tenkenivaa": "low"
-    },
-    "kontroll": {
-      "modell": "openai/gpt-6.1-sol",
+    "autoblog": {
+      "modell": "anthropic/claude-opus-5-5",
       "tenkenivaa": "medium"
     }
+  },
+  "fra": {
+    "redaktor": "kontroll",
+    "tekst": "sterk",
+    "bilde": "middels",
+    "autoblog": "sterk"
   },
   "modeller": [
     "anthropic/claude-opus-5-5",
@@ -36,7 +42,7 @@
     {
       "modus": "redaktor",
       "navn": "Redaktør",
-      "trinn": "kontroll",
+      "trinn": "redaktor",
       "grupper": [
         "mcp"
       ],
@@ -46,7 +52,7 @@
     {
       "modus": "tekst",
       "navn": "Tekst",
-      "trinn": "sterk",
+      "trinn": "tekst",
       "grupper": [
         "mcp"
       ],
@@ -56,7 +62,7 @@
     {
       "modus": "bilde",
       "navn": "Bilde",
-      "trinn": "middels",
+      "trinn": "bilde",
       "grupper": [
         "mcp"
       ],
@@ -66,7 +72,7 @@
     {
       "modus": "autoblog",
       "navn": "Autoblog",
-      "trinn": "sterk",
+      "trinn": "autoblog",
       "grupper": [
         "mcp"
       ],

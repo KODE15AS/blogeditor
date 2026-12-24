@@ -143,18 +143,23 @@ kunngjøring skal ligge foran samtalen.
 
 Alle modellene går gjennom Opper, som Zoo Code ser som en
 OpenAI-kompatibel leverandør (`apiProvider: "openai"`,
-`openAiBaseUrl`). Det er én profil per trinn: `sterk`, `middels`, `rask`
-og `kontroll`. `modeApiConfigs` kobler hver agent til profilen for
-trinnet sitt.
+`openAiBaseUrl`). Hver agent er sitt eget trinn, og har sin egen profil
+med modusen som navn: `redaktor`, `tekst`, `bilde` og `autoblog` (Jørn
+24.12.2026). `modeApiConfigs` kobler hver agent til profilen sin. Til
+24.12.2026 delte agentene trinnene `sterk`, `middels`, `rask` og
+`kontroll`. `fra` i fasiten tar valgene derfra med, og utvidelsen sletter
+en profil med id `blogeditor-…` som tjeneren ikke lager lenger. En
+samtale som viser til en slettet profil, får profilen til agenten sin
+når den åpnes.
 
 Profilen bærer det Zoo Code ikke kan vite om en modell hos Opper
 (`openAiCustomModelInfo`): kontekst, lengste svar (høyst 64 000),
 bilder, priser, tillegget for lange kall og om mellomlageret skal
 merkes (bare Anthropic). Tenkenivået sendes som `reasoningEffort`.
 
-**Prøves med:** `GET /api/zoo` etter å ha valgt hver agent: modellen
-skal være den som står for trinnet. Kjør ett oppdrag per trinn, og se
-at kostnaden i samtalen ikke er 0.
+**Prøves med:** et oppdrag til hver agent. `history_item.json` for
+samtalen har modusen som `apiConfigName`, og kostnaden i samtalen er
+ikke 0.
 
 ### E8 Agentene som moduser
 
@@ -163,12 +168,12 @@ at kostnaden i samtalen ikke er 0.
 `allowedMcpServers`. Alle har bare gruppen `mcp`: ingen `read`, `edit`,
 `command` eller `browser`.
 
-| Agent | Trinn | MCP-tjener |
+| Agent | Standardmodell | MCP-tjener |
 |---|---|---|
-| Redaktør | kontroll (GPT, en annen produsent enn Tekst) | `blogeditor` |
-| Tekst | sterk | `blogeditor` |
-| Bilde | middels (ser bilder) | `blogeditor` |
-| Autoblog (hovedagenten, `dirigent` i fasiten; het Dirigent til 24.12.2026) | sterk | `blogeditor` |
+| Redaktør | GPT, en annen produsent enn Tekst | `blogeditor` |
+| Tekst | Claude Opus | `blogeditor` |
+| Bilde | Claude Sonnet (ser bilder) | `blogeditor` |
+| Autoblog (hovedagenten, `dirigent` i fasiten; het Dirigent til 24.12.2026) | Claude Opus | `blogeditor` |
 
 Instruksene til hver agent (Jørn 23.12.2026) står i
 `hugr/regler/<modus>/`. Autoblog deler ut arbeid med `new_task`, som
@@ -444,10 +449,10 @@ finn dokumentet med `[data-testid="highlight-layer"]` gjennom
 sendes uten en valgt agent. Klikk i et bilde: Bilde har klassen
 `valgt`. Klikk så i skrivefeltet i samtalen og skriv: Bilde er fortsatt
 valgt. Trykk Redaktør med tomt felt: Redaktør er valgt. Skriv og trykk
-Enter: den nye samtalen har `"mode":"redaktor","apiConfigName":"kontroll"`
+Enter: den nye samtalen har `"mode":"redaktor","apiConfigName":"redaktor"`
 i `/data/samtaler/tasks/<id>/history_item.json` (`/api/zoo` viser bare
 standarden). Skriv og trykk Autoblog: en ny samtale hos `autoblog`, og
-Redaktør-samtalen har fortsatt `kontroll`.
+Redaktør-samtalen har fortsatt `redaktor`.
 
 ## Det som er prøvd, og når
 
