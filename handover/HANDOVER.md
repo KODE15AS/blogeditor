@@ -58,7 +58,8 @@ Dirigent på e-post, og at Bilde lager bilder. Satt i drift 23.12.2026 kl. 19.40
 Bilde ikke kunne brukes: for å skrive oppdraget må markøren ut av
 innlegget. Nå følger konteksten markøren bare mens editoren har fokus,
 og den siste blokken som ble valgt, står når man skriver i samtalen. En
-linje under knappene sier hvilken blokk det er.
+linje under knappene sier hvilken blokk det er. Prøvd i sandkassen, og
+satt i drift 24.12.2026 kl. 09.20 (`healthz` ok).
 
 **Tilstanden 19.12.2026:** Blogeditor er koblet til `kode15.no` over
 Øst-Vest, uten hemmelighet mot WordPress (Jørn 19.12). Containeren står
