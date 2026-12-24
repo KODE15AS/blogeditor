@@ -293,6 +293,15 @@ under bygging».
   slettes.
 - **Sporet der det publiseres:** spørsmålet «Publiser innlegget?» viser
   sporet som to valg. Byttes det der, skrives ikke teksten om.
+  Sletting, forslag og sporvalget er satt i drift 24.12.2026 kl. 14.08
+  (861c043, `healthz` ok). Prøvd i sandkassen i et vindu: slett utkast
+  og publisert fra lista, «Angre», «Hent tilbake» fra papirkurven,
+  slett fra menyen og fra stripen, og Autoblog startet på et brev med
+  stripen stengt mens den arbeidet og åpen etterpå. Ikke prøvd i den
+  ekte Blogeditor, som krever innlogging i Kontakter. Et utkast som
+  aldri har vært publisert, får adressen `__trashed` av WordPress i
+  papirkurven og beholder den etter gjenoppretting: `hentTilbake`
+  tømmer den, så WordPress lager adressen av tittelen ved publisering.
 
 ## Avgjort under bygging
 
