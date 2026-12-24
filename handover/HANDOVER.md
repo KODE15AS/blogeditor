@@ -271,8 +271,28 @@ under bygging».
   velger. Det gamle røres ikke. Velges det andre sporet, får du det
   samme spørsmålet om omskriving.
 - **Menyen `···`:** nytt arrangement, nytt innlegg i På huset, stil for
-  innlegget, gjør om til utkast, forkast endringene, papirkurven, og
+  innlegget, gjør om til utkast, forkast endringene, slett innlegget, og
   agentene og modellene.
+- **Slett** (Jørn 24.12.2026): et innlegg, utkast eller publisert,
+  slettes med «Slett» i valgene under raden i lista «Innlegg», i menyen
+  `···` eller i stripen over et forslag. Det legges i papirkurven i
+  WordPress. Meldingen har «Angre» i 30 sekunder, og gir innlegget
+  tilbake med statusen det hadde. «Papirkurv» øverst i lista viser alt
+  som er slettet, og «Hent tilbake» gjør det til et utkast. WordPress
+  tømmer papirkurven etter 30 dager. Sletting for godt finnes ikke
+  (`force` er stengt i `wp.rs`). Et innlegg som bare finnes her («Bare
+  her»), slettes fra raden sin og kan ikke hentes tilbake. Agentene har
+  ikke noe verktøy for sletting.
+- **Forslag fra en agent** (Jørn 24.12.2026): et nytt innlegg en agent
+  har lagret som utkast, et utkast Autoblog har laget av et brev, og en
+  ny versjon en agent har laget (`ny_versjon`), har en stripe over
+  innlegget. Der står hva det er, sporet som to valg, og «Slett»,
+  «Behold som utkast» og «Publiser …». Valgene er stengt mens agenten
+  arbeider. Merket ligger i arbeidskopien (`forslag`), ikke i
+  WordPress, og går bort når innlegget publiseres, beholdes eller
+  slettes.
+- **Sporet der det publiseres:** spørsmålet «Publiser innlegget?» viser
+  sporet som to valg. Byttes det der, skrives ikke teksten om.
 
 ## Avgjort under bygging
 

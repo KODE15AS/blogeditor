@@ -253,13 +253,18 @@ async function utfor(k: Kall): Promise<string> {
         const s = lager.felter.status
         if (s !== 'ny' && s !== 'draft' && s !== 'pending') throw new Avvist(`Innlegget er ${STATUS[s] ?? s}. Da lagrer brukeren selv, med knappen «Oppdater».`)
         await lager.lagre()
+        // Et innlegg agenten har ført fram til WordPress, er et forslag
+        // skribenten tar stilling til i stripen over innlegget.
+        if (s === 'ny' && !lager.felter.forslag) await lager.settForslag({})
         return 'Innlegget er lagret som utkast i WordPress. Det er ikke publisert: det gjør brukeren.'
       }
       case 'rediger_bilde':
         return await redigerBilde(editor, arg)
       case 'ny_versjon': {
         const fra = lager.felter.wpId
+        const tittel = lager.innhold().tittel
         await lager.forgren([...lager.felter.kategorier])
+        await lager.settForslag({ original: tittel || 'Uten tittel' })
         return `Ny versjon laget og åpnet i editoren. ${fra ? `Originalen (innlegg ${fra} i WordPress) står urørt.` : 'Originalen står urørt i lista.'} Alt du gjør nå, gjelder kopien. Den lagres som utkast først når den lagres. Les innlegget på nytt før du endrer det.`
       }
       default:

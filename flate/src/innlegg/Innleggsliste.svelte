@@ -1,19 +1,27 @@
 <script lang="ts">
   // Innleggene, i én fane for hvert av de to sporene under «Aktuelt»
   // (spor.ts). Et klikk på et innlegg viser valgene for det under raden:
-  // åpne det, flytte det til det andre sporet, avpublisere det, eller lage
-  // et nytt innlegg fra det. Bytter sporet, kan agenten Tekst skrive teksten
-  // om. Et dobbeltklikk åpner innlegget med en gang. Et nytt innlegg lages
-  // alltid i sporet fanen viser.
+  // åpne det, flytte det til det andre sporet, avpublisere det, slette det,
+  // eller lage et nytt innlegg fra det. Bytter sporet, kan agenten Tekst
+  // skrive teksten om. Et dobbeltklikk åpner innlegget med en gang. Et nytt
+  // innlegg lages alltid i sporet fanen viser.
+  //
+  // Å slette er å legge innlegget i papirkurven (sletting.ts). Den står
+  // øverst i arket, og derfra hentes et innlegg tilbake som utkast.
   import { onMount } from 'svelte'
+  import type { Meld } from '../api'
   import { lager, type KopiIListe } from './lager.svelte'
   import { nyttISpor, SPOR, sporFor, tidsbytte, tilSpor, type Spor } from './spor'
-  import { avpubliser, innleggene, type IListe } from './wp'
+  import { advarsel, slettInnlegg, slettKopi, tilbake } from './sletting'
+  import { avpubliser, innleggene, PAPIRKURV_DAGER, papirkurven, type IListe } from './wp'
 
-  let { lukk, meld }: { lukk: () => void; meld: (melding: string, erFeil?: boolean) => void } = $props()
+  let { lukk, meld }: { lukk: () => void; meld: Meld } = $props()
 
   let kopier = $state<KopiIListe[]>([])
   let liste = $state<IListe[] | null>(null)
+  /** Innleggene i papirkurven. */
+  let kurv = $state<IListe[]>([])
+  let visKurv = $state(false)
   let feil = $state('')
   let sok = $state('')
   let aapner = $state('')
@@ -26,17 +34,22 @@
   function velgFane(s: Spor) {
     fane = s
     utvidet = null
+    slettKopien = ''
     localStorage.setItem(FANE, s.slug)
   }
 
   /** Innlegget som viser valgene sine under raden. */
   let utvidet = $state<number | null>(null)
   let skrivOm = $state(true)
-  let bekreftAv = $state(false)
+  /** Spørsmålet som står under valgene: avpublisere eller slette. */
+  let bekreft = $state<'' | 'avpubliser' | 'slett'>('')
+  /** Innlegget som bare finnes her, og som spørres slettet. */
+  let slettKopien = $state('')
 
   function utvid(p: IListe) {
     utvidet = utvidet === p.id ? null : p.id
-    bekreftAv = false
+    bekreft = ''
+    slettKopien = ''
     skrivOm = true
   }
 
@@ -44,6 +57,8 @@
   // Et innlegg uten spor vises ikke under «Aktuelt»: det står i begge fanene til det får et.
   const synlige = $derived(rader.filter((x) => !x.spor || x.spor.slug === fane.slug))
   const antall = (s: Spor) => rader.filter((x) => x.spor?.slug === s.slug).length
+  /** Papirkurven viser alt som er slettet, uansett spor: der leter en etter tittelen. */
+  const iKurven = $derived(kurv.filter((p) => !sok.trim() || p.tittel.toLowerCase().includes(sok.trim().toLowerCase())))
   const annet = (s: Spor) => SPOR.find((x) => x.slug !== s.slug) ?? SPOR[0]
 
   const STATUS: Record<string, string> = { draft: 'Utkast', publish: 'Publisert', future: 'Planlagt', pending: 'Venter', private: 'Privat', ny: 'Nytt' }
@@ -61,13 +76,30 @@
     }
   }
 
-  onMount(() => {
-    hent()
+  function hentKopier() {
     lager
       .kopier()
       .then((k) => (kopier = k.filter((x) => x.ulagret)))
       .catch(() => null)
-  })
+  }
+
+  function hentKurv() {
+    papirkurven()
+      .then((k) => {
+        kurv = k
+        if (!k.length) visKurv = false
+      })
+      .catch(() => null)
+  }
+
+  /** Noe er slettet eller hentet tilbake: alt leses på nytt. */
+  function oppdater() {
+    hent()
+    hentKopier()
+    hentKurv()
+  }
+
+  onMount(oppdater)
 
   let timer: ReturnType<typeof setTimeout> | null = null
   function sokEndret() {
@@ -146,13 +178,48 @@
       await lager.statusEndret(ny)
       p.status = ny.status
       p.endret = ny.endret
-      bekreftAv = false
+      bekreft = ''
       meld(`«${p.tittel || 'Uten tittel'}» er avpublisert. Det er et utkast nå, og vises ikke på nettstedet.`)
     } catch (e) {
       feil = (e as Error).message
     } finally {
       aapner = ''
     }
+  }
+
+  async function slett(p: IListe) {
+    aapner = `wp-${p.id}`
+    try {
+      await slettInnlegg({ id: p.id, status: p.status, tittel: p.tittel }, meld, oppdater)
+      liste = (liste ?? []).filter((x) => x.id !== p.id)
+      utvidet = null
+      bekreft = ''
+    } catch (e) {
+      feil = (e as Error).message
+    } finally {
+      aapner = ''
+    }
+  }
+
+  async function slettBareHer(k: KopiIListe) {
+    aapner = k.nokkel
+    try {
+      await slettKopi(k.nokkel, k.tittel, meld, oppdater)
+      kopier = kopier.filter((x) => x.nokkel !== k.nokkel)
+      slettKopien = ''
+    } catch (e) {
+      feil = (e as Error).message
+    } finally {
+      aapner = ''
+    }
+  }
+
+  async function hentFraKurven(p: IListe) {
+    aapner = `wp-${p.id}`
+    await tilbake(p, 'draft', meld, oppdater)
+    kurv = kurv.filter((x) => x.id !== p.id)
+    if (!kurv.length) visKurv = false
+    aapner = ''
   }
 
   async function nytt(s: Spor) {
@@ -187,78 +254,120 @@
 
     <div class="ark" role="tabpanel" data-test="liste-ark">
       <div class="arktopp">
+        {#if kurv.length}
+          <button class="knapp liten" class:aktiv={visKurv} onclick={() => ((visKurv = !visKurv), (utvidet = null))} aria-pressed={visKurv} title="Innleggene som er slettet. De kan hentes tilbake." data-test="liste-papirkurv">Papirkurv<span class="antall">{kurv.length}</span></button>
+        {/if}
+        <span class="luft"></span>
         <button class="knapp primar liten" onclick={() => nytt(fane)} disabled={!!lager.wpFeil} data-test="liste-nytt">{fane.nytt}</button>
       </div>
 
-      <ul>
-        {#each bareHer as k (k.nokkel)}
-          <li>
-            <button class="rad" class:denne={k.nokkel === lager.felter.nokkel} onclick={() => aapneKopi(k)} disabled={!!aapner} data-test="liste-kopi">
-              <span class="tittel">{k.tittel || 'Uten tittel'}</span>
-              <span class="merke gul" title="Ikke lagret i WordPress ennå">Bare her</span>
-              <span class="dempet">{naar(k.endret)}</span>
-            </button>
-          </li>
-        {/each}
-      </ul>
-
-      {#if liste === null && !feil}
-        <p class="dempet tom">Henter innleggene …</p>
-      {:else if liste && !synlige.length && !bareHer.length}
-        <p class="dempet tom">{sok ? 'Ingen passer med søket.' : `Ingen innlegg i «${fane.navn}» ennå.`}</p>
-      {:else if liste}
-        <ul>
-          {#each synlige as { p, spor } (p.id)}
-            {@const til = spor ? annet(spor) : null}
-            <li class:utvidet={utvidet === p.id}>
-              <button class="rad" class:denne={lager.felter.wpId === p.id} aria-expanded={utvidet === p.id} onclick={() => utvid(p)} ondblclick={() => rediger(p)} disabled={!!aapner} data-test="liste-innlegg">
+      {#if visKurv}
+        <p class="dempet tom">Det som er slettet, fra begge sporene. WordPress sletter det for godt etter {PAPIRKURV_DAGER} dager. Et innlegg du henter tilbake, blir et utkast.</p>
+        <ul data-test="papirkurv">
+          {#each iKurven as p (p.id)}
+            <li class="medknapp">
+              <span class="rad stille">
                 <span class="tittel">{p.tittel || 'Uten tittel'}</span>
-                {#if ulagredeWp.has(p.id)}<span class="merke gul">Ulagret</span>{/if}
-                {#if !spor}<span class="merke gul" title="Vises ikke under Aktuelt">Uten spor</span>{/if}
-                <span class="merke" class:publisert={p.status === 'publish'}>{STATUS[p.status] ?? p.status}</span>
+                <span class="merke">Slettet</span>
                 <span class="dempet">{aapner === `wp-${p.id}` ? 'Et øyeblikk …' : naar(Date.parse(`${p.endret}Z`))}</span>
-              </button>
-              {#if utvidet === p.id}
-                <div class="valg" data-test="liste-valg">
-                  <div class="linje">
-                    <span class="k15-kicker">Rediger</span>
-                    <button class="knapp primar liten" onclick={() => rediger(p)} disabled={!!aapner} data-test="valg-aapne">Åpne</button>
-                    {#if til}
-                      <button class="knapp liten" onclick={() => tilAnnet(p, 'flytt', til)} disabled={!!aapner} data-test="valg-flytt">Flytt til «{til.navn}»</button>
-                    {:else}
-                      {#each SPOR as s (s.slug)}
-                        <button class="knapp liten" onclick={() => tilAnnet(p, 'flytt', s)} disabled={!!aapner} data-test="valg-flytt">Legg i «{s.navn}»</button>
-                      {/each}
-                    {/if}
-                    {#if p.status === 'publish'}
-                      <button class="knapp liten" onclick={() => (bekreftAv = true)} disabled={!!aapner || bekreftAv} data-test="valg-avpubliser">Avpubliser</button>
-                    {/if}
+              </span>
+              <button class="knapp liten" onclick={() => hentFraKurven(p)} disabled={!!aapner} data-test="papirkurv-hent">Hent tilbake</button>
+            </li>
+          {:else}
+            <li><p class="dempet tom">Ingen passer med søket.</p></li>
+          {/each}
+        </ul>
+      {:else}
+        <ul>
+          {#each bareHer as k (k.nokkel)}
+            <li class:utvidet={slettKopien === k.nokkel}>
+              <div class="medknapp">
+                <button class="rad" class:denne={k.nokkel === lager.felter.nokkel} onclick={() => aapneKopi(k)} disabled={!!aapner} data-test="liste-kopi">
+                  <span class="tittel">{k.tittel || 'Uten tittel'}</span>
+                  <span class="merke gul" title="Ikke lagret i WordPress ennå">Bare her</span>
+                  <span class="dempet">{naar(k.endret)}</span>
+                </button>
+                <button class="knapp liten fare" onclick={() => ((slettKopien = k.nokkel), (utvidet = null))} disabled={!!aapner || slettKopien === k.nokkel} data-test="kopi-slett">Slett</button>
+              </div>
+              {#if slettKopien === k.nokkel}
+                <div class="valg">
+                  <div class="bekreft fare" role="alert" data-test="kopi-bekreft">
+                    <span>{advarsel('ny', false).join(' ')}</span>
+                    <button class="knapp liten" onclick={() => (slettKopien = '')} disabled={!!aapner}>Avbryt</button>
+                    <button class="knapp liten fare fylt" onclick={() => slettBareHer(k)} disabled={!!aapner} data-test="kopi-slett-ok">Slett</button>
                   </div>
-                  {#if bekreftAv}
-                    <div class="bekreft" role="alert" data-test="valg-bekreft">
-                      <span>Innlegget forsvinner fra nettstedet og blir et utkast. Du kan publisere det igjen senere.</span>
-                      <button class="knapp liten" onclick={() => (bekreftAv = false)} disabled={!!aapner}>Avbryt</button>
-                      <button class="knapp primar liten" onclick={() => tilUtkast(p)} disabled={!!aapner} data-test="valg-avpubliser-ok">Avpubliser</button>
-                    </div>
-                  {/if}
-                  <div class="linje">
-                    <span class="k15-kicker">Kopier</span>
-                    {#each SPOR as s (s.slug)}
-                      <button class="knapp liten" onclick={() => tilAnnet(p, 'forgren', s)} disabled={!!aapner} title="Et nytt innlegg med tittelen, teksten og bildene i dette. Dette røres ikke." data-test="valg-kopi">{s.nytt}</button>
-                    {/each}
-                  </div>
-                  {#if spor && til}
-                    <fieldset class="tekst" disabled={!!aapner} data-test="valg-tekst">
-                      <legend>Når sporet byttes</legend>
-                      <label><input type="radio" bind:group={skrivOm} value={true} /> La Tekst skrive teksten om {tidsbytte(spor, til)}</label>
-                      <label><input type="radio" bind:group={skrivOm} value={false} /> Behold teksten som den er</label>
-                    </fieldset>
-                  {/if}
                 </div>
               {/if}
             </li>
           {/each}
         </ul>
+
+        {#if liste === null && !feil}
+          <p class="dempet tom">Henter innleggene …</p>
+        {:else if liste && !synlige.length && !bareHer.length}
+          <p class="dempet tom">{sok ? 'Ingen passer med søket.' : `Ingen innlegg i «${fane.navn}» ennå.`}</p>
+        {:else if liste}
+          <ul>
+            {#each synlige as { p, spor } (p.id)}
+              {@const til = spor ? annet(spor) : null}
+              <li class:utvidet={utvidet === p.id}>
+                <button class="rad" class:denne={lager.felter.wpId === p.id} aria-expanded={utvidet === p.id} onclick={() => utvid(p)} ondblclick={() => rediger(p)} disabled={!!aapner} data-test="liste-innlegg">
+                  <span class="tittel">{p.tittel || 'Uten tittel'}</span>
+                  {#if ulagredeWp.has(p.id)}<span class="merke gul">Ulagret</span>{/if}
+                  {#if !spor}<span class="merke gul" title="Vises ikke under Aktuelt">Uten spor</span>{/if}
+                  <span class="merke" class:publisert={p.status === 'publish'}>{STATUS[p.status] ?? p.status}</span>
+                  <span class="dempet">{aapner === `wp-${p.id}` ? 'Et øyeblikk …' : naar(Date.parse(`${p.endret}Z`))}</span>
+                </button>
+                {#if utvidet === p.id}
+                  <div class="valg" data-test="liste-valg">
+                    <div class="linje">
+                      <span class="k15-kicker">Rediger</span>
+                      <button class="knapp primar liten" onclick={() => rediger(p)} disabled={!!aapner} data-test="valg-aapne">Åpne</button>
+                      {#if til}
+                        <button class="knapp liten" onclick={() => tilAnnet(p, 'flytt', til)} disabled={!!aapner} data-test="valg-flytt">Flytt til «{til.navn}»</button>
+                      {:else}
+                        {#each SPOR as s (s.slug)}
+                          <button class="knapp liten" onclick={() => tilAnnet(p, 'flytt', s)} disabled={!!aapner} data-test="valg-flytt">Legg i «{s.navn}»</button>
+                        {/each}
+                      {/if}
+                      {#if p.status === 'publish'}
+                        <button class="knapp liten" onclick={() => (bekreft = 'avpubliser')} disabled={!!aapner || bekreft === 'avpubliser'} data-test="valg-avpubliser">Avpubliser</button>
+                      {/if}
+                      <span class="luft"></span>
+                      <button class="knapp liten fare" onclick={() => (bekreft = 'slett')} disabled={!!aapner || bekreft === 'slett'} data-test="valg-slett">Slett</button>
+                    </div>
+                    {#if bekreft === 'avpubliser'}
+                      <div class="bekreft" role="alert" data-test="valg-bekreft">
+                        <span>Innlegget forsvinner fra nettstedet og blir et utkast. Du kan publisere det igjen senere.</span>
+                        <button class="knapp liten" onclick={() => (bekreft = '')} disabled={!!aapner}>Avbryt</button>
+                        <button class="knapp primar liten" onclick={() => tilUtkast(p)} disabled={!!aapner} data-test="valg-avpubliser-ok">Avpubliser</button>
+                      </div>
+                    {:else if bekreft === 'slett'}
+                      <div class="bekreft fare" role="alert" data-test="valg-slett-bekreft">
+                        <span>{advarsel(p.status, ulagredeWp.has(p.id)).join(' ')}</span>
+                        <button class="knapp liten" onclick={() => (bekreft = '')} disabled={!!aapner}>Avbryt</button>
+                        <button class="knapp liten fare fylt" onclick={() => slett(p)} disabled={!!aapner} data-test="valg-slett-ok">Slett</button>
+                      </div>
+                    {/if}
+                    <div class="linje">
+                      <span class="k15-kicker">Kopier</span>
+                      {#each SPOR as s (s.slug)}
+                        <button class="knapp liten" onclick={() => tilAnnet(p, 'forgren', s)} disabled={!!aapner} title="Et nytt innlegg med tittelen, teksten og bildene i dette. Dette røres ikke." data-test="valg-kopi">{s.nytt}</button>
+                      {/each}
+                    </div>
+                    {#if spor && til}
+                      <fieldset class="tekst" disabled={!!aapner} data-test="valg-tekst">
+                        <legend>Når sporet byttes</legend>
+                        <label><input type="radio" bind:group={skrivOm} value={true} /> La Tekst skrive teksten om {tidsbytte(spor, til)}</label>
+                        <label><input type="radio" bind:group={skrivOm} value={false} /> Behold teksten som den er</label>
+                      </fieldset>
+                    {/if}
+                  </div>
+                {/if}
+              </li>
+            {/each}
+          </ul>
+        {/if}
       {/if}
     </div>
   </div>
@@ -329,15 +438,43 @@
   }
   .arktopp {
     display: flex;
-    justify-content: flex-end;
+    align-items: center;
     gap: 8px;
     margin-bottom: 4px;
+  }
+  .luft {
+    flex: 1;
+  }
+  .arktopp .antall {
+    margin-left: 6px;
+  }
+  /* En rad med en knapp ved siden av: innlegg som bare kan slettes eller hentes tilbake. */
+  .medknapp {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-right: 10px;
+  }
+  .medknapp .rad {
+    flex: 1;
+    min-width: 0;
+  }
+  .rad.stille {
+    cursor: default;
+  }
+  .knapp.fylt {
+    background: var(--k15-signal-rod);
+    color: var(--k15-hvit);
+  }
+  .knapp.fylt:hover:not(:disabled) {
+    background: var(--k15-signal-rod);
+    filter: brightness(0.94);
   }
   .knapp.liten {
     padding: 4px 12px;
     font-size: 11px;
   }
-  .tom {
+  p.tom {
     padding: 10px;
     text-align: left;
   }
@@ -430,6 +567,9 @@
     border-radius: 8px;
     background: var(--k15-hvit);
     color: var(--k15-blaagraa-mork);
+  }
+  .bekreft.fare {
+    border-color: var(--k15-signal-rod);
   }
   .bekreft span {
     flex: 1;

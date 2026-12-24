@@ -152,7 +152,7 @@ fn verktoy(bare_lese: bool) -> Value {
         },
         {
             "name": "lagre_utkast",
-            "description": "Lagrer innlegget i WordPress. Et innlegg som ikke er publisert, lagres som utkast og blir ikke synlig for leserne. Et innlegg som alt er publisert, lagres ikke herfra: det gjør brukeren selv. Innlegget må ha et av sporene «Kommende arrangementer» eller «På huset» som kategori. Du kan ikke publisere.",
+            "description": "Lagrer innlegget i WordPress. Et innlegg som ikke er publisert, lagres som utkast og blir ikke synlig for leserne. Et innlegg som alt er publisert, lagres ikke herfra: det gjør brukeren selv. Innlegget må ha et av sporene «Kommende arrangementer» eller «På huset» som kategori. Du kan ikke publisere. Et nytt innlegg du lagrer, står som et forslag med en stripe over: der velger brukeren sporet, og om det skal publiseres, ligge som utkast eller slettes.",
             "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false },
         },
         {
@@ -193,7 +193,7 @@ fn verktoy(bare_lese: bool) -> Value {
         },
         {
             "name": "ny_versjon",
-            "description": "Lager en ny versjon av innlegget som er åpent: en kopi med det samme innholdet, som åpnes i editoren. Originalen står urørt i WordPress. Alt du gjør etterpå, gjelder kopien. Kopien lagres som utkast først når den lagres.",
+            "description": "Lager en ny versjon av innlegget som er åpent: en kopi med det samme innholdet, som åpnes i editoren. Originalen står urørt i WordPress. Alt du gjør etterpå, gjelder kopien. Kopien lagres som utkast først når den lagres. Brukeren ser den som «Ny versjon fra en agent» i en stripe over innlegget, og kan publisere den, beholde den som utkast eller slette den der.",
             "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false },
         },
         {

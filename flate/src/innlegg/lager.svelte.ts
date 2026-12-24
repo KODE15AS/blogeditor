@@ -32,7 +32,16 @@ export type Felter = {
   endretWp: string
   /** Stilen som er overstyrt for dette innlegget (`--editor-*`). */
   stil: Record<string, string>
+  /**
+   * Innlegget er et forslag fra en agent som skribenten ikke har tatt
+   * stilling til: publisere, beholde som utkast eller slette
+   * (Forslagsstripe.svelte).
+   */
+  forslag?: Forslag | null
 }
+
+/** `emne` og `fra`: brevet forslaget kom av. `original`: tittelen på innlegget det er en ny versjon av. */
+export type Forslag = { emne?: string; fra?: string; original?: string }
 
 type Arbeidskopi = Felter & { tittel: string; tittelstil?: Tittelstil; blokker: Blokk[]; ulagret: boolean; endret: number }
 export type KopiIListe = { nokkel: string; tittel: string | null; wpId: number | null; status: string | null; ulagret: boolean; kategorier: number[]; endret: number }
@@ -186,13 +195,11 @@ class Lager {
     this.henter = true
     try {
       const nokkel = `wp-${id}`
-      if (!forkastKopi) {
-        // Endringer som ikke er lagret i WordPress, går foran.
-        const kopi = await kall<Arbeidskopi>('GET', `/api/arbeidskopier/${nokkel}`).catch(() => null)
-        if (kopi?.ulagret) {
-          this.vis(kopi)
-          return { ukjent: [], kopi: true }
-        }
+      const kopi = await kall<Arbeidskopi>('GET', `/api/arbeidskopier/${nokkel}`).catch(() => null)
+      // Endringer som ikke er lagret i WordPress, går foran.
+      if (!forkastKopi && kopi?.ulagret) {
+        this.vis(kopi)
+        return { ukjent: [], kopi: true }
       }
       const p = await wp.hentInnlegg(id)
       const lest = lesMarkup(p.markup)
@@ -213,6 +220,8 @@ class Lager {
         lenke: p.lenke,
         endretWp: p.endret,
         stil,
+        // At innlegget er et forslag, vet bare arbeidskopien.
+        forslag: p.status === 'draft' || p.status === 'pending' ? (kopi?.forslag ?? null) : null,
       }
       this.bytt(felter, tilDokument(p.tittel, lest.blokker, p.tittelstil), false)
       return { ukjent: [], kopi: false }
@@ -290,7 +299,9 @@ class Lager {
         status: status ?? (f.status === 'ny' ? 'draft' : f.status),
       })
       const gammel = f.nokkel
-      this.felter = { ...f, nokkel: `wp-${p.id}`, wpId: p.id, status: p.status, slug: p.slug, lenke: p.lenke, endretWp: p.endret, kategorier: p.kategorier }
+      // Et publisert innlegg er ikke lenger et forslag.
+      const forslag = p.status === 'publish' || p.status === 'future' ? null : f.forslag
+      this.felter = { ...f, nokkel: `wp-${p.id}`, wpId: p.id, status: p.status, slug: p.slug, lenke: p.lenke, endretWp: p.endret, kategorier: p.kategorier, forslag }
       this.ulagret = false
       localStorage.setItem(SIST, this.felter.nokkel)
       await this.skrivNaa()
@@ -321,8 +332,11 @@ class Lager {
     await kall('DELETE', `/api/arbeidskopier/${nokkel}`)
     if (nokkel === this.felter.nokkel) {
       this.ulagret = false
-      if (this.felter.wpId !== null) await this.aapneWp(this.felter.wpId, true)
-      else this.nytt()
+      const forslag = this.felter.forslag
+      if (this.felter.wpId !== null) {
+        await this.aapneWp(this.felter.wpId, true)
+        if (forslag && this.felter.status !== 'publish') this.felter = { ...this.felter, forslag }
+      } else this.nytt()
     }
   }
 
@@ -335,6 +349,32 @@ class Lager {
     const nokkel = this.felter.nokkel
     this.bytt(tomme(), tilDokument('', []), false)
     await kall('DELETE', `/api/arbeidskopier/${nokkel}`).catch(() => null)
+  }
+
+  /**
+   * Et innlegg er slettet fra lista: `wp-12` er flyttet til papirkurven,
+   * `ny-…` fantes bare her. Arbeidskopien slettes. Var det innlegget
+   * som er åpent, står editoren med et nytt. Svarer med om det var det.
+   */
+  async slettet(nokkel: string): Promise<boolean> {
+    if (nokkel === this.felter.nokkel) {
+      await this.kastet()
+      return true
+    }
+    await kall('DELETE', `/api/arbeidskopier/${nokkel}`).catch(() => null)
+    return false
+  }
+
+  /** Editoren står med et nytt innlegg som ingen har skrevet i. */
+  get tomt(): boolean {
+    return this.felter.wpId === null && !this.ulagret
+  }
+
+  /** Merker innlegget som er åpent, som et forslag, eller tar merket bort. */
+  async settForslag(forslag: Forslag | null) {
+    if (!forslag && !this.felter.forslag) return
+    this.felter = { ...this.felter, forslag }
+    await this.skrivNaa()
   }
 
   async kopier(): Promise<KopiIListe[]> {

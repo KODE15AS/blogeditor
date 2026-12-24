@@ -3,18 +3,20 @@
   // innleggene, angre, panelet «Blokk», lagre og publisere. Det som brukes
   // sjeldnere, ligger i menyen til høyre.
   import { onMount } from 'svelte'
+  import type { Meld } from './api'
   import Bekreft from './Bekreft.svelte'
   import Ikon from './Ikon.svelte'
   import Innleggsliste from './innlegg/Innleggsliste.svelte'
   import { Konflikt, lager } from './innlegg/lager.svelte'
+  import Forslagsstripe from './innlegg/Forslagsstripe.svelte'
   import Redigering from './innlegg/Redigering.svelte'
+  import { advarsel, slettInnlegg, slettKopi } from './innlegg/sletting'
   import Sporbytte from './innlegg/Sporbytte.svelte'
   import Innleggspanel from './innlegg/Innleggspanel.svelte'
-  import { nyttISpor, SPOR, sporFor, type Spor } from './innlegg/spor'
+  import { medSpor, nyttISpor, SPOR, sporFor, type Spor } from './innlegg/spor'
   import Stilpanel from './innlegg/Stilpanel.svelte'
   import { alle } from './innlegg/tre'
   import { startVerktoy } from './innlegg/verktoy'
-  import { tilPapirkurven } from './innlegg/wp'
 
   let {
     visSamtale,
@@ -24,18 +26,21 @@
     wordpress,
     sandkasse,
     kanPublisere,
+    opptatt,
     loggUt,
   }: {
     visSamtale: boolean
     byttSamtale: () => void
     innstillinger: () => void
-    meld: (melding: string, erFeil?: boolean) => void
+    meld: Meld
     /** Navnet på nettstedet innleggene publiseres på. */
     wordpress: string
     /** Koblet til prøve-WordPress: ingenting her havner på kode15.no. */
     sandkasse: boolean
     /** Rettigheten fra Kontakter. Tjeneren spør på nytt før noe publiseres. */
     kanPublisere: boolean
+    /** En agent arbeider i samtalen. */
+    opptatt: boolean
     /** Navnet på den som er logget inn gjennom Kontakter. Tom: Tailscale, uten utlogging. */
     loggUt: string
   } = $props()
@@ -160,13 +165,23 @@
     aapen = ''
   }
 
+  /** Sporet velges også der innlegget publiseres. Teksten skrives ikke om. */
+  async function velgSpor(s: Spor) {
+    if (sporet?.slug === s.slug) return
+    try {
+      lager.sett({ kategorier: await medSpor(lager.felter.kategorier, s) })
+    } catch (e) {
+      meld(`Fikk ikke lagt innlegget i «${s.navn}»: ${(e as Error).message}`, true)
+    }
+  }
+
   async function kast() {
     arbeider = true
     try {
-      const id = lager.felter.wpId
-      if (id !== null) await tilPapirkurven(id)
-      await lager.kastet()
-      meld(id !== null ? 'Innlegget ligger i papirkurven i WordPress.' : 'Innlegget er forkastet.')
+      const { wpId: id, status, nokkel } = lager.felter
+      const tittel = lager.innhold().tittel
+      if (id !== null && status !== 'ny') await slettInnlegg({ id, status, tittel }, meld)
+      else await slettKopi(nokkel, tittel, meld)
     } catch (e) {
       meld((e as Error).message, true)
     }
@@ -240,7 +255,7 @@
             <button role="menuitem" onclick={() => (aapen = 'forkast')} data-test="meny-forkast">Forkast endringene</button>
           {/if}
           {#if lager.felter.wpId !== null || lager.ulagret}
-            <button role="menuitem" class="fare" onclick={() => (aapen = 'papirkurv')} data-test="meny-papirkurv">{lager.felter.wpId !== null ? 'Flytt til papirkurven' : 'Forkast innlegget'}</button>
+            <button role="menuitem" class="fare" onclick={() => (aapen = 'papirkurv')} data-test="meny-papirkurv">Slett innlegget …</button>
           {/if}
           <hr />
           <button role="menuitem" onclick={() => ((aapen = ''), innstillinger())} data-test="innstillinger">Agentene og modellene</button>
@@ -258,6 +273,10 @@
       <span>Får ikke kontakt med WordPress: {lager.wpFeil} Du kan skrive, og arbeidet tas vare på her.</span>
       <button class="knapp" onclick={() => lager.koble()}>Prøv igjen</button>
     </div>
+  {/if}
+
+  {#if klar && lager.felter.forslag && !publisert}
+    <Forslagsstripe {opptatt} {kanIkke} publiser={() => (aapen = 'publiser')} slett={() => (aapen = 'papirkurv')} {meld} />
   {/if}
 
   <div class="under">
@@ -284,7 +303,15 @@
   <div class="slor" role="presentation" onclick={(e) => e.target === e.currentTarget && !arbeider && (aapen = '')}>
     <div class="dialog publiser" role="alertdialog" aria-modal="true" aria-labelledby="publiser-tittel" data-test="publiser-dialog">
       <h2 id="publiser-tittel">Publiser innlegget?</h2>
-      <p>Innlegget blir synlig for alle på {nettsted}.</p>
+      <p>Innlegget blir synlig for alle på {nettsted}, under «Aktuelt».</p>
+      <div class="hvor">
+        <span>Sporet</span>
+        <div class="segment" role="radiogroup" aria-label="Sporet innlegget publiseres i" data-test="publiser-spor">
+          {#each SPOR as s (s.slug)}
+            <button role="radio" aria-checked={sporet?.slug === s.slug} class:valgt={sporet?.slug === s.slug} onclick={() => velgSpor(s)} disabled={arbeider}>{s.navn}</button>
+          {/each}
+        </div>
+      </div>
       {#if sjekk.hinder}
         <p class="feil" data-test="publiser-hinder">{sjekk.hinder}</p>
       {/if}
@@ -308,12 +335,10 @@
 {/if}
 
 {#if aapen === 'papirkurv'}
-  <Bekreft tittel={lager.felter.wpId !== null ? 'Flytte innlegget til papirkurven?' : 'Forkaste innlegget?'} ok={lager.felter.wpId !== null ? 'Flytt til papirkurven' : 'Forkast'} {arbeider} bekreft={kast} avbryt={() => (aapen = '')}>
-    {#if lager.felter.wpId !== null}
-      <p>Innlegget tas bort fra {nettsted}. Det ligger i papirkurven i WordPress, og kan hentes tilbake derfra.</p>
-    {:else}
-      <p class="advarsel">Innlegget er ikke lagret i WordPress, og kan ikke hentes tilbake.</p>
-    {/if}
+  <Bekreft tittel={lager.felter.forslag ? 'Slette forslaget?' : 'Slette innlegget?'} ok="Slett" {arbeider} bekreft={kast} avbryt={() => (aapen = '')}>
+    {#each advarsel(lager.felter.wpId === null ? 'ny' : lager.felter.status, lager.ulagret) as linje}
+      <p class:advarsel={lager.felter.wpId === null || lager.felter.status === 'publish'}>{linje}</p>
+    {/each}
   </Bekreft>
 {/if}
 
@@ -491,6 +516,20 @@
   }
   .publiser p {
     margin: 0 0 10px;
+  }
+  .hvor {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 12px 0 4px;
+  }
+  .hvor span {
+    font-family: var(--k15-font-heading);
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--k15-noytralgraa);
   }
   .publiser ul {
     list-style: none;

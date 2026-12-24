@@ -9,6 +9,7 @@ import { kall, type Brev, type Forberedt } from './api'
 import { settInnBilder } from './innlegg/bilder'
 import { lager } from './innlegg/lager.svelte'
 import { nyttISpor, type Spor } from './innlegg/spor'
+import { navnFra } from './tekst'
 
 /**
  * Innlegget som sist ble gjort klart for et brev. Starter ikke Autoblog
@@ -48,6 +49,9 @@ export async function startAutoblog(brev: Brev, spor: Spor, steg: (hva: string) 
     }
     // Det som sto åpent, tas vare på som arbeidskopi (lager.nytt).
     await nyttISpor(spor)
+    // Stripen over innlegget sier hva det er, og lar skribenten velge
+    // spor, publisere eller slette (Forslagsstripe.svelte).
+    lager.felter = { ...lager.felter, forslag: { emne: brev.emne, fra: navnFra(brev.fra) } }
     const editor = await ventPaaEditoren()
     let inne = 0
     if (filer.length) {

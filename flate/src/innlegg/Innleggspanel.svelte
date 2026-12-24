@@ -4,6 +4,7 @@
   // andre kategorier. De brukes én gang per innlegg, og ligger derfor i et
   // panel, så arket er innlegget slik det blir på nettstedet. Uten spor
   // kan innlegget ikke lagres. Forfatteren er den som er logget inn.
+  import type { Meld } from '../api'
   import { tick } from 'svelte'
   import Ikon from '../Ikon.svelte'
   import Bilderedigering from './Bilderedigering.svelte'
@@ -13,7 +14,7 @@
   import { erStandard, medSpor, SPOR, sporFor, type Spor } from './spor'
   import { hentMedia, nyKategori, type Media } from './wp'
 
-  let { lukk, meld }: { lukk: () => void; meld: (melding: string, erFeil?: boolean) => void } = $props()
+  let { lukk, meld }: { lukk: () => void; meld: Meld } = $props()
 
   let velger = $state(false)
   let nyttNavn = $state<string | null>(null)

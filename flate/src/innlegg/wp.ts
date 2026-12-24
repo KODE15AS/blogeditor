@@ -174,13 +174,16 @@ function innlegg(p: any): WpInnlegg {
   }
 }
 
+const LISTEFELT = 'id,status,title,modified_gmt,link,categories'
+const iListe = (p: any): IListe => ({ id: p.id, status: p.status, tittel: p.title?.raw ?? '', endret: p.modified_gmt ?? '', lenke: p.link ?? '', kategorier: p.categories ?? [] })
+
 /** Innleggene, de sist endrede først. Utkast og publiserte. */
 export async function innleggene(sok = ''): Promise<IListe[]> {
   const liste = await wp<any[]>(
     'GET',
-    `posts?context=edit&status=draft,publish,future,pending,private&per_page=50&orderby=modified&order=desc&_fields=id,status,title,modified_gmt,link,categories${sok ? `&search=${encodeURIComponent(sok)}` : ''}`,
+    `posts?context=edit&status=draft,publish,future,pending,private&per_page=50&orderby=modified&order=desc&_fields=${LISTEFELT}${sok ? `&search=${encodeURIComponent(sok)}` : ''}`,
   )
-  return liste.map((p) => ({ id: p.id, status: p.status, tittel: p.title?.raw ?? '', endret: p.modified_gmt ?? '', lenke: p.link ?? '', kategorier: p.categories ?? [] }))
+  return liste.map(iListe)
 }
 
 export async function hentInnlegg(id: number): Promise<WpInnlegg> {
@@ -223,9 +226,35 @@ export async function avpubliser(id: number): Promise<WpInnlegg> {
   return innlegg(await wp('POST', `posts/${id}?context=edit`, { status: 'draft' }))
 }
 
-/** Legger innlegget i papirkurven i WordPress. */
+/**
+ * Legger innlegget i papirkurven i WordPress. Der ligger det til
+ * WordPress tømmer den (`PAPIRKURV_DAGER`), og kan hentes tilbake.
+ * Sletting for godt slipper ikke tjeneren gjennom (wp.rs, `force`).
+ */
 export async function tilPapirkurven(id: number): Promise<void> {
   await wp('DELETE', `posts/${id}`)
+}
+
+/** Så lenge ligger et innlegg i papirkurven før WordPress sletter det for godt (EMPTY_TRASH_DAYS). */
+export const PAPIRKURV_DAGER = 30
+
+/** Innleggene i papirkurven, de sist slettede først. */
+export async function papirkurven(): Promise<IListe[]> {
+  const liste = await wp<any[]>('GET', `posts?context=edit&status=trash&per_page=50&orderby=modified&order=desc&_fields=${LISTEFELT}`)
+  return liste.map(iListe)
+}
+
+/**
+ * Henter et innlegg tilbake fra papirkurven, som `status`. WordPress gir
+ * det adressen det hadde. Som «publish» er det synlig igjen med en gang.
+ */
+export async function hentTilbake(id: number, status: Status = 'draft'): Promise<WpInnlegg> {
+  const p = innlegg(await wp('POST', `posts/${id}?context=edit`, { status }))
+  // Et utkast som aldri hadde en adresse, får «__trashed» som adresse i
+  // papirkurven, og WordPress lar den stå. Tom adresse: WordPress lager
+  // den av tittelen når innlegget publiseres.
+  if (!/^__trashed(-\d+)?$/.test(p.slug)) return p
+  return innlegg(await wp('POST', `posts/${id}?context=edit`, { slug: '' }))
 }
 
 export async function kategorier(): Promise<Kategori[]> {

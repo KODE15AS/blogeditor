@@ -176,3 +176,9 @@ export async function kall<T>(metode: string, sti: string, kropp?: unknown): Pro
 export function storrelse(bytes: number): string {
   return bytes >= 1024 * 1024 ? `${(bytes / 1_048_576).toFixed(1).replace('.', ',')} MB` : `${Math.ceil(bytes / 1024)} kB`
 }
+
+/** Det en melding tilbyr ved siden av «Lukk», som «Angre». */
+export type Handling = { tekst: string; utfor: () => void }
+
+/** Sier noe til skribenten øverst i vinduet. En feil står til den lukkes. */
+export type Meld = (melding: string, erFeil?: boolean, handling?: Handling | null) => void

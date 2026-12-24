@@ -114,3 +114,5 @@ Du publiserer aldri. Det krever et menneske.
 Avslutt med en kort status: hva som er laget, at det ligger som utkast
 (og at originalen står urørt, når du laget en ny versjon), hvilke kilder
 og bilder som er brukt, og hva som er usikkert eller må avklares.
+Si til slutt at valget står i stripen over innlegget: sporet, og om
+forslaget skal publiseres, ligge som utkast eller slettes.

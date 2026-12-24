@@ -3,6 +3,7 @@
   // med dette som utgangspunkt. Bytter sporet, kan agenten Tekst skrive
   // teksten om fra fremtid til fortid, eller omvendt: da starter en ny
   // samtale, og endringen kan angres som alt agentene gjør.
+  import type { Meld } from '../api'
   import { onMount } from 'svelte'
   import { lager } from './lager.svelte'
   import { SPOR, sporFor, tidsbytte, tilSpor, type Spor } from './spor'
@@ -17,7 +18,7 @@
     /** Sporet innlegget flyttes til. Ved forgrening: sporet som er valgt først. */
     til?: Spor
     lukk: () => void
-    meld: (melding: string, erFeil?: boolean) => void
+    meld: Meld
   } = $props()
 
   const fra = sporFor(lager.felter.kategorier, lager.kategoriliste)
@@ -95,27 +96,7 @@
     margin: 0 0 10px;
   }
   .segment {
-    display: inline-flex;
     margin: 4px 0 12px;
-    border: 0.8px solid var(--k15-blaagraa-mork);
-    border-radius: var(--k15-radius-knapp);
-    overflow: hidden;
-  }
-  .segment button {
-    border: none;
-    background: var(--k15-hvit);
-    padding: 5px 14px;
-    font-family: var(--k15-font-heading);
-    font-size: 12px;
-    color: var(--k15-blaagraa-mork);
-    cursor: pointer;
-  }
-  .segment button + button {
-    border-left: 0.8px solid var(--k15-blaagraa-mork);
-  }
-  .segment button.valgt {
-    background: var(--k15-blaagraa-mork);
-    color: var(--k15-hvit);
   }
   .valg {
     border: 1px solid var(--k15-linje);

@@ -4,6 +4,7 @@
   // markering, menyen ved «/», grepet ved blokken musen står over, og
   // linjen over et valgt bilde. Det som brukes sjeldnere, ligger i
   // panelet «Blokk» (Blokkpanel.svelte).
+  import type { Meld } from '../api'
   import type { Editor } from '@tiptap/core'
   import { NodeSelection } from '@tiptap/pm/state'
   import { onMount, tick } from 'svelte'
@@ -26,7 +27,7 @@
   }: {
     /** Panelet «Blokk» er åpent. */
     panel: boolean
-    meld: (melding: string, erFeil?: boolean) => void
+    meld: Meld
   } = $props()
 
   let rulle = $state<HTMLElement | null>(null)

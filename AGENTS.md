@@ -59,7 +59,9 @@ i én visning (Jørn 19.12.2026: ingen Tekstmodus og Bildemodus).
 | `Bilderedigering.svelte`, `bildefilter.ts` | Roter, speilvend og beskjær (WordPress lager et nytt bilde), og lys, kontrast og filtre (i nettleseren, gjennom `/api/wp-bilde`) |
 | `Blokkpanel.svelte`, `Innleggspanel.svelte`, `Stilpanel.svelte` | Valgene for en blokk og for tittelen (justering og størrelse, lagret på innlegget og lagt på nettsiden av broen), panelet «Bilde, utdrag og spor» (feltene rundt innlegget, ikke på arket), og stil per innlegg |
 | `spor.ts`, `Sporbytte.svelte` | De to sporene under Aktuelt. Et innlegg uten spor kan ikke lagres. Flytte til det andre sporet, og nytt innlegg fra et annet |
-| `Innleggsliste.svelte` | Lista med fanene Kommende arrangementer og På huset. Et klikk viser valgene under raden: åpne, flytte, avpublisere, kopiere |
+| `Innleggsliste.svelte` | Lista med fanene Kommende arrangementer og På huset. Et klikk viser valgene under raden: åpne, flytte, avpublisere, slette, kopiere. «Papirkurv» øverst viser det som er slettet |
+| `sletting.ts` | Å slette er å legge innlegget i papirkurven i WordPress. «Angre» i meldingen gir det tilbake som det var, og fra papirkurven kommer det tilbake som utkast. Sletting for godt finnes ikke |
+| `Forslagsstripe.svelte` | Stripen over et innlegg en agent har lagret eller laget en ny versjon av: skribenten velger sporet, og om forslaget publiseres, beholdes som utkast eller slettes |
 | `bilder.ts`, `wp.ts` | Bilder inn i innlegget, og kallene til WordPress |
 | `forbered.ts` | Et opplastet JPEG- eller PNG-bilde snus, skaleres til høyst 2560 piksler og kodes uten EXIF i nettleseren. Størrelsene til leserne lager WordPress, som WebP (`wordpress/kode15-webp.php`) |
 | `verktoy.ts` | Utfører verktøyene til agentene i vinduet, ett angresteg per kall |
@@ -97,7 +99,8 @@ containeren og modusene kan, ikke av hva reglene sier:
 - Nøkkelen til Opper står aldri i oppsettet til Zoo Code. Zoo Code kaller
   `/intern/opper` hos tjeneren, som legger nøkkelen på (`tjener/src/proxy.rs`).
 - Agentene publiserer aldri. Det finnes ikke noe verktøy for det:
-  «Publiser» er en knapp for mennesket.
+  «Publiser» er en knapp for mennesket. De sletter heller ikke innlegg:
+  «Slett» er også en knapp for mennesket.
 - E-post til `autoblog@kode15.no` behandles ikke før et menneske har
   sett avsenderen og trykket «Start Autoblog» (`tjener/src/epost.rs`).
   Hvem som helst kan sende dit. Agentene når ikke brevene: Autoblog får

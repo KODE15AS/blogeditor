@@ -4,7 +4,7 @@
   // menneske Autoblog, eller legger brevet bort: hvem som helst kan
   // sende e-post til adressen, så ingenting behandles før noen har sett
   // avsender og emne.
-  import { kall, type Brev, type BrevMedTekst, type Tilstand } from './api'
+  import { kall, type Brev, type BrevMedTekst, type Meld, type Tilstand } from './api'
   import Bekreft from './Bekreft.svelte'
   import { leggBort, startAutoblog } from './epost'
   import { lager } from './innlegg/lager.svelte'
@@ -16,7 +16,7 @@
     meld,
   }: {
     t: Tilstand | null
-    meld: (melding: string, erFeil?: boolean) => void
+    meld: Meld
   } = $props()
 
   /** «i dag 12:03». Tom når brevet ikke har dato. */

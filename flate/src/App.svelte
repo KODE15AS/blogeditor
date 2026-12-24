@@ -3,7 +3,7 @@
   // til høyre. Linjen over samtalen gjelder samtalen. Alt som gjelder
   // innlegget, står i høyre rute (Arbeidsflate).
   import { onMount } from 'svelte'
-  import { Brudd, MAKS_OPPLAST, kall, storrelse, type OpplastSvar, type Samtale, type Tilstand } from './api'
+  import { Brudd, MAKS_OPPLAST, kall, storrelse, type Handling, type OpplastSvar, type Samtale, type Tilstand } from './api'
   import Arbeidsflate from './Arbeidsflate.svelte'
   import Epoststripe from './Epoststripe.svelte'
   import Innstillinger from './Innstillinger.svelte'
@@ -13,6 +13,24 @@
   let t = $state<Tilstand | null>(null)
   let feil = $state('')
   let beskjed = $state('')
+  /** Det meldingen tilbyr, som «Angre». Følger meldingen. */
+  let handling = $state<(Handling & { til: string }) | null>(null)
+  /** Handlingen, så lenge meldingen den hører til, er den som står. */
+  const tilbud = $derived(handling && handling.til === (feil || beskjed) ? handling : null)
+
+  /** Utfører handlingen. Meldingen lukkes, og tilbudet med den, så det hentes først. */
+  function taTilbudet() {
+    const h = tilbud
+    feil = ''
+    beskjed = ''
+    h?.utfor()
+  }
+
+  function meld(m: string, erFeil = false, h: Handling | null = null) {
+    if (erFeil) feil = m
+    else beskjed = m
+    handling = h ? { ...h, til: m } : null
+  }
   // Det den faste avlesningen av tilstanden melder. Går bort av seg selv
   // når tjeneren svarer igjen, for eksempel etter en omstart.
   let kontakt = $state('')
@@ -129,10 +147,11 @@
     }
   })
 
-  // En beskjed som ikke er en feil, går bort av seg selv.
+  // En beskjed som ikke er en feil, går bort av seg selv. Den som kan
+  // angres, står lenger.
   $effect(() => {
     if (!beskjed) return
-    const timer = setTimeout(() => (beskjed = ''), 8_000)
+    const timer = setTimeout(() => (beskjed = ''), tilbud ? 30_000 : 8_000)
     return () => clearTimeout(timer)
   })
 
@@ -277,6 +296,9 @@
 {#if feil || beskjed}
   <div class="melding" class:feil={!!feil} data-test="melding">
     <span>{feil || beskjed}</span>
+    {#if tilbud}
+      <button class="knapp primar" onclick={taTilbudet} data-test="melding-handling">{tilbud.tekst}</button>
+    {/if}
     <button class="knapp" onclick={() => ((feil = ''), (beskjed = ''))}>Lukk</button>
   </div>
 {/if}
@@ -296,7 +318,7 @@
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <section class="kol samtale" style="flex-grow: {samtalebredde}" onpointerenter={() => (overSamtalen = true)} onpointerleave={() => (overSamtalen = false)} data-test="samtalen">
       <Samtalelinje {t} {lasterOpp} ny={nySamtale} historikk={() => (aapen = aapen === 'samtaler' ? '' : 'samtaler')} {lastOpp} />
-      <Epoststripe {t} meld={(m, erFeil) => (erFeil ? (feil = m) : (beskjed = m))} />
+      <Epoststripe {t} {meld} />
       {#if t && !t.opper}
         <div class="info" data-test="uten-opper">Agentene svarer ikke ennå: nøkkelen til Opper er ikke levert fra Bitvordr. Editoren virker som vanlig.</div>
       {/if}
@@ -307,7 +329,7 @@
     <div class="skille" role="separator" aria-orientation="vertical" title="Dra for å endre bredden. Dobbeltklikk setter den tilbake." onpointerdown={startDra} ondblclick={tilbakestillBredde}></div>
   {/if}
   <section class="kol" style="flex-grow: {visSamtale ? 1 - samtalebredde : 1}" data-test="arbeidsflaten">
-    <Arbeidsflate {visSamtale} {byttSamtale} wordpress={t?.wordpress ?? ''} sandkasse={!!t?.sandkasse} kanPublisere={t?.kan_publisere ?? true} loggUt={t?.innlogget === 'kontakter' ? t.bruker || 'deg' : ''} innstillinger={() => (aapen = aapen === 'innstillinger' ? '' : 'innstillinger')} meld={(m, erFeil) => (erFeil ? (feil = m) : (beskjed = m))} />
+    <Arbeidsflate {visSamtale} {byttSamtale} wordpress={t?.wordpress ?? ''} sandkasse={!!t?.sandkasse} kanPublisere={t?.kan_publisere ?? true} loggUt={t?.innlogget === 'kontakter' ? t.bruker || 'deg' : ''} innstillinger={() => (aapen = aapen === 'innstillinger' ? '' : 'innstillinger')} opptatt={!!t?.opptatt} {meld} />
   </section>
 </main>
 {/if}
